@@ -1,0 +1,29 @@
+name: evidence
+on:
+  push:
+    paths:
+      - .github/workflows/evidence.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch artifact and commit it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run download 50374338158 -n evidence -D ev
+          ls -la ev
+          mkdir -p docs
+          cp ev/* docs/
+          git config user.email "actions@github.com"
+          git config user.name "evidence bot"
+          git add docs
+          git commit -m "evidence from run 2" || echo "nothing to commit"
+          git push
