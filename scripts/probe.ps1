@@ -205,6 +205,25 @@ try {
   Get-ChildItem $client -Filter '*.dll' -ErrorAction SilentlyContinue | Select-Object Name,Length | Sort-Object Length -Descending | Format-Table -AutoSize
 } catch { Write-Output ("ERR dlls " + $_) }
 
+Step 'procmon'
+$pm = 'C:\procmon\Procmon64.exe'
+try {
+  New-Item -ItemType Directory -Force C:\procmon | Out-Null
+  curl.exe -sS -L -o C:\procmon\pm.zip "https://download.sysinternals.com/files/ProcessMonitor.zip"
+  Expand-Archive -Path C:\procmon\pm.zip -DestinationPath C:\procmon -Force
+  Get-ChildItem C:\procmon | Select-Object Name,Length | Format-Table -AutoSize
+} catch { Write-Output ("ERR procmon download " + $_) }
+
+Step 'pe'
+try {
+  $b = [System.IO.File]::ReadAllBytes($exePath)
+  $peOff = [BitConverter]::ToInt32($b, 0x3C)
+  $chars = [BitConverter]::ToUInt16($b, $peOff + 0x16)
+  Write-Output ("Characteristics=0x" + $chars.ToString("X4") + " LARGE_ADDRESS_AWARE=" + [bool]($chars -band 0x20))
+  $magic = [BitConverter]::ToUInt16($b, $peOff + 0x18)
+  Write-Output ("OptionalHeaderMagic=0x" + $magic.ToString("X4"))
+} catch { Write-Output ("ERR pe " + $_) }
+
 Step 'launch'
 $exe = Get-ChildItem -Path $client -Filter 'sro_client.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 $proc = $null
@@ -216,10 +235,27 @@ if ($exe) {
     Get-Process -Name 'sro_client','silkroad','maxiguard' -ErrorAction SilentlyContinue | ForEach-Object { Write-Output ("killing leftover " + $_.ProcessName + " " + $_.Id); $_.Kill() }
     Start-Sleep -Seconds 3
     Set-Location $workdir
+    if (Test-Path $pm) {
+      Start-Process -FilePath $pm -ArgumentList '/AcceptEula','/Quiet','/Minimized','/BackingFile','C:\evidence\trace.pml' -PassThru | Out-Null
+      Start-Sleep -Seconds 5
+      Write-Output 'procmon started'
+    }
     $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $workdir -ArgumentList '/18','0','0','0','0','0','0','0' -PassThru
     Write-Output ("pid=" + $proc.Id)
     Start-Sleep -Seconds 45
     Get-Process -Id $proc.Id | Select-Object Id,ProcessName,Responding,MainWindowTitle,WorkingSet64 | Format-Table -AutoSize
+    Write-Output '--- procmon stop and export'
+    try {
+      if (Test-Path $pm) {
+        Start-Process -FilePath $pm -ArgumentList '/Terminate' -PassThru | Out-Null
+        Start-Sleep -Seconds 5
+        Start-Process -FilePath $pm -ArgumentList '/OpenLog','C:\evidence\trace.pml','/SaveAs','C:\evidence\trace.csv' -PassThru | Out-Null
+        Start-Sleep -Seconds 20
+        Write-Output ("trace.csv size=" + (Get-Item C:\evidence\trace.csv -ErrorAction SilentlyContinue).Length)
+        Write-Output '--- pk2 file events'
+        Get-Content C:\evidence\trace.csv -ErrorAction SilentlyContinue | Select-String -Pattern 'Data.pk2|Map.pk2|Media.pk2' | Select-Object -First 12 | ForEach-Object { Write-Output $_.Line }
+      }
+    } catch { Write-Output ("ERR procmon export " + $_) }
     Write-Output '--- loaded modules'
     try {
       (Get-Process -Id $proc.Id).Modules | Where-Object { $_.ModuleName -match 'maxi|guard|d3d|msvcr|gfx|sro' } | Select-Object ModuleName,FileName | Format-Table -AutoSize
