@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - scripts/probe.ps1
+      - scripts/probe_esro.ps1
       - .github/workflows/probe.yml
 
 permissions:
@@ -16,7 +16,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: client cache
-        id: cache
         uses: actions/cache@v4
         with:
           path: |
@@ -26,10 +25,7 @@ jobs:
       - name: run probe
         continue-on-error: true
         shell: pwsh
-        env:
-          VAEL_USER: ${{ secrets.VAEL_USER }}
-          VAEL_PASS: ${{ secrets.VAEL_PASS }}
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/probe.ps1
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
       - name: upload evidence
         if: always()
         continue-on-error: true
@@ -48,7 +44,7 @@ jobs:
           git config user.email "actions@github.com"
           git config user.name "probe"
           git add -A docs
-          git commit -m "evidence run $env:GITHUB_RUN_NUMBER"
+          git commit -m "esro evidence run $env:GITHUB_RUN_NUMBER"
           git status --short
           for ($i = 1; $i -le 3; $i++) {
             git pull --rebase --autostash origin main
