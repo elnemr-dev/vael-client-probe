@@ -119,6 +119,11 @@ if (-not (Test-Path $exePath)) {
   if ($got -lt 100000000) { Write-Output "DOWNLOAD TOO SMALL after retries"; exit 1 }
   & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
   Write-Output ("7z exit=" + $LASTEXITCODE)
+  $found = Get-ChildItem -Path $client -Recurse -Filter 'sro_client.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($found -and $found.DirectoryName -ne $client) {
+    Write-Output ("flattening client from " + $found.DirectoryName)
+    Copy-Item -Path (Join-Path $found.DirectoryName '*') -Destination $client -Recurse -Force
+  } else { Write-Output "no nested client folder found" }
   Remove-Item $rar -Force -ErrorAction SilentlyContinue
 }
 
@@ -130,6 +135,8 @@ foreach ($e in $expect) {
 }
 Write-Output '--- top level files'
 Get-ChildItem $client -File -ErrorAction SilentlyContinue | Select-Object Name,Length | Sort-Object Name | Format-Table -AutoSize
+Write-Output '--- first 30 entries, two levels'
+Get-ChildItem $client -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object -First 30 FullName,Length | Format-Table -AutoSize
 
 Step 'runtimes'
 if (-not (Test-Path 'C:\Windows\SysWOW64\msvcr100.dll')) {
