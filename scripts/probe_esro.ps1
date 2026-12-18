@@ -102,11 +102,21 @@ if (-not (Test-Path $exePath)) {
   $rar = Join-Path $root 'client.rar'
   $url = 'https://drive.usercontent.google.com/download?id=1hFX17AII5RwE6RIm-w74L9GuSMYAwCKS&export=download&confirm=t'
   $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
-  curl.exe -sS -L --retry 3 --retry-delay 2 --retry-all-errors -A $ua -o $rar $url
   $got = 0
-  if (Test-Path $rar) { $got = (Get-Item $rar).Length }
-  Write-Output ("downloaded bytes=" + $got)
-  if ($got -lt 100000000) { Write-Output "DOWNLOAD TOO SMALL"; exit 1 }
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    Remove-Item $rar -Force -ErrorAction SilentlyContinue
+    $code = (curl.exe -sS -L --retry 3 --retry-delay 2 --retry-all-errors -A $ua -o $rar -w '%{http_code}' $url)
+    $got = 0
+    if (Test-Path $rar) { $got = (Get-Item $rar).Length }
+    Write-Output ("attempt " + $attempt + " http=" + $code + " bytes=" + $got)
+    if ($got -ge 100000000) { break }
+    if (Test-Path $rar) {
+      $head = Get-Content $rar -TotalCount 1 -ErrorAction SilentlyContinue
+      Write-Output ("first line of response: " + $head)
+    }
+    Start-Sleep -Seconds 15
+  }
+  if ($got -lt 100000000) { Write-Output "DOWNLOAD TOO SMALL after retries"; exit 1 }
   & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
   Write-Output ("7z exit=" + $LASTEXITCODE)
   Remove-Item $rar -Force -ErrorAction SilentlyContinue
@@ -246,8 +256,8 @@ if ($proc -and -not $proc.HasExited) {
   Save-Desktop (Join-Path $docs 'before_screen.png')
 }
 
-$u = $env:VAEL_USER
-$pw = $env:VAEL_PASS
+$u = $env:ESRO_USER
+$pw = $env:ESRO_PASS
 if ($u -and $pw -and $main) {
   Step 'login input'
   [W]::ShowWindow($main.H, 9) | Out-Null
