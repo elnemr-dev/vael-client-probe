@@ -2,81 +2,52 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 function Step($n) { Write-Output ""; Write-Output ("===== " + $n + " =====") }
 New-Item -ItemType Directory -Force C:\evidence | Out-Null
+$docs = Join-Path $env:GITHUB_WORKSPACE 'docs'
+New-Item -ItemType Directory -Force $docs | Out-Null
 
-Step 'os'
-try {
-  (Get-CimInstance Win32_OperatingSystem).Caption
-  (Get-CimInstance Win32_OperatingSystem).Version
-  Get-CimInstance Win32_ComputerSystem | Select-Object NumberOfLogicalProcessors,TotalPhysicalMemory | Format-List
-  Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion | Format-List
-  Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free | Format-Table
-  Write-Output "--- d3d dlls"
-  Get-ChildItem C:\Windows\System32\d3d*.dll -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
-  Write-Output "--- d3dx9 dlls"
-  Get-ChildItem C:\Windows\System32\d3dx9*.dll -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
-  Write-Output ("whoami=" + (whoami))
-  Write-Output ("session=" + (Get-Process -Id $PID).SessionId)
-} catch { Write-Output ("ERR os " + $_) }
-
-$drive = (Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free -gt 0 } | Sort-Object Free -Descending | Select-Object -First 1).Name
-$root = $drive + ':\sro'
-New-Item -ItemType Directory -Force $root | Out-Null
-Write-Output ("root=" + $root)
-
-Step 'download'
-$rar = Join-Path $root 'client.rar'
-try {
-  $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
-  curl.exe -L -A $ua -e "https://files.fm/f/sqg7y9jsag5wqvcu" -o $rar "https://files.fm/down.php?i=sqg7y9jsag5wqvcu"
-  Write-Output ("curl exit=" + $LASTEXITCODE)
-  Get-Item $rar | Select-Object FullName,Length | Format-List
-} catch { Write-Output ("ERR download " + $_) }
-
-Step 'extract'
+$root = 'D:\sro'
 $client = Join-Path $root 'client'
-try {
-  New-Item -ItemType Directory -Force $client | Out-Null
-  & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
-  Write-Output ("7z exit=" + $LASTEXITCODE)
-  Write-Output "--- top level"
-  Get-ChildItem $client | Select-Object Name,Length | Sort-Object Length -Descending | Format-Table -AutoSize
-  Write-Output "--- key files"
-  foreach ($f in @('sro_client.exe','silkroad.exe','MaxiGuard.dll')) {
-    $p = Get-ChildItem -Path $client -Filter $f -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($p) { Write-Output ($f + " -> " + $p.FullName + " " + $p.Length) } else { Write-Output ($f + " MISSING") }
-  }
-  Write-Output "--- shipped d3d dlls"
-  Get-ChildItem $client -Filter 'd3d*.dll' -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
-  Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free | Format-Table
-} catch { Write-Output ("ERR extract " + $_) }
+$exePath = Join-Path $client 'sro_client.exe'
+
+Step 'state'
+Write-Output ("client present: " + (Test-Path $exePath))
+Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free | Format-Table
+
+if (-not (Test-Path $exePath)) {
+  Step 'download'
+  try {
+    New-Item -ItemType Directory -Force $root | Out-Null
+    $rar = Join-Path $root 'client.rar'
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+    curl.exe -L -A $ua -e "https://files.fm/f/sqg7y9jsag5wqvcu" -o $rar "https://files.fm/down.php?i=sqg7y9jsag5wqvcu"
+    Write-Output ("curl exit=" + $LASTEXITCODE)
+    Get-Item $rar | Select-Object Length | Format-List
+    Step 'extract'
+    New-Item -ItemType Directory -Force $client | Out-Null
+    & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
+    Write-Output ("7z exit=" + $LASTEXITCODE)
+    Remove-Item $rar -Force -ErrorAction SilentlyContinue
+    Get-ChildItem $client | Select-Object Name,Length | Sort-Object Length -Descending | Format-Table -AutoSize
+  } catch { Write-Output ("ERR download/extract " + $_) }
+} else {
+  Write-Output 'client already present, skipping download'
+}
+
+if (-not (Test-Path $exePath)) { Write-Output 'NO CLIENT - stopping'; exit 0 }
 
 Step 'launch'
+$proc = $null
 try {
   Add-MpPreference -ExclusionPath $client -ErrorAction SilentlyContinue
-  $exe = Get-ChildItem -Path $client -Filter 'sro_client.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $exe) { Write-Output 'no sro_client.exe to launch' }
-  else {
-    $dir = $exe.DirectoryName
-    Write-Output ("exe=" + $exe.FullName)
-    Set-Location $dir
-    $p = Start-Process -FilePath $exe.FullName -WorkingDirectory $dir -ArgumentList '/18','0','0','0','0','0','0','0' -PassThru
-    Write-Output ("pid=" + $p.Id)
-    Start-Sleep -Seconds 40
-    Write-Output "--- processes"
-    Get-Process | Where-Object { $_.ProcessName -match 'sro|silk|guard|maxi' } | Select-Object Id,ProcessName,Responding,MainWindowTitle,WorkingSet64 | Format-Table -AutoSize
-    if ($p.HasExited) { Write-Output ("exited code=" + $p.ExitCode) } else { Write-Output 'still running' }
-    Write-Output "--- tcp to gateway"
-    Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 12191 -or $_.RemoteAddress -eq '51.77.190.98' } | Select-Object LocalPort,RemoteAddress,RemotePort,State,OwningProcess | Format-Table -AutoSize
-    Write-Output "--- client pids and their sockets"
-    $cpids = (Get-Process | Where-Object { $_.ProcessName -match 'sro|silk' }).Id
-    foreach ($x in $cpids) { Get-NetTCPConnection -OwningProcess $x -ErrorAction SilentlyContinue | Select-Object LocalPort,RemoteAddress,RemotePort,State | Format-Table -AutoSize }
-  }
+  Set-Location $client
+  $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -ArgumentList '/18','0','0','0','0','0','0','0' -PassThru
+  Write-Output ("pid=" + $proc.Id)
+  Start-Sleep -Seconds 35
+  Get-Process -Id $proc.Id | Select-Object Id,ProcessName,Responding,MainWindowTitle,WorkingSet64 | Format-Table -AutoSize
 } catch { Write-Output ("ERR launch " + $_) }
 
-Step 'evidence'
-try {
-  Add-Type -AssemblyName System.Drawing
-  Add-Type -TypeDefinition @"
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -88,63 +59,123 @@ public class W {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] i, int s);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx,dy; public uint mouseData,dwFlags,time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk,wScan; public uint dwFlags,time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUT { [FieldOffset(0)] public uint type; [FieldOffset(8)] public KEYBDINPUT ki; [FieldOffset(8)] public MOUSEINPUT mi; }
+  public static void TypeText(string s) {
+    foreach (char c in s) {
+      INPUT[] a = new INPUT[2];
+      a[0].type = 1; a[0].ki.wScan = (ushort)c; a[0].ki.dwFlags = 0x0004;
+      a[1].type = 1; a[1].ki.wScan = (ushort)c; a[1].ki.dwFlags = 0x0004 | 0x0002;
+      SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+    }
+  }
+  public static void Key(ushort vk) {
+    INPUT[] a = new INPUT[2];
+    a[0].type = 1; a[0].ki.wVk = vk;
+    a[1].type = 1; a[1].ki.wVk = vk; a[1].ki.dwFlags = 0x0002;
+    SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+  }
 }
 "@
-  $lines = New-Object System.Collections.Generic.List[string]
-  $handles = New-Object System.Collections.Generic.List[IntPtr]
+
+function Get-ClientWindows($pidWanted) {
+  $found = New-Object System.Collections.Generic.List[object]
   $cb = [W+EnumProc]{
     param($h,$l)
-    $sb = New-Object System.Text.StringBuilder 512
-    [W]::GetWindowText($h,$sb,512) | Out-Null
-    $cn = New-Object System.Text.StringBuilder 256
-    [W]::GetClassName($h,$cn,256) | Out-Null
-    $t = $sb.ToString()
-    if ($t.Length -gt 0) {
+    $p = 0
+    [W]::GetWindowThreadProcessId($h,[ref]$p) | Out-Null
+    if ($pidWanted -eq 0 -or $p -eq $pidWanted) {
+      $sb = New-Object System.Text.StringBuilder 512
+      [W]::GetWindowText($h,$sb,512) | Out-Null
+      $cn = New-Object System.Text.StringBuilder 256
+      [W]::GetClassName($h,$cn,256) | Out-Null
       $r = New-Object W+RECT
       [W]::GetWindowRect($h,[ref]$r) | Out-Null
-      $lines.Add(($t + "|" + $cn.ToString() + "|" + ($r.R-$r.L) + "x" + ($r.B-$r.T) + "|vis=" + [W]::IsWindowVisible($h)))
-      if ($t -match 'Silk|SRO|Vael|Guard|Maxi|Error') { $handles.Add($h) }
+      $found.Add([pscustomobject]@{ H=$h; Pid=$p; Title=$sb.ToString(); Class=$cn.ToString(); W=($r.R-$r.L); Hh=($r.B-$r.T); Vis=[W]::IsWindowVisible($h) })
     }
     return $true
   }
   [W]::EnumWindows($cb,[IntPtr]::Zero) | Out-Null
-  $lines | Out-File -Encoding utf8 C:\evidence\windows.txt
-  Write-Output ("windows=" + $lines.Count)
-  $lines | Select-Object -First 40
-  $i = 0
-  foreach ($h in $handles) {
-    $r = New-Object W+RECT
-    [W]::GetWindowRect($h,[ref]$r) | Out-Null
-    $w = [Math]::Max($r.R-$r.L,1); $ht = [Math]::Max($r.B-$r.T,1)
-    $bmp = New-Object System.Drawing.Bitmap $w,$ht
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $hdc = $g.GetHdc()
-    [W]::PrintWindow($h,$hdc,2) | Out-Null
-    $g.ReleaseHdc($hdc)
-    $g.Dispose()
-    $bmp.Save(("C:\evidence\window" + $i + ".png"),[System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    $i++
-  }
-  Write-Output ("captured=" + $i)
-  $bmp2 = New-Object System.Drawing.Bitmap 1280,720
-  $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
-  try { $g2.CopyFromScreen(0,0,0,0,(New-Object System.Drawing.Size 1280,720)) } catch { Write-Output ("screen grab failed " + $_) }
-  $g2.Dispose()
-  $bmp2.Save('C:\evidence\screen.png',[System.Drawing.Imaging.ImageFormat]::Png)
-  $bmp2.Dispose()
-  Get-ChildItem C:\evidence | Select-Object Name,Length | Format-Table -AutoSize
-} catch { Write-Output ("ERR evidence " + $_) }
+  return $found
+}
 
-Step 'client logs'
-try {
-  Get-ChildItem $client -Filter '*.log' -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
-    Write-Output ("LOG " + $_.FullName)
-    Get-Content $_.FullName -Tail 30
-  }
-  Get-ChildItem $client -Filter '*.dmp' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length
-} catch { Write-Output ("ERR logs " + $_) }
+function Save-Shot($handle, $path) {
+  $r = New-Object W+RECT
+  [W]::GetWindowRect($handle,[ref]$r) | Out-Null
+  $w = [Math]::Max($r.R-$r.L,1); $h = [Math]::Max($r.B-$r.T,1)
+  $bmp = New-Object System.Drawing.Bitmap $w,$h
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  [W]::PrintWindow($handle,$hdc,2) | Out-Null
+  $g.ReleaseHdc($hdc)
+  $g.Dispose()
+  $bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Dispose()
+  Write-Output ("saved " + $path + " " + $w + "x" + $h)
+}
 
-Write-Output ""
+$main = $null
+if ($proc) {
+  $wins = Get-ClientWindows $proc.Id
+  Step 'client windows'
+  $wins | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+  $main = ($wins | Where-Object { $_.W -gt 200 -and $_.Hh -gt 200 } | Select-Object -First 1)
+  if (-not $main) { $main = ($wins | Select-Object -First 1) }
+  if ($main) {
+    Write-Output ("main window: " + $main.Title + " class=" + $main.Class)
+    Save-Shot $main.H (Join-Path $docs 'before.png')
+  }
+}
+
+$u = $env:VAEL_USER
+$p = $env:VAEL_PASS
+if ($u -and $p -and $main) {
+  Step 'login input'
+  [W]::ShowWindow($main.H, 9) | Out-Null
+  [W]::BringWindowToTop($main.H) | Out-Null
+  [W]::SetForegroundWindow($main.H) | Out-Null
+  Start-Sleep -Milliseconds 800
+  Write-Output ("foreground match: " + ([W]::GetForegroundWindow() -eq $main.H))
+  [W]::TypeText($u)
+  Start-Sleep -Milliseconds 400
+  [W]::Key(0x09)
+  Start-Sleep -Milliseconds 300
+  [W]::TypeText($p)
+  Start-Sleep -Milliseconds 400
+  [W]::Key(0x0D)
+  Write-Output 'credentials submitted'
+  Start-Sleep -Seconds 30
+  if (-not $proc.HasExited) {
+    Save-Shot $main.H (Join-Path $docs 'after.png')
+    Step 'post-login windows'
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+    Step 'post-login sockets'
+    Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | Select-Object LocalPort,RemoteAddress,RemotePort,State | Format-Table -AutoSize
+    Get-Process -Id $proc.Id | Select-Object Id,Responding,MainWindowTitle | Format-Table -AutoSize
+  } else {
+    Write-Output ("client exited after login attempt, code=" + $proc.ExitCode)
+  }
+} else {
+  Write-Output 'no credentials in env, skipped login input'
+}
+
+Step 'sockets'
+if ($proc -and -not $proc.HasExited) {
+  Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | Select-Object LocalPort,RemoteAddress,RemotePort,State | Format-Table -AutoSize
+}
+
+Step 'collect'
+Get-ChildItem C:\evidence -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -AutoSize
+Copy-Item (Join-Path $docs 'before.png') C:\evidence\before.png -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $docs 'after.png') C:\evidence\after.png -ErrorAction SilentlyContinue
+Get-ChildItem $docs | Select-Object Name,Length | Format-Table -AutoSize
 Write-Output "===== done ====="
