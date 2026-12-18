@@ -182,6 +182,7 @@ try {
 } catch { Write-Output ("ERR compat " + $_) }
 
 Step 'launcher'
+pktmon start --capture --pkt-size 0 --file C:\evidence\launcher.etl 2>&1 | Select-Object -Last 1
 $launcher = Join-Path $client 'Silkroad.exe'
 if (-not (Test-Path $launcher)) {
   Write-Output ("ABORT: launcher missing at " + $launcher)
@@ -212,6 +213,14 @@ if (Test-Path $launcher) {
     Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $before } | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
   } catch { Write-Output ("ERR launcher " + $_) }
 } else { Write-Output 'MISSING silkroad.exe' }
+
+Step 'launcher capture'
+pktmon stop 2>&1 | Select-Object -Last 1
+pktmon etl2txt C:\evidence\launcher.etl -o C:\evidence\launcher.txt 2>&1 | Select-Object -Last 1
+if (Test-Path 'C:\evidence\launcher.txt') {
+  Write-Output ("launcher capture bytes=" + (Get-Item 'C:\evidence\launcher.txt').Length)
+  Copy-Item 'C:\evidence\launcher.txt' (Join-Path $docs 'launcher_capture.txt') -Force
+} else { Write-Output 'launcher capture missing' }
 
 Step 'procmon'
 $pm = 'C:\procmon\Procmon64.exe'
@@ -282,11 +291,50 @@ if ($proc -and -not $proc.HasExited) {
   if (-not $main) { $main = ($wins | Where-Object { $_.Vis } | Select-Object -First 1) }
   if ($main) { Save-Shot $main.H (Join-Path $docs 'before.png') }
   Save-Desktop (Join-Path $docs 'before_screen.png')
+  if ($main) {
+    $rr = New-Object W+RECT
+    [W]::GetWindowRect($main.H,[ref]$rr) | Out-Null
+    $cx = [int](($rr.L+$rr.R)/2); $cy = [int](($rr.T+$rr.B)/2)
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Add-Type -AssemblyName System.Windows.Forms
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($cx,$cy)
+    Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,uint e);' -Name Mouse -Namespace Native
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Write-Output 'clicked centre of client window'
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'login_form.png')
+    Save-Desktop (Join-Path $docs 'login_form_screen.png')
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+  }
 }
 
-$u = $env:ESRO_USER
-$pw = $env:ESRO_PASS
-if ($u -and $pw -and $main) {
+Step 'macro'
+$macro = Join-Path $client 'MacroAutoLogin.exe'
+if (Test-Path $macro) {
+  pktmon start --capture --pkt-size 0 --file C:\evidence\login.etl 2>&1 | Select-Object -Last 2
+  Write-Output 'pktmon capture started'
+  $mp = Start-Process -FilePath $macro -WorkingDirectory $client -PassThru
+  Write-Output ("macro pid=" + $mp.Id)
+  Start-Sleep -Seconds 10
+  $mwins = Get-ClientWindows $mp.Id
+  $mwins | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+  $mw = ($mwins | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
+  if ($mw) {
+    [W]::ShowWindow($mw.H, 9) | Out-Null
+    [W]::SetForegroundWindow($mw.H) | Out-Null
+    Start-Sleep -Milliseconds 800
+    Save-Shot $mw.H (Join-Path $docs 'macro.png')
+    Save-Desktop (Join-Path $docs 'macro_screen.png')
+  } else {
+    Write-Output 'macro window not found'
+    Save-Desktop (Join-Path $docs 'macro_screen.png')
+  }
+  Write-Output ("macro alive=" + (-not $mp.HasExited))
+} else { Write-Output 'MacroAutoLogin.exe not present' }
+
+$u = if ($env:ESRO_USER) { $env:ESRO_USER } else { $env:VAEL_USER }
+$pw = if ($env:ESRO_PASS) { $env:ESRO_PASS } else { $env:VAEL_PASS }
+if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Step 'login input'
   [W]::ShowWindow($main.H, 9) | Out-Null
   [W]::SetForegroundWindow($main.H) | Out-Null
@@ -305,6 +353,14 @@ if ($u -and $pw -and $main) {
     Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize
   } else { Write-Output ("client exited, code=" + $proc.ExitCode) }
 } else { Write-Output 'no credentials or no window, skipped login' }
+
+Step 'capture stop'
+try {
+  pktmon stop 2>&1 | Select-Object -Last 2
+  pktmon etl2txt C:\evidence\login.etl -o C:\evidence\login.txt 2>&1 | Select-Object -Last 2
+  if (Test-Path 'C:\evidence\login.txt') { Write-Output ("login.txt bytes=" + (Get-Item 'C:\evidence\login.txt').Length) }
+  Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
+} catch { Write-Output ("ERR capture " + $_) }
 
 Step 'done'
 Get-ChildItem $docs | Select-Object Name,Length | Format-Table -AutoSize
