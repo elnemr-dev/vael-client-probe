@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261218221523
+Start time: 20261218222020
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 3728
+Process ID: 2192
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -23,11 +23,79 @@ client present: False
 
 ===== download =====
 
-PS>TerminatingError(): "The pipeline has been stopped."
->> TerminatingError(): "The pipeline has been stopped."
->> $global:?
-True
+downloaded bytes=2520682466
+
+7z exit=0
+
+===== inventory =====
+MISSING sro_client.exe
+MISSING silkroad.exe
+MISSING replacer.exe
+MISSING MaxiGuard.dll
+MISSING GFXFileManager.dll
+MISSING srwb.dll
+MISSING WebView2Loader.dll
+MISSING d3dx9_43.dll
+MISSING d3dx9.dll
+--- top level files
+
+===== runtimes =====
+ - vcredist2012 v11.0.61031.20230518
+ - vcredist2013 v12.0.40660.20180427
+ - vcredist2015 v14.0.24215.20170201
+ - vcredist2017 v14.16.27052
+ - vcredist-all v1.0.1
+ The install of directx was successful.
+  Software installed as 'exe', install location is likely default.
+
+Chocolatey installed 1/1 packages.
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+
+===== dep =====
+
+nx                      OptOut
+sro_client.exe DEP.Enable=OFF
+silkroad.exe DEP.Enable=OFF
+replacer.exe DEP.Enable=OFF
+
+===== registry =====
+registry set
+
+===== compat =====
+compat set
+
+===== launcher =====
+MISSING silkroad.exe
+
+===== procmon =====
+
+procmon present: True
+
+===== pe =====
+ERR pe Exception calling "ReadAllBytes" with "1" argument(s): "Could not find file 'D:\esro\client\sro_client.exe'."
+
+===== launch =====
+procmon started
+PS>TerminatingError(Start-Process): "This command cannot be run due to the error: An error occurred trying to start process 'D:\esro\client\sro_client.exe' with working directory 'D:\esro\client'. The system cannot find the file specified."
+ERR launch This command cannot be run due to the error: An error occurred trying to start process 'D:\esro\client\sro_client.exe' with working directory 'D:\esro\client'. The system cannot find the file specified.
+
+===== procmon export =====
+trace.csv bytes=26897423
+no credentials or no window, skipped login
+
+===== done =====
+
+
+Name                Length
+----                ------
+before_screen.png   256343
+before.png            3818
+launcher_screen.png 261401
+screen.png          281823
+transcript.txt           0
+window0.png         145073
+
 **********************
 PowerShell transcript end
-End time: 20261218221541
+End time: 20261218222449
 **********************
