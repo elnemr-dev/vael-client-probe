@@ -90,9 +90,16 @@ function Save-Desktop($path) {
 
 $root = 'D:\esro'
 $client = Join-Path $root 'client'
-$exePath = Join-Path $client 'sro_client.exe'
+$exePath = Join-Path $client 'SRO_Client_VTX.exe'
 
 Step 'state'
+if (-not (Test-Path $exePath)) {
+  $pre = Get-ChildItem -Path $client -Recurse -Filter 'Data.pk2' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($pre -and $pre.DirectoryName -ne $client) {
+    Write-Output ("pre-flattening cached client from " + $pre.DirectoryName)
+    Copy-Item -Path (Join-Path $pre.DirectoryName '*') -Destination $client -Recurse -Force
+  }
+}
 Write-Output ("client present: " + (Test-Path $exePath))
 
 if (-not (Test-Path $exePath)) {
@@ -119,7 +126,7 @@ if (-not (Test-Path $exePath)) {
   if ($got -lt 100000000) { Write-Output "DOWNLOAD TOO SMALL after retries"; exit 1 }
   & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
   Write-Output ("7z exit=" + $LASTEXITCODE)
-  $found = Get-ChildItem -Path $client -Recurse -Filter 'sro_client.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+  $found = Get-ChildItem -Path $client -Recurse -Filter 'Data.pk2' -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($found -and $found.DirectoryName -ne $client) {
     Write-Output ("flattening client from " + $found.DirectoryName)
     Copy-Item -Path (Join-Path $found.DirectoryName '*') -Destination $client -Recurse -Force
@@ -172,7 +179,7 @@ try {
 } catch { Write-Output ("ERR compat " + $_) }
 
 Step 'launcher'
-$launcher = Join-Path $client 'silkroad.exe'
+$launcher = Join-Path $client 'Silkroad.exe'
 if (Test-Path $launcher) {
   Set-Location $client
   Write-Output '--- version-ish files'
@@ -230,7 +237,7 @@ try {
     Start-Sleep -Seconds 5
     Write-Output 'procmon started'
   }
-  $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -ArgumentList '/18','0','0','0','0','0','0','0' -PassThru
+  $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -PassThru
   Write-Output ("pid=" + $proc.Id)
   Start-Sleep -Seconds 40
   Get-Process -Id $proc.Id -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,MainWindowTitle | Format-Table -AutoSize
