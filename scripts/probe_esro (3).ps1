@@ -1,0 +1,281 @@
+$ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
+function Step($n) { Write-Output ""; Write-Output ("===== " + $n + " =====") }
+New-Item -ItemType Directory -Force C:\evidence | Out-Null
+$docs = Join-Path $env:GITHUB_WORKSPACE 'docs'
+New-Item -ItemType Directory -Force $docs | Out-Null
+try { Start-Transcript -Path (Join-Path $docs 'transcript.txt') -Force | Out-Null } catch { }
+
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public class W {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] i, int s);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx,dy; public uint mouseData,dwFlags,time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk,wScan; public uint dwFlags,time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUT { [FieldOffset(0)] public uint type; [FieldOffset(8)] public KEYBDINPUT ki; [FieldOffset(8)] public MOUSEINPUT mi; }
+  public static void TypeText(string s) {
+    foreach (char c in s) {
+      INPUT[] a = new INPUT[2];
+      a[0].type = 1; a[0].ki.wScan = (ushort)c; a[0].ki.dwFlags = 0x0004;
+      a[1].type = 1; a[1].ki.wScan = (ushort)c; a[1].ki.dwFlags = 0x0004 | 0x0002;
+      SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+    }
+  }
+  public static void Key(ushort vk) {
+    INPUT[] a = new INPUT[2];
+    a[0].type = 1; a[0].ki.wVk = vk;
+    a[1].type = 1; a[1].ki.wVk = vk; a[1].ki.dwFlags = 0x0002;
+    SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+}
+"@
+
+function Get-ClientWindows($pidWanted) {
+  $found = New-Object System.Collections.Generic.List[object]
+  $cb = [W+EnumProc]{
+    param($h,$l)
+    $p = 0
+    [W]::GetWindowThreadProcessId($h,[ref]$p) | Out-Null
+    if ($pidWanted -eq 0 -or $p -eq $pidWanted) {
+      $sb = New-Object System.Text.StringBuilder 512
+      [W]::GetWindowText($h,$sb,512) | Out-Null
+      $cn = New-Object System.Text.StringBuilder 256
+      [W]::GetClassName($h,$cn,256) | Out-Null
+      $r = New-Object W+RECT
+      [W]::GetWindowRect($h,[ref]$r) | Out-Null
+      $found.Add([pscustomobject]@{ H=$h; Pid=$p; Title=$sb.ToString(); Class=$cn.ToString(); W=($r.R-$r.L); Hh=($r.B-$r.T); Vis=[W]::IsWindowVisible($h) })
+    }
+    return $true
+  }
+  [W]::EnumWindows($cb,[IntPtr]::Zero) | Out-Null
+  return $found
+}
+
+function Save-Shot($handle, $path) {
+  $r = New-Object W+RECT
+  [W]::GetWindowRect($handle,[ref]$r) | Out-Null
+  $w = [Math]::Max($r.R-$r.L,1); $h = [Math]::Max($r.B-$r.T,1)
+  $bmp = New-Object System.Drawing.Bitmap $w,$h
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  [W]::PrintWindow($handle,$hdc,2) | Out-Null
+  $g.ReleaseHdc($hdc)
+  $g.Dispose()
+  $bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Dispose()
+  Write-Output ("saved " + $path + " " + $w + "x" + $h)
+}
+
+function Save-Desktop($path) {
+  $bmp = New-Object System.Drawing.Bitmap 1280,720
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  try { $g.CopyFromScreen(0,0,0,0,(New-Object System.Drawing.Size 1280,720)) } catch { }
+  $g.Dispose(); $bmp.Save($path,[System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+}
+
+$root = 'D:\esro'
+$client = Join-Path $root 'client'
+$exePath = Join-Path $client 'sro_client.exe'
+
+Step 'state'
+Write-Output ("client present: " + (Test-Path $exePath))
+
+if (-not (Test-Path $exePath)) {
+  Step 'download'
+  New-Item -ItemType Directory -Force $root | Out-Null
+  New-Item -ItemType Directory -Force $client | Out-Null
+  $rar = Join-Path $root 'client.rar'
+  $url = 'https://drive.usercontent.google.com/download?id=1hFX17AII5RwE6RIm-w74L9GuSMYAwCKS&export=download&confirm=t'
+  $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+  curl.exe -sS -L --retry 3 --retry-delay 2 --retry-all-errors -A $ua -o $rar $url
+  $got = 0
+  if (Test-Path $rar) { $got = (Get-Item $rar).Length }
+  Write-Output ("downloaded bytes=" + $got)
+  if ($got -lt 100000000) { Write-Output "DOWNLOAD TOO SMALL"; exit 1 }
+  & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
+  Write-Output ("7z exit=" + $LASTEXITCODE)
+  Remove-Item $rar -Force -ErrorAction SilentlyContinue
+}
+
+Step 'inventory'
+$expect = @('sro_client.exe','silkroad.exe','replacer.exe','MaxiGuard.dll','GFXFileManager.dll','srwb.dll','WebView2Loader.dll','d3dx9_43.dll','d3dx9.dll')
+foreach ($e in $expect) {
+  $p = Join-Path $client $e
+  if (Test-Path $p) { Write-Output ("PRESENT " + $e + " " + (Get-Item $p).Length) } else { Write-Output ("MISSING " + $e) }
+}
+Write-Output '--- top level files'
+Get-ChildItem $client -File -ErrorAction SilentlyContinue | Select-Object Name,Length | Sort-Object Name | Format-Table -AutoSize
+
+Step 'runtimes'
+if (-not (Test-Path 'C:\Windows\SysWOW64\msvcr100.dll')) {
+  choco install vcredist-all -y --no-progress --limit-output 2>&1 | Select-Object -Last 5
+  choco install directx -y --no-progress --limit-output 2>&1 | Select-Object -Last 5
+} else { Write-Output 'msvcr100 already present, skipping choco' }
+
+Step 'dep'
+try {
+  bcdedit /enum '{current}' | Select-String 'nx'
+  foreach ($n in @('sro_client.exe','silkroad.exe','replacer.exe')) {
+    Set-ProcessMitigation -Name $n -Disable Dep -ErrorAction SilentlyContinue
+    $m = Get-ProcessMitigation -Name $n -ErrorAction SilentlyContinue
+    if ($m) { Write-Output ($n + " DEP.Enable=" + $m.Dep.Enable) } else { Write-Output ($n + " no mitigation entry") }
+  }
+} catch { Write-Output ("ERR dep " + $_) }
+
+Step 'registry'
+try {
+  New-Item -Path 'HKLM:\SOFTWARE\WOW6432Node\SilkroadOnline' -Force | Out-Null
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\WOW6432Node\SilkroadOnline' -Name 'InstallPath' -Value $client
+  New-Item -Path 'HKLM:\SOFTWARE\SilkroadOnline' -Force | Out-Null
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\SilkroadOnline' -Name 'InstallPath' -Value $client
+  Write-Output 'registry set'
+} catch { Write-Output ("ERR registry " + $_) }
+
+Step 'compat'
+try {
+  $k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
+  New-Item -Path $k -Force | Out-Null
+  Set-ItemProperty -Path $k -Name $exePath -Value '~ WIN7RTM'
+  Write-Output 'compat set'
+} catch { Write-Output ("ERR compat " + $_) }
+
+Step 'launcher'
+$launcher = Join-Path $client 'silkroad.exe'
+if (Test-Path $launcher) {
+  Set-Location $client
+  Write-Output '--- version-ish files'
+  Get-ChildItem $client -Recurse -Include '*.ver','version*','*.ini','*.cfg','*.xml' -ErrorAction SilentlyContinue | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
+  Write-Output '--- strings in silkroad.exe'
+  try {
+    $ascii = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($launcher))
+    [regex]::Matches($ascii, 'https?://[A-Za-z0-9\./:_-]{4,60}') | ForEach-Object { $_.Value } | Select-Object -Unique -First 10
+    [regex]::Matches($ascii, '\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b') | ForEach-Object { $_.Value } | Select-Object -Unique -First 10
+  } catch { Write-Output ("ERR strings " + $_) }
+  try {
+    $before = Get-Date
+    $lp = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
+    Write-Output ("launcher pid=" + $lp.Id)
+    $shot = 0
+    for ($i = 1; $i -le 60; $i++) {
+      Start-Sleep -Seconds 3
+      if ($lp.HasExited) { Write-Output ("launcher exited after " + ($i*3) + "s code=" + $lp.ExitCode); break }
+      $w = Get-ClientWindows $lp.Id
+      if ($w) {
+        $w | Where-Object { $_.Title } | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize | Out-String | Write-Output
+        $main = $w | Where-Object { $_.W -gt 200 -and $_.Hh -gt 100 } | Select-Object -First 1
+        if ($main -and $shot -lt 4) { Save-Shot $main.H (Join-Path $docs ("launcher_" + $shot + ".png")); $shot++ }
+      }
+      $c = Get-NetTCPConnection -OwningProcess $lp.Id -ErrorAction SilentlyContinue
+      if ($c) { $c | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize | Out-String | Write-Output }
+    }
+    if (-not $lp.HasExited) { Write-Output 'launcher still alive at 180s, killing'; $lp.Kill() }
+    Save-Desktop (Join-Path $docs 'launcher_desktop.png')
+    Write-Output '--- files touched by launcher'
+    Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $before } | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
+  } catch { Write-Output ("ERR launcher " + $_) }
+} else { Write-Output 'MISSING silkroad.exe' }
+
+Step 'procmon'
+$pm = 'C:\procmon\Procmon64.exe'
+if (-not (Test-Path $pm)) {
+  try {
+    New-Item -ItemType Directory -Force C:\procmon | Out-Null
+    curl.exe -sS -L -o C:\procmon\pm.zip "https://download.sysinternals.com/files/ProcessMonitor.zip"
+    Expand-Archive -Path C:\procmon\pm.zip -DestinationPath C:\procmon -Force
+  } catch { Write-Output ("ERR procmon download " + $_) }
+}
+Write-Output ("procmon present: " + (Test-Path $pm))
+
+Step 'pe'
+try {
+  $b = [System.IO.File]::ReadAllBytes($exePath)
+  $peOff = [BitConverter]::ToInt32($b, 0x3C)
+  $chars = [BitConverter]::ToUInt16($b, $peOff + 0x16)
+  Write-Output ("Characteristics=0x" + $chars.ToString("X4") + " LARGE_ADDRESS_AWARE=" + [bool]($chars -band 0x20))
+} catch { Write-Output ("ERR pe " + $_) }
+
+Step 'launch'
+Get-Process -Name 'sro_client','silkroad' -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+Start-Sleep -Seconds 3
+$proc = $null
+try {
+  Add-MpPreference -ExclusionPath $client -ErrorAction SilentlyContinue
+  Set-Location $client
+  if (Test-Path $pm) {
+    Start-Process -FilePath $pm -ArgumentList '/AcceptEula','/Quiet','/Minimized','/BackingFile','C:\evidence\trace.pml' -PassThru | Out-Null
+    Start-Sleep -Seconds 5
+    Write-Output 'procmon started'
+  }
+  $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -ArgumentList '/18','0','0','0','0','0','0','0' -PassThru
+  Write-Output ("pid=" + $proc.Id)
+  Start-Sleep -Seconds 40
+  Get-Process -Id $proc.Id -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,MainWindowTitle | Format-Table -AutoSize
+  Write-Output '--- loaded modules'
+  try {
+    (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue).Modules | Where-Object { $_.ModuleName -match 'maxi|guard|d3d|msvcr|gfx|sro' } | Select-Object ModuleName | Format-Table -AutoSize
+  } catch { Write-Output ("ERR modules " + $_) }
+} catch { Write-Output ("ERR launch " + $_) }
+
+Step 'procmon export'
+try {
+  if (Test-Path $pm) {
+    Start-Process -FilePath $pm -ArgumentList '/Terminate' -PassThru | Out-Null
+    Start-Sleep -Seconds 5
+    Start-Process -FilePath $pm -ArgumentList '/OpenLog','C:\evidence\trace.pml','/SaveAs','C:\evidence\trace.csv' -PassThru | Out-Null
+    Start-Sleep -Seconds 25
+    Write-Output ("trace.csv bytes=" + (Get-Item C:\evidence\trace.csv -ErrorAction SilentlyContinue).Length)
+    Get-Content C:\evidence\trace.csv -ErrorAction SilentlyContinue | Select-String -Pattern 'Data.pk2|Map.pk2|Media.pk2' | Select-Object -First 10 | ForEach-Object { Write-Output $_.Line }
+  }
+} catch { Write-Output ("ERR procmon export " + $_) }
+
+$main = $null
+if ($proc -and -not $proc.HasExited) {
+  $wins = Get-ClientWindows $proc.Id
+  Step 'client windows'
+  $wins | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+  $main = ($wins | Where-Object { $_.W -gt 300 -and $_.Hh -gt 200 } | Select-Object -First 1)
+  if (-not $main) { $main = ($wins | Where-Object { $_.Vis } | Select-Object -First 1) }
+  if ($main) { Save-Shot $main.H (Join-Path $docs 'before.png') }
+  Save-Desktop (Join-Path $docs 'before_screen.png')
+}
+
+$u = $env:VAEL_USER
+$pw = $env:VAEL_PASS
+if ($u -and $pw -and $main) {
+  Step 'login input'
+  [W]::ShowWindow($main.H, 9) | Out-Null
+  [W]::SetForegroundWindow($main.H) | Out-Null
+  Start-Sleep -Milliseconds 1000
+  Write-Output ("foreground match: " + ([W]::GetForegroundWindow() -eq $main.H))
+  [W]::TypeText($u); Start-Sleep -Milliseconds 500
+  [W]::Key(0x09); Start-Sleep -Milliseconds 400
+  [W]::TypeText($pw); Start-Sleep -Milliseconds 500
+  [W]::Key(0x0D)
+  Write-Output 'credentials submitted'
+  Start-Sleep -Seconds 30
+  if (-not $proc.HasExited) {
+    Save-Shot $main.H (Join-Path $docs 'after.png')
+    Save-Desktop (Join-Path $docs 'after_screen.png')
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+    Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize
+  } else { Write-Output ("client exited, code=" + $proc.ExitCode) }
+} else { Write-Output 'no credentials or no window, skipped login' }
+
+Step 'done'
+Get-ChildItem $docs | Select-Object Name,Length | Format-Table -AutoSize
+try { Stop-Transcript | Out-Null } catch { }
