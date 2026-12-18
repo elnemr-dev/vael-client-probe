@@ -334,6 +334,12 @@ if ($proc -and -not $proc.HasExited) {
     Start-Sleep -Seconds 4
     Save-Shot $main.H (Join-Path $docs 'after_server_select.png')
     Save-Desktop (Join-Path $docs 'after_server_select_screen.png')
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 310), ([int]$rr.T + 196))
+    Start-Sleep -Milliseconds 300
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Write-Output 'clicked the server row'
+    Start-Sleep -Seconds 1
+    Save-Shot $main.H (Join-Path $docs 'server_row_click.png')
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 349), ([int]$rr.T + 520))
     Start-Sleep -Milliseconds 300
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
@@ -341,6 +347,18 @@ if ($proc -and -not $proc.HasExited) {
     Start-Sleep -Seconds 6
     Save-Shot $main.H (Join-Path $docs 'after_select_click.png')
     Save-Desktop (Join-Path $docs 'after_select_click_screen.png')
+    $sizeA = (Get-Item (Join-Path $docs 'after_server_select.png')).Length
+    $sizeB = (Get-Item (Join-Path $docs 'after_select_click.png')).Length
+    Write-Output ("screen size before=" + $sizeA + " after=" + $sizeB)
+    if ($sizeB -eq $sizeA) {
+      Write-Output 'screen unchanged after Select click, trying once more'
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Seconds 6
+      Save-Shot $main.H (Join-Path $docs 'after_select_click2.png')
+      $sizeC = (Get-Item (Join-Path $docs 'after_select_click2.png')).Length
+      Write-Output ("second click size=" + $sizeC)
+      if ($sizeC -eq $sizeA) { Write-Output 'SERVER LIST STILL OPEN after two clicks' }
+    }
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   }
@@ -383,7 +401,10 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   [W]::TypeText($pw); Start-Sleep -Milliseconds 500
   [W]::Key(0x0D)
   Write-Output 'credentials submitted'
-  Start-Sleep -Seconds 30
+  Start-Sleep -Seconds 8
+  Save-Shot $main.H (Join-Path $docs 'login_typed.png')
+  Save-Desktop (Join-Path $docs 'login_typed_screen.png')
+  Start-Sleep -Seconds 22
   if (-not $proc.HasExited) {
     Save-Shot $main.H (Join-Path $docs 'after.png')
     Save-Desktop (Join-Path $docs 'after_screen.png')
