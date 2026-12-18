@@ -1,0 +1,290 @@
+**********************
+PowerShell transcript start
+Start time: 20261218215754
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe.ps1
+Process ID: 968
+PSVersion: 7.6.11
+PSEdition: Core
+GitCommitId: 7.6.11
+OS: Microsoft Windows 10.0.26100
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+
+===== state =====
+client present: True
+
+Name         Used         Free
+----         ----         ----
+C    132688158720  28251459584
+D      5417140224 112676630528
+Temp 132688158720  28251459584
+
+
+===== tree =====
+PK2 D:\sro\client\Data.pk2 2993606656
+PK2 D:\sro\client\Map.pk2 1027985408
+PK2 D:\sro\client\Media.pk2 802766848
+PK2 D:\sro\client\Music.pk2 60080128
+PK2 D:\sro\client\Particles.pk2 365260800
+EXE D:\sro\client\sro_client.exe 11485184
+setting
+
+===== runtimes =====
+--- choco vcredist-all
+Downloading package from source 'https://community.chocolatey.org/api/v2/'
+
+vcredist2017 v14.16.27052 [Approved]
+vcredist2017 package files install completed. Performing other installation steps.
+ The install of vcredist2017 was successful.
+  Deployed to 'C:\ProgramData\chocolatey\lib\vcredist2017'
+Downloading package from source 'https://community.chocolatey.org/api/v2/'
+
+vcredist-all v1.0.1 [Approved]
+vcredist-all package files install completed. Performing other installation steps.
+ The install of vcredist-all was successful.
+  Deployed to 'C:\ProgramData\chocolatey\lib\vcredist-all'
+
+Chocolatey installed 8/8 packages.
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+
+Installed:
+ - vcredist2005 v8.0.50727.619501
+ - vcredist2008 v9.0.30729.616104
+ - vcredist2010 v10.0.40219.32503
+ - vcredist2012 v11.0.61031.20230518
+ - vcredist2013 v12.0.40660.20180427
+ - vcredist2015 v14.0.24215.20170201
+ - vcredist2017 v14.16.27052
+ - vcredist-all v1.0.1
+choco vcredist exit=0
+--- choco directx
+directx package files install completed. Performing other installation steps.
+Downloading directx
+  from 'https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe'
+
+Download of directx_Jun2010_redist.exe (95.63 MB) completed.
+Hashes match.
+Installing directx...
+directx has been installed.
+Installing directx...
+directx has been installed.
+ The install of directx was successful.
+  Software installed as 'exe', install location is likely default.
+
+Chocolatey installed 1/1 packages.
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+choco directx exit=0
+--- vc runtime dlls present
+msvcr100_clr0400.dll
+msvcr100.dll
+msvcr110.dll
+msvcr120_clr0400.dll
+msvcr120.dll
+msvcrt.dll
+msvcr100_clr0400.dll
+msvcr100.dll
+msvcr110.dll
+msvcr120_clr0400.dll
+msvcr120.dll
+msvcrt.dll
+msvcrt20.dll
+msvcrt40.dll
+d3dx9_24.dll
+d3dx9_25.dll
+d3dx9_26.dll
+d3dx9_27.dll
+d3dx9_28.dll
+d3dx9_29.dll
+d3dx9_30.dll
+d3dx9_31.dll
+d3dx9_32.dll
+d3dx9_33.dll
+d3dx9_34.dll
+d3dx9_35.dll
+d3dx9_36.dll
+D3DX9_37.dll
+D3DX9_38.dll
+D3DX9_39.dll
+D3DX9_40.dll
+D3DX9_41.dll
+D3DX9_42.dll
+D3DX9_43.dll
+d3dx9_24.dll
+d3dx9_25.dll
+d3dx9_26.dll
+d3dx9_27.dll
+d3dx9_28.dll
+d3dx9_29.dll
+d3dx9_30.dll
+d3dx9_31.dll
+d3dx9_32.dll
+d3dx9_33.dll
+d3dx9_34.dll
+d3dx9_35.dll
+d3dx9_36.dll
+D3DX9_37.dll
+D3DX9_38.dll
+D3DX9_39.dll
+D3DX9_40.dll
+D3DX9_41.dll
+D3DX9_42.dll
+D3DX9_43.dll
+
+===== compat =====
+
+D:\sro\client\sro_client.exe : ~ WIN7RTM
+PSPath                       : Microsoft.PowerShell.Core\Registry::HKEY_CURRENT_USER\Software\Microsoft\Windows
+                               NT\CurrentVersion\AppCompatFlags\Layers
+PSParentPath                 : Microsoft.PowerShell.Core\Registry::HKEY_CURRENT_USER\Software\Microsoft\Windows
+                               NT\CurrentVersion\AppCompatFlags
+PSChildName                  : Layers
+PSDrive                      : HKCU
+PSProvider                   : Microsoft.PowerShell.Core\Registry
+
+
+===== registry =====
+
+InstallPath  : D:\sro\client
+PSPath       : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\SilkroadOnline
+PSParentPath : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node
+PSChildName  : SilkroadOnline
+PSDrive      : HKLM
+PSProvider   : Microsoft.PowerShell.Core\Registry
+
+
+InstallPath  : D:\sro\client
+PSPath       : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\SilkroadOnline
+PSParentPath : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE
+PSChildName  : SilkroadOnline
+PSDrive      : HKLM
+PSProvider   : Microsoft.PowerShell.Core\Registry
+
+
+===== launcher =====
+launcher: D:\sro\client\silkroad.exe
+--- version-ish files
+--- urls / ips inside silkroad.exe
+patch.dat
+window_update.dat
+update_select.dat
+update_focus.dat
+COleDispatchException
+version
+DispatchMessageA
+AUIDispatch
+AVCOleDispatchException
+PAVCOleDispatchException
+launcher pid=7608
+exited after 4s code=-1073741819
+--- files written in the last 2 minutes
+--- dns cache entries for game domains
+
+===== procmon =====
+
+
+Name             Length
+----             ------
+Eula.txt           7490
+pm.zip          7280344
+Procmon.exe     4254504
+Procmon64.exe   2200344
+Procmon64a.exe  2315584
+procmonc.exe    5157688
+procmonc64.exe  2723112
+procmonc64a.exe 2716464
+
+
+===== pe =====
+Characteristics=0x0123 LARGE_ADDRESS_AWARE=True
+OptionalHeaderMagic=0x010B
+
+===== launch =====
+exe: D:\sro\client\sro_client.exe workdir: D:\sro\client
+procmon started
+pid=3348
+
+  Id ProcessName Responding MainWindowTitle WorkingSet64
+  -- ----------- ---------- --------------- ------------
+3348 sro_client        True                    149704704
+
+--- procmon stop and export
+trace.csv size=149568996
+--- pk2 file events
+"10:00:26.9819820 PM","sro_client.exe","3348","CreateFile","D:\sro\client\Media.pk2","SUCCESS","Desired Access: Generic Read, Disposition: Open, Options: Synchronous IO Non-Alert, Non-Directory File, Attributes: N, ShareMode: Read, AllocationSize: n/a, OpenResult: Opened"
+"10:00:26.9820435 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 0, Length: 4,096, Priority: Low"
+"10:00:26.9821283 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,317,633, Length: 2,560"
+"10:00:26.9822629 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,320,193, Length: 125,952"
+"10:00:26.9823047 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,446,145, Length: 512"
+"10:00:26.9824359 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
+"10:00:26.9825218 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,317,633, Length: 2,560"
+"10:00:26.9825505 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,446,408, Length: 2,560"
+"10:00:26.9826014 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
+"10:00:26.9826566 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,317,633, Length: 2,560"
+"10:00:26.9826768 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,446,408, Length: 2,560"
+"10:00:26.9826994 PM","sro_client.exe","3348","ReadFile","D:\sro\client\Media.pk2","SUCCESS","Offset: 357,448,968, Length: 2,560"
+--- loaded modules
+
+ModuleName         FileName
+----------         --------
+sro_client.exe     D:\sro\client\sro_client.exe
+msvcrt.dll         C:\Windows\System32\msvcrt.dll
+d3d9.dll           C:\Windows\SYSTEM32\d3d9.dll
+MaxiGuard.dll      D:\sro\client\MaxiGuard.dll
+d3dx9_43.dll       D:\sro\client\d3dx9_43.dll
+GFXFileManager.dll D:\sro\client\GFXFileManager.dll
+d3d10warp.dll      C:\Windows\SYSTEM32\d3d10warp.dll
+D3DREF9.DLL        C:\Windows\SYSTEM32\D3DREF9.DLL
+
+--- guard files in client dir
+
+FullName                      Length
+--------                      ------
+D:\sro\client\MaxiGuard.dll 18944000
+
+===== client windows =====
+
+
+Title        Class         W  Hh   Vis
+-----        -----         -  --   ---
+BSObj Plugin #32770      413 156  True
+SRO_Client   MaxiGuard   400 148  True
+MSCTFIME UI  MSCTFIME UI   0   0 False
+Default IME  IME           0   0 False
+Default IME  IME           0   0 False
+MSCTFIME UI  MSCTFIME UI   0   0 False
+
+main window: BSObj Plugin class=#32770 413x156
+saved D:\a\vael-client-probe\vael-client-probe\docs\before.png 413x156
+desktop D:\a\vael-client-probe\vael-client-probe\docs\before_screen.png
+
+===== login input =====
+foreground match: True
+credentials submitted
+client exited after login attempt, code=-1073741819
+
+===== sockets =====
+
+===== collect =====
+
+Name                Length
+----                ------
+before_screen.png   256343
+before.png            3818
+launcher_screen.png 261401
+screen.png          281823
+transcript.txt           0
+window0.png         145073
+
+===== done =====
+**********************
+PowerShell transcript end
+End time: 20261218220215
+**********************
