@@ -496,6 +496,27 @@ try {
   Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
 } catch { Write-Output ("ERR capture " + $_) }
 
+Step 'evidence'
+$cfg = Join-Path $client 'silkcfg.dat'
+if (Test-Path $cfg) {
+  $raw = [System.IO.File]::ReadAllBytes($cfg)
+  Write-Output ("silkcfg.dat text: " + ([System.Text.Encoding]::ASCII.GetString($raw)))
+  Write-Output ("silkcfg.dat hex: " + (($raw | ForEach-Object { $_.ToString('x2') }) -join ' '))
+} else { Write-Output 'silkcfg.dat missing' }
+Write-Output '--- first packets touching 11101 in login capture'
+if (Test-Path 'C:\evidence\login.txt') {
+  Get-Content 'C:\evidence\login.txt' -TotalCount 4000 | Select-String '11101' | Select-Object -First 25 | ForEach-Object { $_.Line }
+} else { Write-Output 'login.txt missing' }
+Write-Output '--- files written in the last 3 minutes under client root and TEMP'
+$cut = (Get-Date).AddMinutes(-3)
+Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $cut } | Select-Object FullName,Length,LastWriteTime | Format-Table -AutoSize
+Get-ChildItem $env:TEMP -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $cut } | Select-Object -First 20 FullName,Length | Format-Table -AutoSize
+Write-Output '--- tails of any guard or client logs'
+Get-ChildItem $client -Recurse -Include *.log,*.txt -ErrorAction SilentlyContinue | Select-Object -First 5 | ForEach-Object {
+  Write-Output ("== " + $_.FullName)
+  Get-Content $_.FullName -Tail 15 -ErrorAction SilentlyContinue
+}
+
 Step 'done'
 Get-ChildItem $docs | Select-Object Name,Length | Format-Table -AutoSize
 try { Stop-Transcript | Out-Null } catch { }
