@@ -4,6 +4,7 @@ function Step($n) { Write-Output ""; Write-Output ("===== " + $n + " =====") }
 New-Item -ItemType Directory -Force C:\evidence | Out-Null
 $docs = Join-Path $env:GITHUB_WORKSPACE 'docs'
 New-Item -ItemType Directory -Force $docs | Out-Null
+try { Start-Transcript -Path (Join-Path $docs 'transcript.txt') -Force | Out-Null } catch { }
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @"
@@ -165,45 +166,37 @@ if ($launcher) {
   Write-Output ("launcher: " + $launcher.FullName)
   $ldir = $launcher.DirectoryName
   Set-Location $ldir
+  Write-Output '--- version-ish files'
+  Get-ChildItem $ldir -Recurse -Include '*.ver','version*','*.ini','*.cfg','*.txt','*.xml' -ErrorAction SilentlyContinue | Select-Object FullName,Length,LastWriteTime | Format-Table -AutoSize
+  Write-Output '--- urls / ips inside silkroad.exe'
   try {
+    $bytes = [System.IO.File]::ReadAllBytes($launcher.FullName)
+    $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+    [regex]::Matches($ascii, 'https?://[A-Za-z0-9\./:_-]{4,60}') | ForEach-Object { $_.Value } | Select-Object -Unique -First 15
+    [regex]::Matches($ascii, '\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b') | ForEach-Object { $_.Value } | Select-Object -Unique -First 15
+    [regex]::Matches($ascii, '[A-Za-z0-9_\-]*(?:patch|update|version)[A-Za-z0-9_\.\-]*') | ForEach-Object { $_.Value } | Select-Object -Unique -First 25
+  } catch { Write-Output ("ERR strings " + $_) }
+  try {
+    $before = Get-Date
     $lp = Start-Process -FilePath $launcher.FullName -WorkingDirectory $ldir -PassThru
     Write-Output ("launcher pid=" + $lp.Id)
-    Start-Sleep -Seconds 40
-    $lw = Get-ClientWindows $lp.Id
-    Write-Output '--- launcher windows'
-    $lw | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
-    $lmain = ($lw | Where-Object { $_.W -gt 300 -and $_.Hh -gt 150 } | Select-Object -First 1)
-    if ($lmain) { Save-Shot $lmain.H (Join-Path $docs 'launcher.png') }
-    Save-Desktop (Join-Path $docs 'launcher_screen.png')
-    Write-Output ("launcher alive: " + (-not $lp.HasExited))
-    if ($lp.HasExited) { Write-Output ("launcher exit code=" + $lp.ExitCode) }
-    Write-Output '--- new processes'
-    Get-Process | Where-Object { $_.ProcessName -match 'sro|silk|maxi|guard' } | Select-Object Id,ProcessName,MainWindowTitle | Format-Table -AutoSize
+    for ($i = 1; $i -le 20; $i++) {
+      Start-Sleep -Seconds 2
+      if ($lp.HasExited) { Write-Output ("exited after " + ($i*2) + "s code=" + $lp.ExitCode); break }
+      $c = Get-NetTCPConnection -OwningProcess $lp.Id -ErrorAction SilentlyContinue
+      if ($c) { $c | Select-Object LocalPort,RemoteAddress,RemotePort,State | Format-Table -AutoSize | Out-String | Write-Output }
+      $w = Get-ClientWindows $lp.Id
+      if ($w) { $w | Where-Object { $_.Title } | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize | Out-String | Write-Output }
+    }
+    if (-not $lp.HasExited) { Write-Output 'launcher still alive at 40s' }
+    Write-Output '--- files written in the last 2 minutes'
+    Get-ChildItem $ldir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $before.AddMinutes(-1) } | Select-Object FullName,Length,LastWriteTime | Format-Table -AutoSize
+    Write-Output '--- dns cache entries for game domains'
+    try { Get-DnsClientCache -ErrorAction SilentlyContinue | Where-Object { $_.Entry -match 'vael|silk|patch|update' } | Select-Object Entry,Data | Format-Table -AutoSize } catch {}
     if (-not $lp.HasExited) { $lp.Kill() }
     Start-Sleep -Seconds 3
   } catch { Write-Output ("ERR launcher " + $_) }
 } else { Write-Output 'no silkroad.exe found' }
-
-Step 'dep'
-try {
-  $mm = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management'
-  (Get-ItemProperty -Path $mm -ErrorAction SilentlyContinue).DataExecutionPrevention_SupportPolicy
-  bcdedit /enum '{current}' | Select-String 'nx'
-  Write-Output '--- per-app DEP off for sro_client.exe'
-  Set-ProcessMitigation -Name 'sro_client.exe' -Disable Dep -ErrorAction SilentlyContinue
-  Get-ProcessMitigation -Name 'sro_client.exe' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Dep
-} catch { Write-Output ("ERR dep " + $_) }
-
-Step 'defender'
-try {
-  Get-MpThreatDetection -ErrorAction SilentlyContinue | Select-Object InitialDetectionTime,ThreatID,Resources | Format-List
-  Get-MpComputerStatus -ErrorAction SilentlyContinue | Select-Object RealTimeProtectionEnabled,AntivirusEnabled | Format-List
-} catch { Write-Output ("ERR defender " + $_) }
-
-Step 'client dlls'
-try {
-  Get-ChildItem $client -Filter '*.dll' -ErrorAction SilentlyContinue | Select-Object Name,Length | Sort-Object Length -Descending | Format-Table -AutoSize
-} catch { Write-Output ("ERR dlls " + $_) }
 
 Step 'procmon'
 $pm = 'C:\procmon\Procmon64.exe'
@@ -319,3 +312,4 @@ if ($proc -and -not $proc.HasExited) {
 Step 'collect'
 Get-ChildItem $docs | Select-Object Name,Length | Format-Table -AutoSize
 Write-Output "===== done ====="
+try { Stop-Transcript | Out-Null } catch { }
