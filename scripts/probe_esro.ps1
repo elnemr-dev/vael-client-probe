@@ -181,6 +181,30 @@ try {
   Write-Output 'compat set'
 } catch { Write-Output ("ERR compat " + $_) }
 
+Step 'prestart'
+foreach ($pn in @('SRO_Client_VTX','Silkroad','MacroAutoLogin','replacer')) {
+  Get-Process -Name $pn -ErrorAction SilentlyContinue | ForEach-Object {
+    Write-Output ("killing " + $_.ProcessName + " pid=" + $_.Id)
+    try { $_.Kill() } catch { }
+  }
+}
+Start-Sleep -Seconds 3
+$left = Get-Process -Name 'SRO_Client_VTX','Silkroad','MacroAutoLogin' -ErrorAction SilentlyContinue
+if ($left) {
+  Write-Output 'PRESTART FAILED: game processes still alive'
+  $left | Select-Object Id,ProcessName | Format-Table -AutoSize
+  try { Stop-Transcript | Out-Null } catch { }
+  exit 1
+}
+$conn = Get-NetTCPConnection -RemotePort 13006 -State Established -ErrorAction SilentlyContinue
+if ($conn) {
+  Write-Output 'PRESTART FAILED: gateway connection still held'
+  $conn | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize
+  try { Stop-Transcript | Out-Null } catch { }
+  exit 1
+}
+Write-Output 'prestart check ok: no game processes, gateway port free'
+
 Step 'launcher'
 pktmon start --capture --pkt-size 0 --file C:\evidence\launcher.etl 2>&1 | Select-Object -Last 1
 $launcher = Join-Path $client 'Silkroad.exe'
@@ -304,6 +328,12 @@ if ($proc -and -not $proc.HasExited) {
     Start-Sleep -Seconds 4
     Save-Shot $main.H (Join-Path $docs 'login_form.png')
     Save-Desktop (Join-Path $docs 'login_form_screen.png')
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [W]::Key(0x0D)
+    Write-Output 'pressed Enter to select the server'
+    Start-Sleep -Seconds 6
+    Save-Shot $main.H (Join-Path $docs 'after_server_select.png')
+    Save-Desktop (Join-Path $docs 'after_server_select_screen.png')
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   }
 }
@@ -352,7 +382,14 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize
   } else { Write-Output ("client exited, code=" + $proc.ExitCode) }
-} else { Write-Output 'no credentials or no window, skipped login' }
+} elseif ($env:MANUAL_LOGIN -eq '1') {
+  Write-Output 'LOGIN FAILED: flag set but no client window or no credentials'
+  Write-Output ("credentials present: user=" + [bool]$u + " pass=" + [bool]$pw + " window=" + [bool]$main)
+  Save-Desktop (Join-Path $docs 'login_failed_screen.png')
+  Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Id,ProcessName,MainWindowTitle | Format-Table -AutoSize
+  try { Stop-Transcript | Out-Null } catch { }
+  exit 1
+} else { Write-Output 'manual login not requested (MANUAL_LOGIN not set)' }
 
 Step 'capture stop'
 try {
