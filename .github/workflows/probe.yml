@@ -26,8 +26,9 @@ jobs:
         continue-on-error: true
         shell: pwsh
         env:
-          VAEL_USER: ${{ secrets.ESRO_USER }}
-          VAEL_PASS: ${{ secrets.ESRO_PASS }}
+          ESRO_USER: ${{ secrets.ESRO_USER }}
+          ESRO_PASS: ${{ secrets.ESRO_PASS }}
+          MANUAL_LOGIN: '1'
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
       - name: upload evidence
         if: always()
