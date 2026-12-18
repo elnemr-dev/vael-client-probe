@@ -361,6 +361,12 @@ if ($proc -and -not $proc.HasExited) {
     }
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 432), ([int]$rr.T + 368))
+    Start-Sleep -Milliseconds 300
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Write-Output 'clicked the ID field on the login form'
+    Start-Sleep -Milliseconds 500
+    Save-Shot $main.H (Join-Path $docs 'login_form_focus.png')
   }
 }
 
@@ -371,7 +377,7 @@ if (Test-Path $macro) {
   Write-Output 'pktmon capture started'
   $mp = Start-Process -FilePath $macro -WorkingDirectory $client -PassThru
   Write-Output ("macro pid=" + $mp.Id)
-  Start-Sleep -Seconds 10
+  Start-Sleep -Seconds 18
   $mwins = Get-ClientWindows $mp.Id
   $mwins | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   $mw = ($mwins | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
