@@ -233,6 +233,9 @@ if (Test-Path $launcher) {
       if ($c) { $c | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize | Out-String | Write-Output }
     }
     if (-not $lp.HasExited) { Write-Output 'launcher still alive at 24s'; $lp.Kill() }
+    Start-Sleep -Seconds 3
+    $spawned = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue
+    if ($spawned) { Write-Output ("launcher spawned client pid=" + ($spawned | Select-Object -First 1).Id) } else { Write-Output 'launcher did not spawn a client' }
     Write-Output '--- files touched'
     Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $before } | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
   } catch { Write-Output ("ERR launcher " + $_) }
@@ -284,7 +287,13 @@ try {
     Start-Sleep -Seconds 5
     Write-Output 'procmon started'
   }
-  $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -PassThru
+  $existing = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($existing) {
+    Write-Output ("using launcher-spawned client pid=" + $existing.Id)
+    $proc = $existing
+  } else {
+    $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -PassThru
+  }
   Write-Output ("pid=" + $proc.Id)
   Start-Sleep -Seconds 40
   Get-Process -Id $proc.Id -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,MainWindowTitle | Format-Table -AutoSize
