@@ -411,6 +411,57 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Shot $main.H (Join-Path $docs 'login_typed.png')
   Save-Desktop (Join-Path $docs 'login_typed_screen.png')
   Start-Sleep -Seconds 22
+  Save-Shot $main.H (Join-Path $docs 'after.png')
+  Save-Desktop (Join-Path $docs 'after_screen.png')
+  Write-Output 'diagnostics after Connect'
+  for ($i = 1; $i -le 8; $i++) {
+    $cs = Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -gt 0 }
+    $line = ($cs | ForEach-Object { "" + $_.RemoteAddress + ":" + $_.RemotePort + "=" + $_.State }) -join ", "
+    Write-Output ("t+" + $i + "s " + $line)
+    Start-Sleep -Seconds 1
+  }
+  foreach ($pp in @(13006,11101)) {
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $ok = Test-NetConnection -ComputerName 51.254.3.210 -Port $pp -InformationLevel Quiet -WarningAction SilentlyContinue
+    $sw.Stop()
+    Write-Output ("probe port " + $pp + " tcp_ok=" + $ok + " ms=" + $sw.ElapsedMilliseconds)
+  }
+  Write-Output 'retry 1: clicking Connect again with the same fields'
+  [W]::SetForegroundWindow($main.H) | Out-Null
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 349), ([int]$rr.T + 501))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  Start-Sleep -Seconds 8
+  Save-Shot $main.H (Join-Path $docs 'retry1_connect.png')
+  Write-Output 'retry 2: LIST, server row, Select, clear fields, retype, Connect'
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 477), ([int]$rr.T + 427))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  Start-Sleep -Seconds 3
+  Save-Shot $main.H (Join-Path $docs 'retry2_list.png')
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 310), ([int]$rr.T + 196))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  Start-Sleep -Milliseconds 800
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 349), ([int]$rr.T + 520))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  Start-Sleep -Seconds 6
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 432), ([int]$rr.T + 368))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  for ($i = 0; $i -lt 24; $i++) { [W]::Key(0x08) }
+  [W]::TypeText($u)
+  [W]::Key(0x09)
+  for ($i = 0; $i -lt 24; $i++) { [W]::Key(0x08) }
+  [W]::TypeText($pw)
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 349), ([int]$rr.T + 501))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  Start-Sleep -Seconds 10
+  Save-Shot $main.H (Join-Path $docs 'retry2_connect.png')
+  Save-Desktop (Join-Path $docs 'retry2_connect_screen.png')
+  Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   if (-not $proc.HasExited) {
     Save-Shot $main.H (Join-Path $docs 'after.png')
     Save-Desktop (Join-Path $docs 'after_screen.png')
