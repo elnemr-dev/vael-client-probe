@@ -123,6 +123,8 @@ if (-not (Test-Path $exePath)) {
     }
     Start-Sleep -Seconds 15
   }
+  $expected = 2520682466
+  if ($got -ne $expected) { Write-Output ("SIZE CHECK: expected " + $expected + " got " + $got) } else { Write-Output "SIZE CHECK: matches advertised size" }
   if ($got -lt 100000000) { Write-Output "DOWNLOAD TOO SMALL after retries"; exit 1 }
   & 'C:\Program Files\7-Zip\7z.exe' x $rar ("-o" + $client) -y -bso0 -bsp0
   Write-Output ("7z exit=" + $LASTEXITCODE)
@@ -131,6 +133,7 @@ if (-not (Test-Path $exePath)) {
     Write-Output ("flattening client from " + $found.DirectoryName)
     Copy-Item -Path (Join-Path $found.DirectoryName '*') -Destination $client -Recurse -Force
   } else { Write-Output "no nested client folder found" }
+  Write-Output ("RESOLVED client root=" + $client + " exe=" + $exePath + " present=" + (Test-Path $exePath))
   Remove-Item $rar -Force -ErrorAction SilentlyContinue
 }
 
@@ -180,6 +183,10 @@ try {
 
 Step 'launcher'
 $launcher = Join-Path $client 'Silkroad.exe'
+if (-not (Test-Path $launcher)) {
+  Write-Output ("ABORT: launcher missing at " + $launcher)
+  Get-ChildItem $client -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object -First 40 FullName,Length | Format-Table -AutoSize
+}
 if (Test-Path $launcher) {
   Set-Location $client
   Write-Output '--- version-ish files'
@@ -226,6 +233,13 @@ try {
 } catch { Write-Output ("ERR pe " + $_) }
 
 Step 'launch'
+if (-not (Test-Path $exePath)) {
+  Write-Output ("ABORT: client executable missing at " + $exePath)
+  Get-ChildItem $client -Recurse -Depth 1 -ErrorAction SilentlyContinue | Select-Object -First 40 FullName,Length | Format-Table -AutoSize
+  try { Stop-Transcript | Out-Null } catch { }
+  exit 1
+}
+Write-Output ("pre-launch check ok: " + $exePath + " " + (Get-Item $exePath).Length + " bytes")
 Get-Process -Name 'sro_client','silkroad' -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
 Start-Sleep -Seconds 3
 $proc = $null
