@@ -1,0 +1,32 @@
+name: grab
+on:
+  push:
+    paths:
+      - .github/workflows/grab.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  grab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: download and commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -x
+          gh run download 50374338158 -R "${{ github.repository }}" -n evidence -D ev || \
+          gh run download 50376650026 -R "${{ github.repository }}" -n evidence -D ev
+          find ev -type f | head -20
+          mkdir -p docs
+          find ev -name '*.png' -exec cp {} docs/ \;
+          ls -la docs
+          git config user.email "actions@github.com"
+          git config user.name "grab"
+          git add docs
+          git commit -m "evidence images"
+          git push
