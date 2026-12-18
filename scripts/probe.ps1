@@ -38,6 +38,8 @@ Write-Output ("client present: " + (Test-Path $exePath))
 
 if (-not (Test-Path $exePath)) {
   Step 'download'
+  New-Item -ItemType Directory -Force $root | Out-Null
+  New-Item -ItemType Directory -Force $client | Out-Null
   $rar = Join-Path $root 'client.rar'
   $want = 1757526111
   $got = 0
