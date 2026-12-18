@@ -199,6 +199,13 @@ if ($exe) {
     Write-Output ("pid=" + $proc.Id)
     Start-Sleep -Seconds 45
     Get-Process -Id $proc.Id | Select-Object Id,ProcessName,Responding,MainWindowTitle,WorkingSet64 | Format-Table -AutoSize
+    Write-Output '--- loaded modules'
+    try {
+      (Get-Process -Id $proc.Id).Modules | Where-Object { $_.ModuleName -match 'maxi|guard|d3d|msvcr|gfx|sro' } | Select-Object ModuleName,FileName | Format-Table -AutoSize
+    } catch { Write-Output ("ERR modules " + $_) }
+    Write-Output '--- guard files in client dir'
+    Get-ChildItem $client -Filter '*guard*' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length
+    Get-ChildItem $client -Filter '*.log' -Recurse -ErrorAction SilentlyContinue | Select-Object FullName,Length
   } catch { Write-Output ("ERR launch " + $_) }
 } else { Write-Output 'no sro_client.exe after extract' }
 
