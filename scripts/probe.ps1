@@ -184,6 +184,27 @@ if ($launcher) {
   } catch { Write-Output ("ERR launcher " + $_) }
 } else { Write-Output 'no silkroad.exe found' }
 
+Step 'dep'
+try {
+  $mm = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management'
+  (Get-ItemProperty -Path $mm -ErrorAction SilentlyContinue).DataExecutionPrevention_SupportPolicy
+  bcdedit /enum '{current}' | Select-String 'nx'
+  Write-Output '--- per-app DEP off for sro_client.exe'
+  Set-ProcessMitigation -Name 'sro_client.exe' -Disable Dep -ErrorAction SilentlyContinue
+  Get-ProcessMitigation -Name 'sro_client.exe' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Dep
+} catch { Write-Output ("ERR dep " + $_) }
+
+Step 'defender'
+try {
+  Get-MpThreatDetection -ErrorAction SilentlyContinue | Select-Object InitialDetectionTime,ThreatID,Resources | Format-List
+  Get-MpComputerStatus -ErrorAction SilentlyContinue | Select-Object RealTimeProtectionEnabled,AntivirusEnabled | Format-List
+} catch { Write-Output ("ERR defender " + $_) }
+
+Step 'client dlls'
+try {
+  Get-ChildItem $client -Filter '*.dll' -ErrorAction SilentlyContinue | Select-Object Name,Length | Sort-Object Length -Descending | Format-Table -AutoSize
+} catch { Write-Output ("ERR dlls " + $_) }
+
 Step 'launch'
 $exe = Get-ChildItem -Path $client -Filter 'sro_client.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 $proc = $null
