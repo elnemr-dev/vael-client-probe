@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261218222020
+Start time: 20261218223221
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 2192
+Process ID: 1544
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -22,10 +22,10 @@ WSManStackVersion: 3.0
 client present: False
 
 ===== download =====
-
-downloaded bytes=2520682466
+attempt 1 http=200 bytes=2520682466
 
 7z exit=0
+no nested client folder found
 
 ===== inventory =====
 MISSING sro_client.exe
@@ -38,6 +38,30 @@ MISSING WebView2Loader.dll
 MISSING d3dx9_43.dll
 MISSING d3dx9.dll
 --- top level files
+--- first 30 entries, two levels
+
+FullName                               Length
+--------                               ------
+D:\esro\client\ESRO
+D:\esro\client\ESRO\setting
+D:\esro\client\ESRO\d3dx9_43.dll       1998168
+D:\esro\client\ESRO\d3dx9.dll          2686808
+D:\esro\client\ESRO\Data.pk2           5097824256
+D:\esro\client\ESRO\GFXFileManager.dll 458752
+D:\esro\client\ESRO\MacroAutoLogin.exe 65024
+D:\esro\client\ESRO\Map.pk2            1346527232
+D:\esro\client\ESRO\MaxiGuard.dll      18916864
+D:\esro\client\ESRO\Media.pk2          1221267456
+D:\esro\client\ESRO\Music.pk2          81432576
+D:\esro\client\ESRO\Particles.pk2      223399936
+D:\esro\client\ESRO\Replacer.exe       2289664
+D:\esro\client\ESRO\silkcfg.dat        23
+D:\esro\client\ESRO\Silkroad.exe       2408448
+D:\esro\client\ESRO\SRO_Client_VTX.exe 11489280
+D:\esro\client\ESRO\srwb.dll           65536
+D:\esro\client\ESRO\Vortex.dll         806912
+D:\esro\client\ESRO\WebView2Loader.dll 116288
+
 
 ===== runtimes =====
  - vcredist2012 v11.0.61031.20230518
@@ -53,6 +77,8 @@ Chocolatey installed 1/1 packages.
 
 ===== dep =====
 
+
+PS>TerminatingError(Start-Process): "This command cannot be run due to the error: An error occurred trying to start process 'D:\esro\client\sro_client.exe' with working directory 'D:\esro\client'. The system cannot find the file specified."
 nx                      OptOut
 sro_client.exe DEP.Enable=OFF
 silkroad.exe DEP.Enable=OFF
@@ -68,7 +94,6 @@ compat set
 MISSING silkroad.exe
 
 ===== procmon =====
-
 procmon present: True
 
 ===== pe =====
@@ -76,11 +101,10 @@ ERR pe Exception calling "ReadAllBytes" with "1" argument(s): "Could not find fi
 
 ===== launch =====
 procmon started
-PS>TerminatingError(Start-Process): "This command cannot be run due to the error: An error occurred trying to start process 'D:\esro\client\sro_client.exe' with working directory 'D:\esro\client'. The system cannot find the file specified."
 ERR launch This command cannot be run due to the error: An error occurred trying to start process 'D:\esro\client\sro_client.exe' with working directory 'D:\esro\client'. The system cannot find the file specified.
 
 ===== procmon export =====
-trace.csv bytes=26897423
+trace.csv bytes=19999390
 no credentials or no window, skipped login
 
 ===== done =====
@@ -97,5 +121,5 @@ window0.png         145073
 
 **********************
 PowerShell transcript end
-End time: 20261218222449
+End time: 20261218223709
 **********************
