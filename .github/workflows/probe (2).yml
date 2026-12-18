@@ -1,0 +1,25 @@
+name: probe
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: run probe
+        continue-on-error: true
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/probe.ps1
+      - name: upload
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: |
+            C:\evidence
+            C:\sro\client\*.log
+          if-no-files-found: warn
