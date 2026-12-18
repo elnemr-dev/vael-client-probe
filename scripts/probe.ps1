@@ -128,6 +128,16 @@ try {
   Get-ChildItem $client -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
 } catch { Write-Output ("ERR tree " + $_) }
 
+Step 'registry'
+try {
+  New-Item -Path 'HKLM:\SOFTWARE\WOW6432Node\SilkroadOnline' -Force | Out-Null
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\WOW6432Node\SilkroadOnline' -Name 'InstallPath' -Value $client
+  New-Item -Path 'HKLM:\SOFTWARE\SilkroadOnline' -Force | Out-Null
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\SilkroadOnline' -Name 'InstallPath' -Value $client
+  Get-ItemProperty -Path 'HKLM:\SOFTWARE\WOW6432Node\SilkroadOnline' | Format-List
+  Get-ItemProperty -Path 'HKLM:\SOFTWARE\SilkroadOnline' | Format-List
+} catch { Write-Output ("ERR registry " + $_) }
+
 Step 'launcher'
 $launcher = Get-ChildItem -Path $client -Filter 'silkroad.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($launcher) {
@@ -145,6 +155,9 @@ if ($launcher) {
     if ($lmain) { Save-Shot $lmain.H (Join-Path $docs 'launcher.png') }
     Save-Desktop (Join-Path $docs 'launcher_screen.png')
     Write-Output ("launcher alive: " + (-not $lp.HasExited))
+    if ($lp.HasExited) { Write-Output ("launcher exit code=" + $lp.ExitCode) }
+    Write-Output '--- new processes'
+    Get-Process | Where-Object { $_.ProcessName -match 'sro|silk|maxi|guard' } | Select-Object Id,ProcessName,MainWindowTitle | Format-Table -AutoSize
     if (-not $lp.HasExited) { $lp.Kill() }
     Start-Sleep -Seconds 3
   } catch { Write-Output ("ERR launcher " + $_) }
