@@ -128,6 +128,27 @@ try {
   Get-ChildItem $client -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
 } catch { Write-Output ("ERR tree " + $_) }
 
+Step 'runtimes'
+try {
+  Write-Output '--- choco vcredist-all'
+  choco install vcredist-all -y --no-progress --limit-output 2>&1 | Select-Object -Last 25
+  Write-Output ("choco vcredist exit=" + $LASTEXITCODE)
+  Write-Output '--- choco directx'
+  choco install directx -y --no-progress --limit-output 2>&1 | Select-Object -Last 15
+  Write-Output ("choco directx exit=" + $LASTEXITCODE)
+  Write-Output '--- vc runtime dlls present'
+  Get-ChildItem C:\Windows\System32\msvcr*.dll, C:\Windows\SysWOW64\msvcr*.dll -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+  Get-ChildItem C:\Windows\System32\d3dx9*.dll, C:\Windows\SysWOW64\d3dx9*.dll -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+} catch { Write-Output ("ERR runtimes " + $_) }
+
+Step 'compat'
+try {
+  $k = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
+  New-Item -Path $k -Force | Out-Null
+  Set-ItemProperty -Path $k -Name $exePath -Value '~ WIN7RTM'
+  Get-ItemProperty -Path $k | Format-List
+} catch { Write-Output ("ERR compat " + $_) }
+
 Step 'registry'
 try {
   New-Item -Path 'HKLM:\SOFTWARE\WOW6432Node\SilkroadOnline' -Force | Out-Null
@@ -171,6 +192,8 @@ if ($exe) {
   Write-Output ("exe: " + $exe.FullName + " workdir: " + $workdir)
   try {
     Add-MpPreference -ExclusionPath $client -ErrorAction SilentlyContinue
+    Get-Process -Name 'sro_client','silkroad','maxiguard' -ErrorAction SilentlyContinue | ForEach-Object { Write-Output ("killing leftover " + $_.ProcessName + " " + $_.Id); $_.Kill() }
+    Start-Sleep -Seconds 3
     Set-Location $workdir
     $proc = Start-Process -FilePath $exe.FullName -WorkingDirectory $workdir -ArgumentList '/18','0','0','0','0','0','0','0' -PassThru
     Write-Output ("pid=" + $proc.Id)
