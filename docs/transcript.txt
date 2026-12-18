@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261218224148
+Start time: 20261218230156
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 5544
+Process ID: 2656
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -116,11 +116,12 @@ registry set
 compat set
 
 ===== launcher =====
+    None
 --- version-ish files
 --- strings in silkroad.exe
 https://enigmaprotector.com/taggant/user.crl0
 https://enigmaprotector.com/taggant/spv.crl0
-launcher pid=7840
+launcher pid=6196
 
 RemoteAddress RemotePort       State
 ------------- ----------       -----
@@ -151,16 +152,36 @@ RemoteAddress RemotePort       State
 ------------- ----------       -----
 0.0.0.0                0       Bound
 51.254.3.210       13006 Established
-launcher exited after 14s code=0
+
+RemoteAddress RemotePort       State
+------------- ----------       -----
+0.0.0.0                0       Bound
+51.254.3.210       13006 Established
+
+RemoteAddress RemotePort       State
+------------- ----------       -----
+0.0.0.0                0       Bound
+51.254.3.210       13006 Established
+
+RemoteAddress RemotePort       State
+------------- ----------       -----
+0.0.0.0                0       Bound
+51.254.3.210       13006 Established
+launcher exited after 20s code=0
 --- files touched
 
 
 Name                   Length LastWriteTime
 ----                   ------ -------------
-Media.pk2          1321373696 12/18/2026 10:45:57 PM
-SRO_Client_VTX.exe   11485184 12/18/2026 10:45:55 PM
-Vortex.dll             704512 12/18/2026 10:45:55 PM
+Media.pk2          1281646592 12/18/2026 11:06:16 PM
+SRO_Client_VTX.exe   11485184 12/18/2026 11:06:14 PM
+Vortex.dll             704512 12/18/2026 11:06:14 PM
 
+
+===== launcher capture =====
+Log file: C:\evidence\launcher.etl (No events lost)
+Formatted file:      C:\evidence\launcher.txt
+launcher capture bytes=53782122
 
 ===== procmon =====
 
@@ -172,11 +193,11 @@ Characteristics=0x0123 LARGE_ADDRESS_AWARE=True
 ===== launch =====
 pre-launch check ok: D:\esro\client\SRO_Client_VTX.exe 11485184 bytes
 procmon started
-pid=4392
+pid=7732
 
   Id ProcessName    Responding MainWindowTitle
   -- -----------    ---------- ---------------
-4392 SRO_Client_VTX       True ESRO 110
+7732 SRO_Client_VTX       True SRO_Client
 
 --- loaded modules
 
@@ -193,17 +214,17 @@ D3DREF9.DLL
 
 
 ===== procmon export =====
-trace.csv bytes=221677655
-"10:46:12.6918675 PM","SRO_Client_VTX.exe","4392","CreateFile","D:\esro\client\Media.pk2","SUCCESS","Desired Access: Generic Read, Disposition: Open, Options: Synchronous IO Non-Alert, Non-Directory File, Attributes: N, ShareMode: Read, AllocationSize: n/a, OpenResult: Opened"
-"10:46:12.6919251 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 0, Length: 4,096, Priority: Low"
-"10:46:12.6920191 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
-"10:46:12.6920968 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
-"10:46:12.6921362 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
-"10:46:12.6921602 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,857,216, Length: 2,560"
-"10:46:12.6923299 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 539,821,280, Length: 323,584"
-"10:46:12.6924321 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 540,144,864, Length: 512"
-"10:46:12.6926899 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
-"10:46:12.6927316 PM","SRO_Client_VTX.exe","4392","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
+trace.csv bytes=190206187
+"11:06:39.1094018 PM","System","4","IRP_MJ_CLOSE","D:\esro\client\ESRO\Map.pk2","SUCCESS",""
+"11:06:42.3717220 PM","SRO_Client_VTX.exe","7732","CreateFile","D:\esro\client\Media.pk2","SUCCESS","Desired Access: Generic Read, Disposition: Open, Options: Synchronous IO Non-Alert, Non-Directory File, Attributes: N, ShareMode: Read, AllocationSize: n/a, OpenResult: Opened"
+"11:06:42.3717764 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 0, Length: 4,096, Priority: Low"
+"11:06:42.3720371 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
+"11:06:42.3721139 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
+"11:06:42.3721508 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
+"11:06:42.3721857 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 2,857,216, Length: 2,560"
+"11:06:42.3723355 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 539,821,280, Length: 323,584"
+"11:06:42.3724030 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 540,144,864, Length: 512"
+"11:06:42.3725593 PM","SRO_Client_VTX.exe","7732","ReadFile","D:\esro\client\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
 
 ===== client windows =====
 
@@ -214,20 +235,84 @@ MSCTFIME UI MSCTFIME UI   0   0 False
 Default IME IME           0   0 False
 
 saved D:\a\vael-client-probe\vael-client-probe\docs\before.png 806x629
-no credentials or no window, skipped login
+clicked centre of client window
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_form.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+===== macro =====
+Packet Filters:
+    None
+pktmon capture started
+macro pid=7836
+
+Title                                       Class                                          W  Hh   Vis
+-----                                       -----                                          -  --   ---
+Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466  True
+                                            WindowsForms10.Window.0.app.0.141b42a_r7_ad1 136  39 False
+.NET-BroadcastEventWindow.4.0.0.0.141b42a.0 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0    0   0 False
+GDI+ Window (MacroAutoLogin.exe)            GDI+ Hook Window Class                         1   1 False
+MSCTFIME UI                                 MSCTFIME UI                                    0   0 False
+Default IME                                 IME                                            0   0 False
+Default IME                                 IME                                            0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro.png 673x466
+macro alive=True
+
+===== login input =====
+foreground match: True
+credentials submitted
+saved D:\a\vael-client-probe\vael-client-probe\docs\after.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+RemoteAddress RemotePort       State
+------------- ----------       -----
+0.0.0.0                0       Bound
+0.0.0.0                0       Bound
+51.254.3.210       11101 Established
+
+
+===== capture stop =====
+Merging metadata...
+Log file: C:\evidence\login.etl (No events lost)
+Events formatted:    1262
+Formatted file:      C:\evidence\login.txt
+Packets formatted:   948
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=269124
+login.txt bytes=873988
 
 ===== done =====
 
-Name                 Length
-----                 ------
-before_screen.png   1017092
-before.png           813710
-launcher_screen.png  261401
-screen.png           281823
-transcript.txt            0
-window0.png          145073
+Name                    Length
+----                    ------
+after_screen.png       1316734
+after.png              1108179
+before_screen.png       943160
+before.png              747492
+launcher_capture.txt  53782122
+launcher_screen.png     261401
+login_capture.txt       873988
+login_form_screen.png  1230942
+login_form.png         1026706
+macro_screen.png        666664
+macro.png                17714
+screen.png              281823
+transcript.txt               0
+window0.png             145073
 
 **********************
 PowerShell transcript end
-End time: 20261218224726
+End time: 20261218230848
 **********************
