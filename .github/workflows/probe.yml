@@ -29,6 +29,7 @@ jobs:
           ESRO_USER: ${{ secrets.ESRO_USER }}
           ESRO_PASS: ${{ secrets.ESRO_PASS }}
           MANUAL_LOGIN: '1'
+          ESRO_PIN: ${{ secrets.ESRO_PIN }}
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
       - name: upload evidence
         if: always()
