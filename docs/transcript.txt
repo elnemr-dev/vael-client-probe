@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219215047
+Start time: 20261219220008
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 5232
+Process ID: 8688
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -17,41 +17,116 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-local ip: 10.1.0.10
-read back 810 bytes
-total 55 ipAtZero 55 ethAtZero 0 tcp 52 outbound 52 inbound 0 err
---- samples
-  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
-  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
-  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=47 GET /SECONDTEST HTTP/1.0  Host: example.com
-  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
-  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
-  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=156 GET /machine?comp=goalstate HTTP/1.1  x-ms-guest-agent-name:
-  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=297 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
-  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=297 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
-  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=285 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
-  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=289 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
-  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
-  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
+filter add said: Filter added.
+filter list: Packet Filters: |      # Name    Protocol Port  |      - ----    -------- ----  |      1 <empty> TCP        80
+read back 809 bytes
+etl size: 25890
+tracerpt: The command completed successfully.
+tracerpt:
+tracerpt:
+xml size: 406409
+xml mentions the provider: False
+--- first 60 lines of the xml
+<Events>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
+		<EventID>0</EventID>
+		<Version>2</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-19T22:00:08.873138600+00:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="1256" ThreadID="7928" ProcessorID="0" KernelTime="0" UserTime="15" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="BufferSize">16777216</Data>
+		<Data Name="Version">  131082</Data>
+		<Data Name="ProviderVersion">   26100</Data>
+		<Data Name="NumberOfProcessors">       4</Data>
+		<Data Name="EndTime">134421912107268297</Data>
+		<Data Name="TimerResolution">  156250</Data>
+		<Data Name="MaxFileSize">     512</Data>
+		<Data Name="LogFileMode">0x4010001</Data>
+		<Data Name="BuffersWritten">       4</Data>
+		<Data Name="StartBuffers">       1</Data>
+		<Data Name="PointerSize">       8</Data>
+		<Data Name="EventsLost">       0</Data>
+		<Data Name="CPUSpeed">    2300</Data>
+		<Data Name="LoggerName">0x0</Data>
+		<Data Name="LogFileName">0x0</Data>
+		<Data Name="BootTime">134421908475000000</Data>
+		<Data Name="PerfFreq">10000000</Data>
+		<Data Name="StartTime">134421912088731386</Data>
+		<Data Name="ReservedFlags">0x1</Data>
+		<Data Name="BuffersLost">       0</Data>
+		<Data Name="SessionNameString">Relogger</Data>
+		<Data Name="LogFileNameString">C:\evidence\etw.etl</Data>
+	</EventData>
+	<RenderingInfo Culture="en-US">
+		<Opcode>Header</Opcode>
+		<Provider>MSNT_SystemTrace</Provider>
+		<EventName xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">EventTrace</EventName>
+	</RenderingInfo>
+	<ExtendedTracingInfo xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">
+		<EventGuid>{68fdd900-4a3e-11d1-84f4-0000f80464e3}</EventGuid>
+	</ExtendedTracingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
+		<EventID>0</EventID>
+		<Version>2</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>80</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-19T22:00:08.873138600+00:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+--- first event block that carries data
+<Events>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
+		<EventID>0</EventID>
+		<Version>2</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>0</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-19T22:00:08.873138600+00:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="1256" ThreadID="7928" ProcessorID="0" KernelTime="0" UserTime="15" />
+		<Channel />
+		<Computer />
+	</System>
+	<EventData>
+		<Data Name="BufferSize">16777216</Data>
+		<Data Name="Version">  131082</Data>
+		<Data Name="ProviderVersion">   26100</Data>
+		<Data Name="NumberOfProcessors">       4</Data>
+		<Data Name="EndTime">134421912107268297</Data>
+		<Data Name="TimerResolution">  156250</Data>
+		<Data Name="MaxFileSize">     512</Data>
+		<Data Name="LogFileMode">0x4010001</Data>
+		<Data Name="BuffersWritten">       4</Data>
+		<Data Name="StartBuffers">       1</Data>
+		<Data Name="PointerSize">       8</Data>
+		<Data Name="EventsLost">       0</Data>
+		<Data Name="CPUSpeed">    2300</Data>
+		<Data Name="LoggerName">0x0</Data>
+		<Data Name="LogFileName">0x0</Data>
+		<Data Name="BootTime">134421908475000000</Data>
+		<Data Name="PerfFreq">10000000</Data>
+		<Data Name="StartTime">134421912088731386</Data>
+		<Data Name="ReservedFlags">0x1</Data>
+		<Data Name="BuffersLost">       0</Data>
+		<Data Name="SessionNameString"
 **********************
 PowerShell transcript end
-End time: 20261219215056
+End time: 20261219220013
 **********************
