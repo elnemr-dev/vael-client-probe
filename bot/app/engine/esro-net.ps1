@@ -1,0 +1,435 @@
+# esro-net.ps1 - reading the game's own network traffic.
+#
+# What this is: the client holds one TCP connection to the server. A raw socket in the bot
+# process (it runs elevated) sees a copy of every packet on that connection, in both
+# directions, without opening the game's process, without a driver, and without touching the
+# game's memory. From those bytes we rebuild the frame stream and read:
+#
+#   0x7021  client -> server, the move request the client sends: region, x, y
+#   0xb021  server -> client, an entity standing somewhere: id, kind, region, x, y
+#
+# Our own character is the entity the server echoes back at the coordinates we just asked
+# for. That is the attribution, and the log prints the two numbers side by side with the
+# millisecond gap between them so a mismatch is visible instead of hidden.
+#
+# Frame layout, measured on the captures in docs/ and confirmed by frames that sit next to
+# each other in one TCP segment (a 0x30bf followed by a clean 0xb021):
+#   [u16 length][u16 opcode][2 bytes, 00 00 in every frame seen][payload of length bytes]
+# so a frame is (length + 6) bytes on the wire, and the body after the opcode is length + 2.
+#
+# Nothing here writes to the game, the account, or the server. It reads.
+
+$script:EsroNetSource = @'
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+public class EsroNet {
+  class Ent {
+    public uint Id; public byte Kind; public ushort Region; public short X; public short Y;
+    public DateTime Seen; public int Updates;
+  }
+
+  object gate = new object();
+  Dictionary<uint, Ent> ents = new Dictionary<uint, Ent>();
+  List<string> events = new List<string>();
+
+  Socket sock;
+  Thread th;
+  volatile bool run;
+  string localIp; int localPort; string remoteIp; int remotePort;
+
+  public long Packets, Bytes, Frames, OutPkts, InPkts, Unknown, Desync, Resync;
+  public string Error = "";
+  public bool Started;
+
+  public uint OwnId;
+  public ushort OwnRegion;
+  public short OwnX, OwnY;
+  public bool OwnKnown;
+
+  bool pend; ushort pReg; short pX, pY; DateTime pAt; long pendOk, pendMiss;
+  DateTime lastPkt = DateTime.MinValue;
+  DateTime lastNear = DateTime.MinValue;
+  int nearEveryMs = 2000;
+  long expired;
+  bool warnedQuiet;
+
+  List<byte> up = new List<byte>(); uint upNext; bool upInit;
+  List<byte> down = new List<byte>(); uint downNext; bool downInit;
+
+  public long OwnOk { get { return pendOk; } }
+  public long OwnMiss { get { return pendMiss; } }
+  public long Expired { get { return expired; } }
+  public int EntityCount { get { lock (gate) { return ents.Count; } } }
+
+  public void Start(string lip, int lport, string rip, int rport) {
+    localIp = lip; localPort = lport; remoteIp = rip; remotePort = rport;
+    sock = new Socket(AddressFamily.InterNetwork, SocketType.Raw, ProtocolType.IP);
+    sock.Bind(new IPEndPoint(IPAddress.Parse(localIp), 0));
+    sock.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.HeaderIncluded, true);
+    byte[] inVal = BitConverter.GetBytes(1);
+    byte[] outVal = new byte[4];
+    sock.IOControl(unchecked((int)0x98000001), inVal, outVal);
+    sock.ReceiveBufferSize = 1 << 20;
+    run = true;
+    th = new Thread(Loop);
+    th.IsBackground = true;
+    th.Start();
+    Started = true;
+    Event("raw socket open on " + localIp + ", reading only " + localIp + ":" + localPort + " <-> " + remoteIp + ":" + remotePort);
+  }
+
+  public void StartPassive(string lip, int lport, string rip, int rport) {
+    localIp = lip; localPort = lport; remoteIp = rip; remotePort = rport;
+    Started = true;
+    Event("reading the client's own connection " + localIp + ":" + localPort + " <-> " + remoteIp + ":" + remotePort);
+  }
+
+  public void Stop() {
+    run = false;
+    try { if (sock != null) sock.Close(); } catch { }
+    Started = false;
+  }
+
+  void Event(string s) {
+    lock (gate) { events.Add(DateTime.Now.ToString("HH:mm:ss.fff") + "  " + s); }
+  }
+
+  public string[] Drain() {
+    lock (gate) {
+      string[] a = events.ToArray();
+      events.Clear();
+      return a;
+    }
+  }
+
+  void Loop() {
+    byte[] buf = new byte[65575];
+    while (run) {
+      try {
+        int n = sock.Receive(buf);
+        if (n > 0) Parse(buf, n);
+      } catch (Exception e) {
+        if (!run) break;
+        Error = e.Message;
+        Thread.Sleep(10);
+      }
+    }
+  }
+
+  void Parse(byte[] b, int n) {
+    if (n < 20) return;
+    int ihl = (b[0] & 0x0f) * 4;
+    if (ihl < 20 || n < ihl + 20) return;
+    if (b[9] != 6) return;                       // TCP only
+    string src = b[12] + "." + b[13] + "." + b[14] + "." + b[15];
+    string dst = b[16] + "." + b[17] + "." + b[18] + "." + b[19];
+    int sport = (b[ihl] << 8) | b[ihl + 1];
+    int dport = (b[ihl + 2] << 8) | b[ihl + 3];
+    bool outbound = src == localIp && dst == remoteIp && sport == localPort && dport == remotePort;
+    bool inbound = dst == localIp && src == remoteIp && dport == localPort && sport == remotePort;
+    if (!outbound && !inbound) return;
+
+    Packets++;
+    if (outbound) OutPkts++; else InPkts++;
+    lastPkt = DateTime.UtcNow;
+
+    int doff = (b[ihl + 12] >> 4) * 4;
+    int poff = ihl + doff;
+    int plen = n - poff;
+    if (plen <= 0) return;
+
+    uint seq = (uint)((b[ihl + 4] << 24) | (b[ihl + 5] << 16) | (b[ihl + 6] << 8) | b[ihl + 7]);
+    byte[] payload = new byte[plen];
+    Buffer.BlockCopy(b, poff, payload, 0, plen);
+    Bytes += plen;
+
+    if (outbound) Feed(payload, seq, true); else Feed(payload, seq, false);
+  }
+
+  void Feed(byte[] payload, uint seq, bool upDir) {
+    if (upDir) {
+      if (!upInit) { upInit = true; upNext = seq; }
+      if (seq != upNext) {
+        if (seq < upNext) {
+          int overlap = (int)(upNext - seq);
+          if (overlap >= payload.Length) return;
+          byte[] t = new byte[payload.Length - overlap];
+          Buffer.BlockCopy(payload, overlap, t, 0, t.Length);
+          payload = t; seq = upNext;
+        } else {
+          Resync++; upNext = seq; up.Clear();
+        }
+      }
+      upNext = seq + (uint)payload.Length;
+      up.AddRange(payload);
+      ParseFrames(up, true);
+    } else {
+      if (!downInit) { downInit = true; downNext = seq; }
+      if (seq != downNext) {
+        if (seq < downNext) {
+          int overlap = (int)(downNext - seq);
+          if (overlap >= payload.Length) return;
+          byte[] t = new byte[payload.Length - overlap];
+          Buffer.BlockCopy(payload, overlap, t, 0, t.Length);
+          payload = t; seq = downNext;
+        } else {
+          Resync++; downNext = seq; down.Clear();
+        }
+      }
+      downNext = seq + (uint)payload.Length;
+      down.AddRange(payload);
+      ParseFrames(down, false);
+    }
+  }
+
+  void ParseFrames(List<byte> buf, bool upDir) {
+    int pos = 0;
+    while (buf.Count - pos >= 6) {
+      int len = buf[pos] | (buf[pos + 1] << 8);
+      if (len > 60000) { Desync++; pos++; continue; }
+      if (buf.Count - pos < 6 + len) break;
+      int op = buf[pos + 2] | (buf[pos + 3] << 8);
+      HandleFrame(op, buf, pos + 4, len + 2, upDir);
+      pos += 6 + len;
+    }
+    if (pos > 0) buf.RemoveRange(0, pos);
+  }
+
+  void HandleFrame(int op, List<byte> buf, int off, int len, bool upDir) {
+    Frames++;
+    if (upDir && op == 0x7021 && len >= 9) {
+      ushort reg = (ushort)(buf[off + 3] | (buf[off + 4] << 8));
+      short x = (short)(buf[off + 5] | (buf[off + 6] << 8));
+      short y = (short)(buf[off + 7] | (buf[off + 8] << 8));
+      pend = true; pReg = reg; pX = x; pY = y; pAt = DateTime.UtcNow;
+      return;
+    }
+    if (!upDir && op == 0xb021 && len >= 13) {
+      uint id = (uint)(buf[off + 2] | (buf[off + 3] << 8) | (buf[off + 4] << 16) | (buf[off + 5] << 24));
+      byte kind = buf[off + 6];
+      ushort reg = (ushort)(buf[off + 7] | (buf[off + 8] << 8));
+      short x = (short)(buf[off + 9] | (buf[off + 10] << 8));
+      short y = (short)(buf[off + 11] | (buf[off + 12] << 8));
+      Entity(id, kind, reg, x, y);
+      return;
+    }
+    Unknown++;
+  }
+
+  void Entity(uint id, byte kind, ushort reg, short x, short y) {
+    int gapMs = -1;
+    if (pend && reg == pReg && x == pX && y == pY) {
+      gapMs = (int)(DateTime.UtcNow - pAt).TotalMilliseconds;
+      if (gapMs >= 0 && gapMs <= 2000) {
+        pend = false;
+        pendOk++;
+        bool first = !OwnKnown;
+        OwnId = id; OwnRegion = reg; OwnX = x; OwnY = y; OwnKnown = true;
+        Event("move: asked (" + x + "," + y + ") region " + reg + "  ->  server said (" + x + "," + y + ") region " + reg +
+              " after " + gapMs + " ms  [match]  our id " + id + (first ? "  (first time, this is our character)" : ""));
+      }
+    }
+    lock (gate) {
+      Ent e;
+      if (!ents.TryGetValue(id, out e)) {
+        e = new Ent(); e.Id = id; ents[id] = e;
+      }
+      e.Kind = kind; e.Region = reg; e.X = x; e.Y = y; e.Seen = DateTime.UtcNow; e.Updates++;
+    }
+  }
+
+  public void Tick() {
+    DateTime now = DateTime.UtcNow;
+    if (pend && (now - pAt).TotalMilliseconds > 2000) {
+      pendMiss++;
+      Event("move: asked (" + pX + "," + pY + ") region " + pReg + "  ->  no broadcast matched it within 2000 ms  [MISMATCH]");
+      pend = false;
+    }
+    if (lastPkt != DateTime.MinValue && !warnedQuiet && (now - lastPkt).TotalSeconds > 8) {
+      warnedQuiet = true;
+      Event("no packets on the client's connection for 8 s (seen so far " + Packets + "); if the character is moving, the capture is not seeing it. " + (Error.Length > 0 ? "socket error: " + Error : ""));
+    }
+    if ((now - lastNear).TotalMilliseconds >= nearEveryMs) {
+      lastNear = now;
+      Event(NearLine());
+    }
+  }
+
+  public string NearLine() {
+    if (!OwnKnown) {
+      int c;
+      lock (gate) { c = ents.Count; }
+      return c + " entities seen, but our own position is not known yet, so distances are not available; it arrives with the first move request the client sends";
+    }
+    List<Ent> list = new List<Ent>();
+    lock (gate) {
+      foreach (Ent e in ents.Values) if (e.Id != OwnId) list.Add(e);
+      List<Ent> live = new List<Ent>();
+      foreach (Ent e in list) if ((DateTime.UtcNow - e.Seen).TotalSeconds <= 30) live.Add(e);
+      live.Sort(delegate (Ent a, Ent b) { return Dist(a).CompareTo(Dist(b)); });
+      if (live.Count == 0) return "0 entities within the last 30 s, our id " + OwnId + " at (" + OwnX + "," + OwnY + ") region " + OwnRegion;
+      StringBuilder sb = new StringBuilder();
+      sb.Append(live.Count).Append(" entities, our id ").Append(OwnId)
+        .Append(" at (").Append(OwnX).Append(",").Append(OwnY).Append(") region ").Append(OwnRegion).Append("; nearest:");
+      int top = live.Count < 5 ? live.Count : 5;
+      for (int i = 0; i < top; i++) {
+        Ent e = live[i];
+        sb.Append(" id ").Append(e.Id).Append(" ").Append(Dist(e)).Append("u");
+      }
+      return sb.ToString();
+    }
+  }
+
+  int Dist(Ent e) {
+    if (!OwnKnown) return 0;
+    if (e.Region != OwnRegion) return 99999;
+    double dx = e.X - OwnX; double dy = e.Y - OwnY;
+    return (int)Math.Sqrt(dx * dx + dy * dy);
+  }
+
+  public void Expire(int seconds) {
+    DateTime now = DateTime.UtcNow;
+    lock (gate) {
+      List<uint> gone = new List<uint>();
+      foreach (Ent e in ents.Values) if ((now - e.Seen).TotalSeconds > seconds) gone.Add(e.Id);
+      foreach (uint id in gone) { ents.Remove(id); expired++; }
+    }
+  }
+
+  // The raw socket on Windows delivers only what the machine sends; packets coming back
+  // from the server never reach it. So the server's side is read from short captures:
+  // pktmon writes an ETL, we convert it to pcap and read every packet out of it here.
+  public int FeedPcap(string path) {
+    byte[] all;
+    try { all = System.IO.File.ReadAllBytes(path); } catch (Exception e) { Error = "pcap read: " + e.Message; return 0; }
+    if (all.Length < 24) return 0;
+    uint magic = BitConverter.ToUInt32(all, 0);
+    if (magic != 0xa1b2c3d4 && magic != 0xa1b23c4d) { Error = "pcap magic " + magic.ToString("x8"); return 0; }
+    int link = BitConverter.ToInt32(all, 20);
+    int pos = 24, count = 0;
+    while (pos + 16 <= all.Length) {
+      int incl = BitConverter.ToInt32(all, pos + 8);
+      pos += 16;
+      if (incl <= 0 || pos + incl > all.Length) break;
+      int ipOff = 0;
+      if (link == 1) ipOff = 14;
+      else if (link == 113) ipOff = 16;
+      int len = incl - ipOff;
+      if (len >= 20) {
+        byte[] slice = new byte[len];
+        Buffer.BlockCopy(all, pos + ipOff, slice, 0, len);
+        if ((slice[0] >> 4) == 4) Parse(slice, len);
+      }
+      pos += incl; count++;
+    }
+    return count;
+  }
+
+  public string Status() {
+    return Packets + " packets (" + OutPkts + " out, " + InPkts + " in), " + Frames + " frames, " +
+      EntityCount + " entities, own id " + (OwnKnown ? OwnId.ToString() : "unknown") +
+      ", moves matched " + pendOk + " missed " + pendMiss +
+      (Resync > 0 ? ", stream resyncs " + Resync : "") + (Desync > 0 ? ", bad frames " + Desync : "") +
+      (Error.Length > 0 ? ", socket error " + Error : "");
+  }
+}
+'@
+
+function Initialize-EsroNet {
+  if (-not ('EsroNet' -as [type])) {
+    Add-Type -TypeDefinition $script:EsroNetSource -Language CSharp
+  }
+}
+
+# Start-EsroNet takes the client's process id, finds its one established connection to the
+# server, and starts reading a copy of it. Returns a status line, or a refusal.
+function Start-EsroNet([int]$clientPid) {
+  try { Initialize-EsroNet } catch { return ('the reader could not be built: ' + $_.Exception.Message) }
+  $conns = @()
+  try {
+    $conns = @(Get-NetTCPConnection -OwningProcess $clientPid -State Established -ErrorAction Stop |
+      Where-Object { $_.RemoteAddress -notmatch '^(127\.|::1|0\.0\.0\.0)' })
+  } catch {
+    return ('could not list the client''s connections: ' + $_.Exception.Message)
+  }
+  if ($conns.Count -eq 0) { return 'the client has no established connection to the server yet, so there is nothing to read' }
+  $pick = $conns | Sort-Object -Property @{ Expression = { if ($_.RemoteAddress -match '^10\.|^192\.168\.|^172\.') { 1 } else { 0 } } } | Select-Object -First 1
+  if ($conns.Count -gt 1) {
+    Write-Detail ('net: the client has ' + $conns.Count + ' connections; reading ' + $pick.LocalAddress + ':' + $pick.LocalPort + ' -> ' + $pick.RemoteAddress + ':' + $pick.RemotePort)
+  }
+  $script:Net = New-Object EsroNet
+  $script:Net.StartPassive($pick.LocalAddress.ToString(), [int]$pick.LocalPort, $pick.RemoteAddress.ToString(), [int]$pick.RemotePort)
+  $script:NetCycles = 0
+  $script:NetLastCycle = [DateTime]::MinValue
+  $filterProblem = Initialize-Pktmon ([int]$pick.RemotePort)
+  if ($filterProblem) { return ('not reading the traffic: ' + $filterProblem) }
+  return ('reading the client''s own connection ' + $pick.LocalAddress + ':' + $pick.LocalPort + ' -> ' + $pick.RemoteAddress + ':' + $pick.RemotePort + ' from short pktmon captures (a copy of the traffic; the game process is not opened)')
+}
+
+function Update-EsroNet {
+  if (-not $script:Net) { return }
+  try {
+    if (((Get-Date) - $script:NetLastCycle).TotalMilliseconds -ge 1800) {
+      $script:NetLastCycle = Get-Date
+      Invoke-NetCycle 1200
+    }
+    $script:Net.Tick()
+    $script:Net.Expire(60)
+    foreach ($line in $script:Net.Drain()) { Write-Net $line }
+  } catch { Write-Detail ('net tick error: ' + $_.Exception.Message) }
+}
+
+function Write-Net([string]$text) { Write-Action 'net' $text }
+
+# pktmon is the in-box Windows capture tool. It runs elevated, like the bot, and it is the
+# same tool that produced the captures in docs/, so what it writes is already understood.
+function Initialize-Pktmon([int]$port) {
+  $script:NetEtl = Join-Path $env:TEMP ('esro-' + $PID + '.etl')
+  $script:NetPcap = Join-Path $env:TEMP ('esro-' + $PID + '.pcap')
+  & pktmon filter remove 2>&1 | Out-Null
+  $out = & pktmon filter add -p $port -t tcp 2>&1
+  Write-Detail ('pktmon filter add: ' + ($out -join ' '))
+  $list = & pktmon filter list 2>&1
+  Write-Detail ('pktmon filter list: ' + ($list -join ' '))
+  if (($list -join ' ') -match 'None') { return 'the capture filter did not take, so every packet on the machine would be written; not starting it' }
+  return ''
+}
+
+function Invoke-NetCycle([int]$milliseconds = 1200) {
+  if (-not $script:Net -or -not $script:NetEtl) { return }
+  try {
+    Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
+    & pktmon start --capture --pkt-size 0 --file $script:NetEtl 2>&1 | Out-Null
+    Start-Sleep -Milliseconds $milliseconds
+    & pktmon stop 2>&1 | Out-Null
+    & pktmon etl2pcap $script:NetEtl -o $script:NetPcap 2>&1 | Out-Null
+    if (Test-Path $script:NetPcap) {
+      [void]$script:Net.FeedPcap($script:NetPcap)
+      $script:NetCycles = $script:NetCycles + 1
+    } else {
+      Write-Detail 'the capture produced no pcap this cycle'
+    }
+  } catch {
+    Write-Detail ('capture cycle error: ' + $_.Exception.Message)
+  }
+}
+
+function Stop-PktmonCapture {
+  try { & pktmon stop 2>&1 | Out-Null } catch { }
+  try { & pktmon filter remove 2>&1 | Out-Null } catch { }
+  Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
+}
+
+
+function Stop-EsroNet {
+  if (-not $script:Net) { return }
+  try { Write-Net $script:Net.Status() } catch { }
+  try { Stop-PktmonCapture } catch { }
+  try { $script:Net.Stop() } catch { }
+  $script:Net = $null
+}

@@ -25,6 +25,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-lib.ps1')
+. (Join-Path $here 'esro-net.ps1')
 
 # ---------------------------------------------------------------- config
 
@@ -1003,6 +1004,7 @@ function Watch-Session([int]$minutes) {
   if ($beatEvery -le 0) { $beatEvery = 30 }
   while ($true) {
     Start-Sleep -Milliseconds 250
+    Update-EsroNet
     if (Test-Path $stopFile) {
       Write-Action 'watch' 'stop file found, stopping'
       $script:StopRequested = $true
@@ -1171,7 +1173,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -1204,6 +1206,10 @@ try {
       Save-BotState 'in-world'
       if ($Mode -eq 'login') {
         Write-Action 'session' ('the login completed and ' + $config.character.name + ' is standing in the world')
+        Write-Net 'watching the traffic for 20 seconds, so the log shows where the character stands and what the server says is around it'
+        $netUntil = (Get-Date).AddSeconds(20)
+        while ((Get-Date) -lt $netUntil) { Start-Sleep -Milliseconds 250; Update-EsroNet }
+        Stop-EsroNet
         Write-Action 'session' 'Start Client is done and the game is left running'
         $script:LeaveClientAlone = $true
         $script:Result = 'ready: the character is standing in the world'
@@ -1251,6 +1257,7 @@ try {
 } finally {
   # The client is never closed from here. Stop leaves it running, an internal problem leaves
   # it running, and the only thing that closes it is a reconnect that needs a fresh login.
+  try { Stop-EsroNet } catch { }
   Write-Action 'close' 'the game is left running exactly as it is'
   if (-not $script:HeaderWritten -and $config) { Write-SessionHeader $config 'client window never appeared' }
   Write-SessionTail $script:Result
