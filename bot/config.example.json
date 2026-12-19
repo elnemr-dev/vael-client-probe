@@ -1,0 +1,30 @@
+{
+  "account": {
+    "username": "capo080",
+    "password": "",
+    "pin": ""
+  },
+  "character": {
+    "name": "capo081"
+  },
+  "client": {
+    "root": "D:\\esro\\client",
+    "launcher": "Silkroad.exe",
+    "process": "SRO_Client_VTX",
+    "expectedWindow": "806x629"
+  },
+  "session": {
+    "reconnectOnDrop": true,
+    "maxReconnects": 10,
+    "reconnectDelaySeconds": 30,
+    "maxMinutes": 0,
+    "heartbeatSeconds": 30
+  },
+  "features": {
+    "autoHunt": true,
+    "readPotionThresholds": true,
+    "autoLoot": false,
+    "movement": false,
+    "autoStore": false
+  }
+}

@@ -1,0 +1,320 @@
+# esro-lib.ps1 - primitives for the ESRO bot.
+# Dot-sourced by esro-bot.ps1. Nothing here talks to the network or to GitHub.
+#
+# All screen coordinates in this file and in esro-bot.ps1 are relative to the top-left
+# corner of the game client window, never to the screen. The client draws its own fixed
+# 806x629 frame, so the same offsets work on any monitor, at any resolution or DPI.
+
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public class W {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] i, int s);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx,dy; public uint mouseData,dwFlags,time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk,wScan; public uint dwFlags,time; public IntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUT { [FieldOffset(0)] public uint type; [FieldOffset(8)] public KEYBDINPUT ki; [FieldOffset(8)] public MOUSEINPUT mi; }
+  public static void TypeText(string s) {
+    foreach (char c in s) {
+      INPUT[] a = new INPUT[2];
+      a[0].type = 1; a[0].ki.wScan = (ushort)c; a[0].ki.dwFlags = 0x0004;
+      a[1].type = 1; a[1].ki.wScan = (ushort)c; a[1].ki.dwFlags = 0x0004 | 0x0002;
+      SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+    }
+  }
+  public static void Key(ushort vk) {
+    INPUT[] a = new INPUT[2];
+    a[0].type = 1; a[0].ki.wVk = vk;
+    a[1].type = 1; a[1].ki.wVk = vk; a[1].ki.dwFlags = 0x0002;
+    SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static void KeyDown(ushort vk) {
+    INPUT[] a = new INPUT[1];
+    a[0].type = 1; a[0].ki.wVk = vk;
+    SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static void KeyUp(ushort vk) {
+    INPUT[] a = new INPUT[1];
+    a[0].type = 1; a[0].ki.wVk = vk; a[0].ki.dwFlags = 0x0002;
+    SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+}
+"@
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class Native {
+  public class Mouse {
+    [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, uint e);
+  }
+}
+"@
+
+# ---------------------------------------------------------------- logging
+
+$script:BotVersion = '0.1.0'
+$script:LogPath = $null
+$script:DetailPath = $null
+$script:SessionDir = $null
+$script:ShotDir = $null
+$script:ActionCount = 0
+$script:Problems = New-Object System.Collections.ArrayList
+
+function Start-Logging([string]$logsRoot) {
+  $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+  $script:SessionDir = Join-Path $logsRoot ('esro-session-' + $stamp)
+  New-Item -ItemType Directory -Force $script:SessionDir | Out-Null
+  $script:ShotDir = Join-Path $script:SessionDir 'screenshots'
+  New-Item -ItemType Directory -Force $script:ShotDir | Out-Null
+  $script:LogPath = Join-Path $script:SessionDir 'session.log'
+  $script:DetailPath = Join-Path $script:SessionDir 'detail.log'
+  Set-Content -Path $script:LogPath -Value '' -Encoding UTF8
+  Set-Content -Path $script:DetailPath -Value '' -Encoding UTF8
+  Write-Detail ('bot ' + $script:BotVersion + ' started ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))
+}
+
+# One line per action, plain wording, timestamped. This is the file the user sends back.
+function Write-Action([string]$area, [string]$text) {
+  $script:ActionCount = $script:ActionCount + 1
+  $line = (Get-Date).ToString('HH:mm:ss') + '  ' + $area.PadRight(10) + '  ' + $text
+  Add-Content -Path $script:LogPath -Value $line -Encoding UTF8
+  Write-Host $line
+}
+
+# Everything technical: exact coordinates, pixel readings, raw command output.
+function Write-Detail([string]$text) {
+  if (-not $script:DetailPath) { return }
+  Add-Content -Path $script:DetailPath -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss.fff') + '  ' + $text) -Encoding UTF8
+}
+
+function Write-Problem([string]$text) {
+  [void]$script:Problems.Add($text)
+  Write-Action 'problem' $text
+  Write-Detail ('PROBLEM ' + $text)
+}
+
+function Write-SessionHeader($config, $geometry) {
+  $os = 'unknown'
+  try { $os = (Get-CimInstance Win32_OperatingSystem).Caption + ' build ' + (Get-CimInstance Win32_OperatingSystem).BuildNumber } catch { }
+  $screen = 'unknown'
+  try { $screen = '' + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width + 'x' + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height } catch { }
+  $lines = @()
+  $lines += 'ESRO bot session log'
+  $lines += '==================='
+  $lines += 'bot version   : ' + $script:BotVersion
+  $lines += 'started       : ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+  $lines += 'computer      : ' + $env:COMPUTERNAME
+  $lines += 'windows       : ' + $os
+  $lines += 'screen        : ' + $screen
+  $lines += 'powershell    : ' + $PSVersionTable.PSVersion.ToString()
+  $lines += 'client window : ' + $geometry
+  $lines += 'account       : ' + $config.account.username + ' (password not written to this file)'
+  $lines += 'character     : ' + $config.character.name
+  $lines += 'client folder : ' + $config.client.root
+  $lines += 'settings      : autoHunt=' + $config.features.autoHunt + ' readPotionThresholds=' + $config.features.readPotionThresholds + ' autoLoot=' + $config.features.autoLoot + ' movement=' + $config.features.movement + ' autoStore=' + $config.features.autoStore
+  $lines += 'reconnect     : on drop=' + $config.session.reconnectOnDrop + ' max=' + $config.session.maxReconnects + ' delay=' + $config.session.reconnectDelaySeconds + 's'
+  $lines += ''
+  $lines += 'Every line below is one action the bot took, oldest first.'
+  $lines += ''
+  $existing = Get-Content $script:LogPath -Raw -ErrorAction SilentlyContinue
+  Set-Content -Path $script:LogPath -Value (($lines -join "`r`n") + "`r`n" + $existing) -Encoding UTF8
+  foreach ($l in $lines) { Write-Detail ('HEADER ' + $l) }
+  $script:HeaderWritten = $true
+}
+
+function Write-SessionTail([string]$result) {
+  $tail = @()
+  $tail += ''
+  $tail += '---'
+  $tail += 'result        : ' + $result
+  $tail += 'ended         : ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+  $tail += 'actions logged: ' + $script:ActionCount
+  if ($script:Problems.Count -gt 0) {
+    $tail += 'problems      :'
+    foreach ($p in $script:Problems) { $tail += '  - ' + $p }
+  } else {
+    $tail += 'problems      : none'
+  }
+  $tail += 'not implemented yet: movement, Auto Store, Auto-Loot switch (see README)'
+  Add-Content -Path $script:LogPath -Value ($tail -join "`r`n") -Encoding UTF8
+  foreach ($l in $tail) { Write-Detail ('TAIL ' + $l) }
+}
+
+# ---------------------------------------------------------------- windows
+
+function Get-ClientWindows($processId) {
+  $found = New-Object System.Collections.Generic.List[object]
+  $cb = [W+EnumProc]{
+    param($h, $l)
+    $procId = 0
+    [void][W]::GetWindowThreadProcessId($h, [ref]$procId)
+    if ($procId -eq $processId) {
+      $sb = New-Object System.Text.StringBuilder 256
+      [void][W]::GetWindowText($h, $sb, 256)
+      $cb2 = New-Object System.Text.StringBuilder 256
+      [void][W]::GetClassName($h, $cb2, 256)
+      $r = New-Object W+RECT
+      [void][W]::GetWindowRect($h, [ref]$r)
+      $found.Add([pscustomobject]@{
+        H = $h; Title = $sb.ToString(); Class = $cb2.ToString();
+        W = ($r.R - $r.L); Hh = ($r.B - $r.T); Vis = [W]::IsWindowVisible($h)
+        L = $r.L; T = $r.T
+      })
+    }
+    return $true
+  }
+  [void][W]::EnumWindows($cb, [IntPtr]::Zero)
+  return $found
+}
+
+function Get-GameWindow($processId) {
+  $wins = Get-ClientWindows $processId
+  $cand = $wins | Where-Object { $_.Vis -and $_.W -gt 400 -and $_.Hh -gt 300 } | Sort-Object -Property @{Expression={$_.W * $_.Hh}} -Descending
+  return ($cand | Select-Object -First 1)
+}
+
+function Save-Shot($handle, $path) {
+  $r = New-Object W+RECT
+  [void][W]::GetWindowRect($handle, [ref]$r)
+  $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+  $bmp = New-Object System.Drawing.Bitmap $w, $h
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  [void][W]::PrintWindow($handle, $hdc, 2)
+  $g.ReleaseHdc($hdc); $g.Dispose()
+  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Dispose()
+  Write-Detail ('shot ' + $path + ' ' + $w + 'x' + $h)
+}
+
+function Save-SessionShot($handle, [string]$name) {
+  if (-not $script:ShotDir) { return }
+  Save-Shot $handle (Join-Path $script:ShotDir ($name + '.png'))
+}
+
+function Get-ShotSignature($handle) {
+  $r = New-Object W+RECT
+  [void][W]::GetWindowRect($handle, [ref]$r)
+  $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+  $bmp = New-Object System.Drawing.Bitmap $w, $h
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  [void][W]::PrintWindow($handle, $hdc, 2)
+  $g.ReleaseHdc($hdc); $g.Dispose()
+  $sum = [int64]0
+  $sx = [Math]::Max([int]($w / 64), 1); $sy = [Math]::Max([int]($h / 64), 1)
+  for ($y = 0; $y -lt $h; $y += $sy) { for ($x = 0; $x -lt $w; $x += $sx) { $px = $bmp.GetPixel($x, $y); $sum += ($px.R + 2 * $px.G + 3 * $px.B) } }
+  $bmp.Dispose()
+  return $sum
+}
+
+# The client's own "You have been disconnected from the server" box draws a light
+# Confirm button at client (405,365). Read in window-relative pixels.
+function Test-DisconnectBox($handle) {
+  try {
+    $r = New-Object W+RECT
+    [void][W]::GetWindowRect($handle, [ref]$r)
+    $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+    if ($w -le 405 -or $h -le 365) { return $false }
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [void][W]::PrintWindow($handle, $hdc, 2)
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $px = $bmp.GetPixel(405, 365)
+    $bmp.Dispose()
+    $isBox = ($px.R -gt 200 -and $px.G -gt 190 -and $px.B -gt 140)
+    if ($isBox) { Write-Detail ('disconnect box pixel ' + $px.R + ',' + $px.G + ',' + $px.B) }
+    return $isBox
+  } catch { return $false }
+}
+
+# ---------------------------------------------------------------- input
+
+function Set-Foreground($handle) {
+  [void][W]::ShowWindow($handle, 9)
+  [void][W]::SetForegroundWindow($handle)
+  Start-Sleep -Milliseconds 300
+  return ([W]::GetForegroundWindow() -eq $handle)
+}
+
+function Invoke-ClientClick($rect, [int]$x, [int]$y, [string]$why, [int]$settleMs = 500) {
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rect.L + $x), ([int]$rect.T + $y))
+  Start-Sleep -Milliseconds $settleMs
+  [Native.Mouse]::mouse_event(0x0002, 0, 0, 0, 0)
+  Start-Sleep -Milliseconds 150
+  [Native.Mouse]::mouse_event(0x0004, 0, 0, 0, 0)
+  Write-Detail ('click client ' + $x + ',' + $y + ' because ' + $why)
+}
+
+function Invoke-ClientKey([int]$vk, [string]$why) {
+  [W]::Key([uint16]$vk)
+  Write-Detail ('key vk=' + $vk + ' because ' + $why)
+}
+
+# Reads a slider row of the Auto-Potion dialog from the client's own pixels: the bright
+# run along the row gives the track's start and end, the dark gap inside it is the handle,
+# and the handle's position between those bounds gives the percentage. Nothing is written
+# to the slider.
+function Measure-SliderRow($handle, [int]$rowY, [int]$xFrom, [int]$xTo) {
+  try {
+    $r = New-Object W+RECT
+    [void][W]::GetWindowRect($handle, [ref]$r)
+    $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [void][W]::PrintWindow($handle, $hdc, 2)
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $xs = New-Object System.Collections.ArrayList
+    if ($rowY -lt $h) {
+      for ($x = $xFrom; $x -lt [Math]::Min($xTo, $w); $x++) {
+        $c = $bmp.GetPixel($x, $rowY)
+        if ($c.R -gt 150 -and $c.G -gt 130 -and $c.B -lt 180) { [void]$xs.Add($x) }
+      }
+    }
+    $bmp.Dispose()
+    if ($xs.Count -lt 10) { return ('row=' + $rowY + ' no-track bright=' + $xs.Count) }
+    $start = $xs[0]; $end = $xs[$xs.Count - 1]
+    $gapStart = -1; $gapEnd = -1; $best = 0
+    for ($i = 1; $i -lt $xs.Count; $i++) {
+      $d = $xs[$i] - $xs[$i - 1]
+      if ($d -gt $best -and $d -ge 5) { $best = $d; $gapStart = $xs[$i - 1]; $gapEnd = $xs[$i] }
+    }
+    if ($best -eq 0) { return ('row=' + $rowY + ' start=' + $start + ' end=' + $end + ' no-handle-gap') }
+    $handleX = [int](($gapStart + $gapEnd) / 2)
+    $pct = [Math]::Round((($handleX - $start) / [double]($end - $start)) * 100, 1)
+    return ('row=' + $rowY + ' start=' + $start + ' end=' + $end + ' handle=' + $handleX + ' pct=' + $pct)
+  } catch { return ('row=' + $rowY + ' error ' + $_) }
+}
+
+# ---------------------------------------------------------------- system
+
+function Get-GameSocket($processId) {
+  try {
+    $c = Get-NetTCPConnection -OwningProcess $processId -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -gt 0 -and $_.RemotePort -ne 443 }
+    if (-not $c) { return 'none' }
+    return ((@($c) | ForEach-Object { '' + $_.RemoteAddress + ':' + $_.RemotePort + '=' + $_.State }) -join ',')
+  } catch { return 'unknown' }
+}
+
+function Get-ClientGeometry($win) {
+  return ('' + $win.W + 'x' + $win.Hh + ' class=' + $win.Class + ' title=' + $win.Title)
+}
