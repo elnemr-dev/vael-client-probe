@@ -512,29 +512,29 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Start-Sleep -Seconds 8
   Save-Shot $main.H (Join-Path $docs 'login_typed.png')
   Save-Desktop (Join-Path $docs 'login_typed_screen.png')
-  Write-Output 'CREATE PIN: self-correcting click series on the character select screen'
+  Write-Output 'CREATE PIN: clicking the button seen at 537,588, then fallbacks'
   $sig0 = Get-ShotSig $main.H
   Write-Output ("baseline signature " + $sig0)
   $opened = $false
-  $ys = @(615,625,635)
-  $lbl = @('a','b','c')
-  for ($k = 0; $k -lt 3; $k++) {
+  $tries = @(@(537,588),@(537,595),@(537,580),@(539,615),@(539,625),@(539,635))
+  $n = 0
+  foreach ($tp in $tries) {
+    $n = $n + 1
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 200
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 539), ([int]$rr.T + $ys[$k]))
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $tp[0]), ([int]$rr.T + $tp[1]))
     Start-Sleep -Milliseconds 250
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 120; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Milliseconds 1400
-    Save-Shot $main.H (Join-Path $docs ("create_pin_" + $lbl[$k] + ".png"))
-    Save-Desktop (Join-Path $docs ("create_pin_" + $lbl[$k] + "_screen.png"))
+    Start-Sleep -Milliseconds 1500
+    Save-Shot $main.H (Join-Path $docs ("create_pin_try_" + $n + ".png"))
     $sg = Get-ShotSig $main.H
     $dl = [Math]::Abs($sg - $sig0)
     $others = @(Get-ClientWindows $proc.Id | Where-Object { $_.Vis -and $_.H -ne $main.H })
-    Write-Output ("click y=" + $ys[$k] + " delta=" + $dl + " other_windows=" + $others.Count)
-    if ($dl -gt 150000 -or $others.Count -gt 0) { $opened = $true; Write-Output ("dialog detected after click y=" + $ys[$k]); break }
+    Write-Output ("try " + $n + " at " + $tp[0] + "," + $tp[1] + " delta=" + $dl + " other_windows=" + $others.Count)
+    if ($dl -gt 150000 -or $others.Count -gt 0) { $opened = $true; Write-Output ("dialog detected at try " + $n); break }
   }
   if (-not $opened) {
-    Write-Output 'no dialog after clicks; pressing Tab up to six times'
+    Write-Output 'no dialog yet; pressing Tab up to six times'
     for ($t = 1; $t -le 6; $t++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
       Start-Sleep -Milliseconds 200
@@ -550,8 +550,8 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   }
   if (-not $opened) {
     Write-Output 'no dialog or field yet; coarse grid over the bottom strip'
-    foreach ($gy in @(600,615,630,645)) {
-      foreach ($gx in @(400,470,539,610,680)) {
+    foreach ($gy in @(580,590,600,615)) {
+      foreach ($gx in @(470,505,537,570,610)) {
         [W]::SetForegroundWindow($main.H) | Out-Null
         [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $gx), ([int]$rr.T + $gy))
         Start-Sleep -Milliseconds 180
@@ -639,6 +639,19 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Save-Shot $main.H (Join-Path $docs 'charselect_after_pin.png')
     Save-Desktop (Join-Path $docs 'charselect_after_pin_screen.png')
+    Write-Output 'clicking Create on the character select screen'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 250
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 120; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'create_char_1.png')
+    Save-Desktop (Join-Path $docs 'create_char_1_screen.png')
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'create_char_2.png')
+    Save-Desktop (Join-Path $docs 'create_char_2_screen.png')
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   } else { Write-Output ('PIN entry skipped: ESRO_PIN set=' + [bool]$env:ESRO_PIN + ' dialog_opened=' + $opened) }
   Start-Sleep -Seconds 22
   Save-Shot $main.H (Join-Path $docs 'after.png')
