@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219222328
+Start time: 20261219224111
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 2524
+Process ID: 2920
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -17,66 +17,6 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
+net block: 13575 chars, etw block: 10685 chars
 compile: ok
-connection [::ffff:10.1.0.103]:52636 -> [::ffff:172.66.147.243]:80
-PS>TerminatingError(New-Object): "Cannot find type [EsroEtw]: verify that the assembly containing this type is loaded."
-New-Object: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:21
-Line |
-  21 |  $e = New-Object EsroEtw -ArgumentList 'EsroNetProbe', $lip, $local.Po …
-     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | Cannot find type [EsroEtw]: verify that the assembly containing this type is loaded.
-New-Object: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:21
-Line |
-  21 |  $e = New-Object EsroEtw -ArgumentList 'EsroNetProbe', $lip, $local.Po …
-     |       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | Cannot find type [EsroEtw]: verify that the assembly containing this type is loaded.
-
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:22
-Line |
-  22 |  $e.Start()
-     |  ~~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:22
-Line |
-  22 |  $e.Start()
-     |  ~~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-
-after start: running= error=
-read back 809 bytes
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:37
-Line |
-  37 |  Write-Output ($e.Status())
-     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:37
-Line |
-  37 |  Write-Output ($e.Status())
-     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-
-last packet hex (first 96 bytes):
-marker in hex: 4c4956454d41524b4552373737
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:41
-Line |
-  41 |  Write-Output ('marker found in captured packet: ' + $e.LastHex.Contai …
-     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:41
-Line |
-  41 |  Write-Output ('marker found in captured packet: ' + $e.LastHex.Contai …
-     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:42
-Line |
-  42 |  $e.Stop()
-     |  ~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\etw_live_probe.ps1:42
-Line |
-  42 |  $e.Stop()
-     |  ~~~~~~~~~
-     | You cannot call a method on a null-valued expression.
-
-stopped
+connection [::ffff:10.1.0.19]:57521 -> [::ffff:104.20.23.154]:80
