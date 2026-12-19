@@ -456,3 +456,11 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quiet capture, then the macro window
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 6d4fab9] stage world-quiet
+ 3 files changed, 454 insertions(+)
+   e27c401..6d4fab9  main -> main
+evidence pushed: world-quiet
+clicking the macro button at 778,313 (right-side cluster, second row, third button)
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro_2.png 806x629
+macro window captured as macro_1 and macro_2
