@@ -98,3 +98,20 @@ reading credentials from `local.env`.
 
 What is still unproven and only becomes testable on real hardware: gold loot, movement, Auto
 Store, and the Auto-Potion readback (every run so far died before reaching it).
+
+## The real click that missed the character lock (2026-12-20)
+
+His run of 0.5.0 logged, three times over:
+
+    clicked pin.confirm at client 727,499 ... the cursor did not move
+    the window ignored the posted click, so the cursor had to move ... (pin.confirm at 730,525)
+
+The posted keypad clicks landed and the digits went in, so the keypad itself is fine; only
+the confirm button refused. The real click landed at 730,525 for a client point of 727,499:
+3 pixels right and 26 pixels down, which is the window frame - the client area starts inside
+the window rect by exactly that inset. The physical path was adding the window rect origin to
+a client point, so every real click sat 26 pixels below its target.
+
+The fix: window point -> client point (ScreenToClient) -> screen point (ClientToScreen), and
+the log now prints the window rect, the client point and the screen point on one line, so this
+class of error cannot hide again.

@@ -45,6 +45,7 @@ public class EsroNet {
   string localIp; int localPort; string remoteIp; int remotePort;
 
   public long Packets, Bytes, Frames, OutPkts, InPkts, Unknown, Desync, Resync;
+  public long WorldFrames;   // frames that only exist once a character is in the world
   public string Error = "";
   public bool Started;
 
@@ -218,6 +219,7 @@ public class EsroNet {
       short x = (short)(buf[off + 5] | (buf[off + 6] << 8));
       short y = (short)(buf[off + 7] | (buf[off + 8] << 8));
       pend = true; pReg = reg; pX = x; pY = y; pAt = DateTime.UtcNow;
+      WorldFrames++;
       return;
     }
     if (!upDir && op == 0xb021 && len >= 13) {
@@ -226,6 +228,7 @@ public class EsroNet {
       ushort reg = (ushort)(buf[off + 7] | (buf[off + 8] << 8));
       short x = (short)(buf[off + 9] | (buf[off + 10] << 8));
       short y = (short)(buf[off + 11] | (buf[off + 12] << 8));
+      WorldFrames++;
       Entity(id, kind, reg, x, y);
       return;
     }

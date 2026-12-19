@@ -1145,6 +1145,32 @@ function Test-InWorld {
   } catch { return $false }
 }
 
+# A client that is already standing in the world can be adopted instead of logged into
+# again: no PIN, no character select, nothing retyped. The state file only exists when this
+# bot did the login, so when it is missing the traffic decides - a move request or an entity
+# broadcast only exists once a character is in the world, and the login screen never sends
+# either. Returns $true and leaves the reader running when it is in the world.
+function Test-WorldByTraffic([int]$seconds = 8) {
+  if (-not $script:MainProcess) { return $false }
+  if (-not $script:Net) {
+    $line = Start-EsroNet $script:MainProcess.Id
+    Write-Net $line
+    if (-not $script:Net) { return $false }
+  }
+  $until = (Get-Date).AddSeconds($seconds)
+  while ((Get-Date) -lt $until) {
+    Start-Sleep -Milliseconds 250
+    Update-EsroNet
+    if ($script:Net -and $script:Net.WorldFrames -gt 0) {
+      Write-Action 'session' ('the traffic says a character is already in the world (' + $script:Net.WorldFrames + ' world frames so far), so the bot adopts this session instead of logging in again')
+      return $true
+    }
+  }
+  Write-Action 'session' 'the traffic has no world frames yet, so this is not a session in the world; carrying on to the login'
+  Stop-EsroNet
+  return $false
+}
+
 # Gets from nothing to a character standing in the world. Returns $true when it did, and on
 # failure leaves the reason in $script:Result with the client untouched.
 function Enter-World {
@@ -1241,6 +1267,14 @@ try {
         Use-GameWindow $up.Win $up.Proc
         Write-Action 'session' 'a character is already standing in the world from Start Client; taking over from here without logging in again'
         $resumed = $true
+      }
+    }
+    if (-not $resumed) {
+      $anyWindow = Get-GameWindowAny
+      if ($anyWindow -and -not (Test-InWorld)) {
+        Use-GameWindow $anyWindow.Win $anyWindow.Proc
+        Write-Action 'session' 'a game window is already running that this bot did not start; asking the traffic whether a character is in the world before touching anything'
+        if (Test-WorldByTraffic 8) { $resumed = $true }
       }
     }
     if (-not $resumed -and $Mode -eq 'login' -and (Test-InWorld)) {
