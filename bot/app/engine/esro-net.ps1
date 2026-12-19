@@ -379,6 +379,9 @@ function Start-EsroNet([int]$clientPid) {
   }
   if ($conns.Count -eq 0) { return 'the client has no established connection to the server yet, so there is nothing to read' }
   $pick = $conns | Sort-Object -Property @{ Expression = { if ($_.RemoteAddress -match '^10\.|^192\.168\.|^172\.') { 1 } else { 0 } } } | Select-Object -First 1
+  foreach ($c in $conns) {
+    Write-Net ('the client has an established connection ' + $c.LocalAddress + ':' + $c.LocalPort + ' -> ' + $c.RemoteAddress + ':' + $c.RemotePort + ' (' + $c.State + ')')
+  }
   if ($conns.Count -gt 1) {
     Write-Detail ('net: the client has ' + $conns.Count + ' connections; reading ' + $pick.LocalAddress + ':' + $pick.LocalPort + ' -> ' + $pick.RemoteAddress + ':' + $pick.RemotePort)
   }
@@ -398,6 +401,11 @@ function Update-EsroNet {
       $script:NetLastCycle = Get-Date
       Invoke-NetCycle 1200
     }
+    if (-not $script:NetBeatAt) { $script:NetBeatAt = Get-Date }
+    if (((Get-Date) - $script:NetBeatAt).TotalSeconds -ge 5) {
+      $script:NetBeatAt = Get-Date
+      Write-Net ('still reading: ' + $script:Net.Status() + '; capture cycles ' + $script:NetCycles + ', ' + $script:NetEtlBytes + ' bytes of capture so far')
+    }
     $script:Net.Tick()
     $script:Net.Expire(60)
     foreach ($line in $script:Net.Drain()) { Write-Net $line }
@@ -411,12 +419,33 @@ function Write-Net([string]$text) { Write-Action 'net' $text }
 function Initialize-Pktmon([int]$port) {
   $script:NetEtl = Join-Path $env:TEMP ('esro-' + $PID + '.etl')
   $script:NetPcap = Join-Path $env:TEMP ('esro-' + $PID + '.pcap')
-  & pktmon filter remove 2>&1 | Out-Null
-  $out = & pktmon filter add -p $port -t tcp 2>&1
-  Write-Detail ('pktmon filter add: ' + ($out -join ' '))
-  $list = & pktmon filter list 2>&1
-  Write-Detail ('pktmon filter list: ' + ($list -join ' '))
-  if (($list -join ' ') -match 'None') { return 'the capture filter did not take, so every packet on the machine would be written; not starting it' }
+  $script:NetCycles = 0
+  $script:NetEtlBytes = 0
+  $script:NetPcapFiles = 0
+  $script:NetProblems = New-Object System.Collections.ArrayList
+
+  Write-Net ('pktmon is at ' + ((Get-Command pktmon -ErrorAction SilentlyContinue).Source))
+  # a session left behind by a bot that was killed hard blocks every later capture
+  $stale = & pktmon stop 2>&1
+  Write-Detail ('pktmon stop before starting (clearing a stale session): ' + ($stale -join ' | '))
+  $rm = & pktmon filter remove 2>&1
+  Write-Detail ('pktmon filter remove: ' + ($rm -join ' | '))
+  $add = & pktmon filter add -p $port -t tcp 2>&1
+  Write-Net ('capture filter: pktmon said "' + ($add -join ' ') + '" for TCP port ' + $port)
+  $list = (& pktmon filter list 2>&1) -join ' | '
+  Write-Detail ('pktmon filter list: ' + $list)
+  if ($list -match 'None') {
+    [void]$script:NetProblems.Add('the capture filter did not take, so every packet on the machine would be written; the capture was not started')
+    return ('the capture filter for TCP port ' + $port + ' did not take, so the capture was not started: pktmon said "' + ($add -join ' ') + '"')
+  }
+
+  # Which adapters are on this machine, so the log shows what a capture could bind to.
+  try {
+    $nics = @(Get-NetAdapter -ErrorAction Stop | ForEach-Object { $_.Name + ' (' + $_.InterfaceDescription + ') ' + $_.Status + ' ' + $_.LinkSpeed })
+    Write-Net ('adapters: ' + ($nics -join '; '))
+  } catch { Write-Net ('adapters: could not be listed: ' + $_.Exception.Message) }
+
+  $script:NetComp = 'all'
   return ''
 }
 
@@ -424,18 +453,36 @@ function Invoke-NetCycle([int]$milliseconds = 1200) {
   if (-not $script:Net -or -not $script:NetEtl) { return }
   try {
     Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
-    & pktmon start --capture --pkt-size 0 --file $script:NetEtl 2>&1 | Out-Null
+    $start = & pktmon start --capture --pkt-size 0 --comp $script:NetComp --file $script:NetEtl 2>&1
+    $startText = ($start -join ' ')
+    if ($startText -match '(?i)error|fail|denied|cannot') {
+      Write-Net ('pktmon start said: ' + $startText)
+      [void]$script:NetProblems.Add('pktmon start: ' + $startText)
+    }
+    if ($LASTEXITCODE -ne 0) {
+      $msg = ($start -join ' ')
+      Write-Net ('the capture did not start (exit ' + $LASTEXITCODE + '): ' + $msg)
+      [void]$script:NetProblems.Add('pktmon start failed: ' + $msg)
+      Start-Sleep -Milliseconds 400
+      return
+    }
     Start-Sleep -Milliseconds $milliseconds
     & pktmon stop 2>&1 | Out-Null
-    & pktmon etl2pcap $script:NetEtl -o $script:NetPcap 2>&1 | Out-Null
+    $etlSize = 0
+    try { $etlSize = (Get-Item $script:NetEtl -ErrorAction Stop).Length } catch { $etlSize = 0 }
+    $script:NetEtlBytes = $script:NetEtlBytes + $etlSize
+    $conv = & pktmon etl2pcap $script:NetEtl -o $script:NetPcap 2>&1
     if (Test-Path $script:NetPcap) {
+      $script:NetPcapFiles = $script:NetPcapFiles + 1
       [void]$script:Net.FeedPcap($script:NetPcap)
       $script:NetCycles = $script:NetCycles + 1
     } else {
-      Write-Detail 'the capture produced no pcap this cycle'
+      Write-Detail ('the capture produced no pcap this cycle; etl ' + $etlSize + ' bytes, conversion said ' + ($conv -join ' '))
+      if ($etlSize -eq 0) { [void]$script:NetProblems.Add('pktmon wrote an empty capture') }
     }
   } catch {
-    Write-Detail ('capture cycle error: ' + $_.Exception.Message)
+    Write-Net ('the capture cycle failed: ' + $_.Exception.Message)
+    [void]$script:NetProblems.Add('cycle: ' + $_.Exception.Message)
   }
 }
 
@@ -448,7 +495,15 @@ function Stop-PktmonCapture {
 
 function Stop-EsroNet {
   if (-not $script:Net) { return }
-  try { Write-Net $script:Net.Status() } catch { }
+  try {
+    Write-Net ('reading finished: ' + $script:Net.Status())
+    Write-Net ('capture summary: ' + $script:NetCycles + ' cycles, ' + $script:NetEtlBytes + ' bytes of capture, ' + $script:NetPcapFiles + ' files converted, component set "' + $script:NetComp + '"')
+    if ($script:NetProblems -and $script:NetProblems.Count -gt 0) {
+      foreach ($p in $script:NetProblems) { Write-Net ('capture problem: ' + $p) }
+    } elseif ($script:Net.Packets -eq 0) {
+      Write-Net 'the capture ran and produced files, but not one packet matched the client''s connection. Either the client is not sending anything on that connection, or the capture is not seeing that adapter.'
+    }
+  } catch { }
   try { Stop-PktmonCapture } catch { }
   try { $script:Net.Stop() } catch { }
   $script:Net = $null
