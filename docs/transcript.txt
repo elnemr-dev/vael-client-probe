@@ -380,3 +380,21 @@ macro helper present after kill: False
 no setting dir at D:\esro\client\ESRO\ESRO\setting
 [main fef8dd1] stage helper-state
  15 files changed, 639 deletions(-)
+Created autostash: 357da3a
+   8c5dc3e..fef8dd1  main -> main
+evidence pushed: helper-state
+
+===== login input =====
+foreground match: True
+login form signature 1559472
+login attempt 1
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_id_1.png 806x629
+id field delta=1907
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed_1.png 806x629
+credentials submitted
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_result_1.png 806x629
+after submit delta_vs_form=396060
+screen changed after login, going on
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed.png 806x629
+[main 3659677] stage login-submitted
+ 7 files changed, 382 insertions(+)
