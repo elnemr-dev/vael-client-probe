@@ -163,7 +163,11 @@ public class EsroNet {
   // flow, which is where the gateway's answer carries the address of the game server.
   public bool Watch;
   List<string> watchLines = new List<string>();
-  Dictionary<string, int> watchFlows = new Dictionary<string, int>();
+  public class WatchFlow {
+    public string Remote = "", LocalPort = "", FirstUp = "", FirstDown = "";
+    public long Up, Down;
+  }
+  Dictionary<string, WatchFlow> watchFlows = new Dictionary<string, WatchFlow>();
 
   void WatchNote(string s) { lock (gate) { if (watchLines.Count < 800) watchLines.Add(s); } }
 
@@ -173,6 +177,23 @@ public class EsroNet {
 
   public string WatchSummary() {
     lock (gate) { return watchFlows.Count + " flow(s) seen"; }
+  }
+
+  // One line per flow, so a failed watch still says what was on the wire: where it went, how
+  // much went each way, and the first bytes of each direction.
+  public string[] WatchFlowReport() {
+    lock (gate) {
+      var lines = new List<string>();
+      foreach (var kv in watchFlows) {
+        var f = kv.Value;
+        lines.Add("flow " + f.Remote + "   from local port " + f.LocalPort + ": " +
+          f.Up + " bytes out, " + f.Down + " bytes in" +
+          (f.FirstUp.Length > 0 ? "; first out " + f.FirstUp : "") +
+          (f.FirstDown.Length > 0 ? "; first in " + f.FirstDown : ""));
+      }
+      if (lines.Count == 0) lines.Add("no TCP flow was seen at all, which means the capture held no packets");
+      return lines.ToArray();
+    }
   }
 
   static string Hex(byte[] b, int off, int len) {
@@ -238,17 +259,41 @@ public class EsroNet {
     int dp = (b[ihl + 2] << 8) | b[ihl + 3];
     byte flags = b[ihl + 13];
     bool syn = (flags & 0x02) != 0, ack = (flags & 0x10) != 0;
-    string key = sip + ":" + sp + ">" + dip + ":" + dp;
-    if (syn && !ack) WatchNote("CONNECT " + dip + ":" + dp + "   (from " + sip + ":" + sp + ")");
     int total = (b[2] << 8) | b[3];
     int dataOff = (b[ihl + 12] >> 4) * 4;
     if (dataOff < 20 || ihl + dataOff > total) dataOff = 20;
     int payload = total - ihl - dataOff;
-    int seen;
-    if (!watchFlows.TryGetValue(key, out seen)) seen = 0;
-    if (seen < 3 && (payload > 0 || syn)) {
-      watchFlows[key] = seen + 1;
-      WatchNote("  " + key + " flags " + flags.ToString("x2") + " " + payload + " byte(s)  " + Hex(b, ihl + dataOff, Math.Min(payload, 128)));
+    if (payload < 0) payload = 0;
+    string remote = dip + ":" + dp;
+    if (syn && !ack) {
+      lock (gate) {
+        if (!watchFlows.ContainsKey(remote)) {
+          var f = new WatchFlow();
+          f.Remote = remote; f.LocalPort = sp.ToString();
+          watchFlows[remote] = f;
+        }
+      }
+      WatchNote("CONNECT " + remote + "   (from " + sip + ":" + sp + ")");
+    }
+    // bytes are counted against whichever end of the flow this packet belongs to
+    WatchFlow up = null, down = null;
+    lock (gate) {
+      watchFlows.TryGetValue(remote, out up);
+      watchFlows.TryGetValue(sip + ":" + sp, out down);
+    }
+    if (up != null) {
+      up.Up += payload;
+      if (payload > 0 && up.FirstUp.Length == 0) {
+        up.FirstUp = Hex(b, ihl + dataOff, Math.Min(payload, 64));
+        WatchNote("  " + remote + " out flags " + flags.ToString("x2") + " " + payload + " byte(s)  " + up.FirstUp);
+      }
+    }
+    if (down != null) {
+      down.Down += payload;
+      if (payload > 0 && down.FirstDown.Length == 0) {
+        down.FirstDown = Hex(b, ihl + dataOff, Math.Min(payload, 64));
+        WatchNote("  " + sip + ":" + sp + " in flags " + flags.ToString("x2") + " " + payload + " byte(s)  " + down.FirstDown);
+      }
     }
   }
 
@@ -568,8 +613,33 @@ function Start-EsroNet([int]$clientPid) {
   }
 }
 
+# Which of the client's connections is the game. A client process owns more than one - this
+# one had an HTTPS connection to Google open at the same time as the game connection - so the
+# port and the address decide, never the order the connections happen to come back in.
+function Select-EsroConnections($conns) {
+  $gamePort = 18017
+  $servicePorts = @(443, 80, 8080, 8443, 53, 5222, 5223)
+  $ranked = @()
+  foreach ($c in $conns) {
+    $score = 0
+    $why = @()
+    if ([int]$c.RemotePort -eq $gamePort) { $score += 1000; $why += 'the game port' }
+    if ($servicePorts -contains [int]$c.RemotePort) { $score -= 1000; $why += 'a well-known service port' }
+    if ($c.RemoteAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') { $score -= 300; $why += 'a private address' }
+    $ranked += [pscustomobject]@{ Conn = $c; Score = $score; Why = ($why -join ', ') }
+  }
+  return @($ranked | Sort-Object -Property Score -Descending)
+}
+
 function Start-EsroNetInner([int]$clientPid) {
   try { Initialize-EsroNet } catch { return ('the reader could not be built: ' + $_.Exception.Message) }
+  # pktmon runs one capture at a time. The watch has to be closed and read before the reader
+  # reconfigures the capture, or the watch's file is destroyed underneath it.
+  if ($script:Watch) {
+    $closed = ''
+    try { $closed = Stop-EsroWatch } catch { $closed = ('the watch could not be closed: ' + $_.Exception.Message) }
+    Write-Net $closed
+  }
   $conns = @()
   try {
     $conns = @(Get-NetTCPConnection -OwningProcess $clientPid -State Established -ErrorAction Stop |
@@ -578,20 +648,37 @@ function Start-EsroNetInner([int]$clientPid) {
     return ('could not list the client''s connections: ' + $_.Exception.Message)
   }
   if ($conns.Count -eq 0) { return 'the client has no established connection to the server yet, so there is nothing to read' }
-  $pick = $conns | Sort-Object -Property @{ Expression = { if ($_.RemoteAddress -match '^10\.|^192\.168\.|^172\.') { 1 } else { 0 } } } | Select-Object -First 1
-  foreach ($c in $conns) {
-    Write-Net ('the client has an established connection ' + $c.LocalAddress + ':' + $c.LocalPort + ' -> ' + $c.RemoteAddress + ':' + $c.RemotePort + ' (' + $c.State + ')')
+
+  # A client process owns more than the game connection. This one had an HTTPS connection to
+  # Google open at the same time, and picking the first connection in the list picked that
+  # one, so fifteen capture cycles saw 794 KB of the wrong traffic and not one game frame.
+  # Nothing is picked by order any more: every connection is ranked, the best few are read at
+  # the same time, and the one that actually carries frames wins after the first cycles.
+  $ranked = @(Select-EsroConnections $conns)
+  foreach ($r in $ranked) {
+    Write-Net ('connection ' + $r.Conn.LocalAddress + ':' + $r.Conn.LocalPort + ' -> ' + $r.Conn.RemoteAddress + ':' + $r.Conn.RemotePort + '   rank ' + $r.Score + $(if ($r.Why) { ' (' + $r.Why + ')' } else { '' }))
   }
-  if ($conns.Count -gt 1) {
-    Write-Detail ('net: the client has ' + $conns.Count + ' connections; reading ' + $pick.LocalAddress + ':' + $pick.LocalPort + ' -> ' + $pick.RemoteAddress + ':' + $pick.RemotePort)
+  $top = $ranked[0].Score
+  $picks = @($ranked | Where-Object { $_.Score -eq $top } | Select-Object -First 3)
+  if ($picks.Count -eq 0) { $picks = @($ranked[0]) }
+
+  $script:NetCandidates = @()
+  foreach ($p in $picks) {
+    $n = New-Object EsroNet
+    $n.StartPassive($p.Conn.LocalAddress.ToString(), [int]$p.Conn.LocalPort, $p.Conn.RemoteAddress.ToString(), [int]$p.Conn.RemotePort)
+    $desc = $p.Conn.LocalAddress.ToString() + ':' + $p.Conn.LocalPort + ' -> ' + $p.Conn.RemoteAddress + ':' + $p.Conn.RemotePort
+    $script:NetCandidates += [pscustomobject]@{ Net = $n; Desc = $desc; Score = $p.Score; Why = $p.Why }
   }
-  $script:Net = New-Object EsroNet
-  $script:Net.StartPassive($pick.LocalAddress.ToString(), [int]$pick.LocalPort, $pick.RemoteAddress.ToString(), [int]$pick.RemotePort)
+  $script:Net = $script:NetCandidates[0].Net
   $script:NetCycles = 0
   $script:NetLastCycle = [DateTime]::MinValue
-  $filterProblem = Initialize-Pktmon ([int]$pick.RemotePort)
+  $ports = @($picks | ForEach-Object { [int]$_.Conn.RemotePort } | Select-Object -Unique)
+  $filterProblem = Initialize-Pktmon $ports
   if ($filterProblem) { return ('not reading the traffic: ' + $filterProblem) }
-  return ('reading the client''s own connection ' + $pick.LocalAddress + ':' + $pick.LocalPort + ' -> ' + $pick.RemoteAddress + ':' + $pick.RemotePort + ' from short pktmon captures (a copy of the traffic; the game process is not opened)')
+  if ($script:NetCandidates.Count -gt 1) {
+    return ('watching ' + $script:NetCandidates.Count + ' of the client''s connections until one of them shows game frames: ' + (($script:NetCandidates | ForEach-Object { $_.Desc }) -join '; ') + '. The game one is the one that parses.')
+  }
+  return ('reading the client''s own connection ' + $script:NetCandidates[0].Desc + ' from short pktmon captures (a copy of the traffic; the game process is not opened)')
 }
 
 function Update-EsroNet {
@@ -635,7 +722,12 @@ function Write-Net([string]$text) { Write-Action 'net' $text }
 
 # pktmon is the in-box Windows capture tool. It runs elevated, like the bot, and it is the
 # same tool that produced the captures in docs/, so what it writes is already understood.
-function Initialize-Pktmon([int]$port) {
+function Initialize-Pktmon($ports) {
+  # One port, several ports (the client can own more than one connection and we may not know
+  # which is the game yet), or none at all for the watch, which takes every TCP and UDP
+  # packet on the machine for one login.
+  $portList = @()
+  if ($ports) { $portList = @($ports | ForEach-Object { [int]$_ } | Where-Object { $_ -gt 0 } | Select-Object -Unique) }
   $work = $env:TEMP
   if (-not $work) { $work = $env:USERPROFILE }
   if (-not $work) { $work = (Get-Location).Path }
@@ -656,9 +748,11 @@ function Initialize-Pktmon([int]$port) {
   Write-Detail ('pktmon stop before starting (clearing a stale session): ' + ($stale -join ' | '))
   $rm = & pktmon filter remove 2>&1
   Write-Detail ('pktmon filter remove: ' + ($rm -join ' | '))
-  if ($port -gt 0) {
-    $add = & pktmon filter add -p $port -t tcp 2>&1
-    Write-Net ('capture filter: pktmon said "' + ($add -join ' ') + '" for TCP port ' + $port)
+  if ($portList.Count -gt 0) {
+    foreach ($pt in $portList) {
+      $add = & pktmon filter add -p $pt -t tcp 2>&1
+      Write-Net ('capture filter: pktmon said "' + ($add -join ' ') + '" for TCP port ' + $pt)
+    }
   } else {
     # The watch does not know the port it is looking for, so it takes every TCP and UDP
     # packet on the machine. It runs for one login, not for a session.
@@ -692,44 +786,60 @@ function Initialize-Pktmon([int]$port) {
 # not: which address the client's gateway lives at, and what the gateway answers with.
 function Start-EsroWatch {
   try { Initialize-EsroNet } catch { return ('the watch could not be built: ' + $_.Exception.Message) }
-  $problem = Initialize-Pktmon 0
+  # The watch gets its own files. The reader uses esro-<pid>.etl and deletes it at the start of
+  # every cycle, which is how the first watch ended up reading a file the reader had already
+  # emptied.
+  $work = $env:TEMP
+  if (-not $work) { $work = $env:USERPROFILE }
+  if (-not $work) { $work = (Get-Location).Path }
+  $script:WatchEtl = Join-Path $work ('esro-watch-' + $PID + '.etl')
+  $script:WatchPcap = Join-Path $work ('esro-watch-' + $PID + '.pcapng')
+  $problem = Initialize-Pktmon @()
   if ($problem) { return ('the watch did not start: ' + $problem) }
   $script:Watch = New-Object EsroNet
   $script:Watch.StartPassive('0.0.0.0', 0, '', '')
   $script:Watch.Watch = $true
-  Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
-  $start = & pktmon start --capture --pkt-size 512 --comp $script:NetComp --file $script:NetEtl 2>&1
+  Remove-Item $script:WatchEtl, $script:WatchPcap -Force -ErrorAction SilentlyContinue
+  $start = & pktmon start --capture --pkt-size 512 --comp $script:NetComp --file $script:WatchEtl 2>&1
   $text = ($start -join ' ')
+  $size = 0
+  try { $size = (Get-Item $script:WatchEtl -ErrorAction Stop).Length } catch { }
   if ($LASTEXITCODE -ne 0 -or $text -match '(?i)error|fail|denied|cannot') {
     return ('the watch capture did not start (exit ' + $LASTEXITCODE + '): ' + $text)
   }
-  return ('watching every connection this machine opens, from now until the character is in the world; the client is launched after this line so its gateway connection is caught')
+  $script:WatchStarted = Get-Date
+  return ('watching every connection this machine opens, from now until a character is in the world; capture file ' + $script:WatchEtl + ' (' + $size + ' bytes at the start), filters: ' + ((& pktmon filter list 2>&1) -join ' '))
 }
 
 function Stop-EsroWatch {
-  $lines = @()
-  if (-not $script:Watch) { return $lines }
+  if (-not $script:Watch) { return '' }
   try { & pktmon stop 2>&1 | Out-Null } catch { }
   $etlSize = 0
-  try { $etlSize = (Get-Item $script:NetEtl -ErrorAction Stop).Length } catch { }
-  $conv = & pktmon etl2pcap $script:NetEtl -o $script:NetPcap 2>&1
+  try { $etlSize = (Get-Item $script:WatchEtl -ErrorAction Stop).Length } catch { }
   $count = 0
-  if (Test-Path $script:NetPcap) {
-    try { $count = $script:Watch.FeedPcap($script:NetPcap) } catch { $lines += ('the watch capture could not be read: ' + $_.Exception.Message) }
-    # kept, because it holds the gateway address and the answer that carries the server's
-    try {
-      if ($script:SessionDir -and (Test-Path $script:SessionDir)) {
-        Copy-Item $script:NetPcap (Join-Path $script:SessionDir 'gateway-watch.pcapng') -Force -ErrorAction SilentlyContinue
-      }
-    } catch { }
+  $lines = @()
+  if ($etlSize -eq 0) {
+    $lines += ('the watch capture wrote nothing at all: ' + $script:WatchEtl + ' is empty. That is the capture, not the filter.')
   } else {
-    $lines += ('the watch produced no pcap: etl ' + $etlSize + ' bytes, conversion said ' + ($conv -join ' '))
+    $conv = & pktmon etl2pcap $script:WatchEtl -o $script:WatchPcap 2>&1
+    if (Test-Path $script:WatchPcap) {
+      try { $count = $script:Watch.FeedPcap($script:WatchPcap) } catch { $lines += ('the watch capture could not be read: ' + $_.Exception.Message) }
+      try {
+        if ($script:SessionDir -and (Test-Path $script:SessionDir)) {
+          Copy-Item $script:WatchPcap (Join-Path $script:SessionDir 'gateway-watch.pcapng') -Force -ErrorAction SilentlyContinue
+        }
+      } catch { }
+    } else {
+      $lines += ('the watch produced no pcap: etl ' + $etlSize + ' bytes, conversion said ' + ($conv -join ' '))
+    }
   }
   $lines += ('watch finished: ' + $count + ' packet(s) read from ' + $etlSize + ' bytes of capture, ' + $script:Watch.WatchSummary())
   foreach ($l in $script:Watch.DrainWatch()) { $lines += $l }
+  foreach ($l in $script:Watch.WatchFlowReport()) { $lines += $l }
   try { & pktmon filter remove 2>&1 | Out-Null } catch { }
+  foreach ($l in $lines) { Write-Action 'watch' $l }
   $script:Watch = $null
-  return $lines
+  return ('watch closed: ' + $etlSize + ' bytes of capture, ' + $count + ' packet(s)')
 }
 
 function Invoke-NetCycle([int]$milliseconds = 1200) {
@@ -762,8 +872,22 @@ function Invoke-NetCycle([int]$milliseconds = 1200) {
     $conv = & pktmon etl2pcap $script:NetEtl -o $script:NetPcap 2>&1
     if (Test-Path $script:NetPcap) {
       $script:NetPcapFiles = $script:NetPcapFiles + 1
-      [void]$script:Net.FeedPcap($script:NetPcap)
+      $feeds = @($script:NetCandidates)
+      if ($feeds.Count -eq 0) { $feeds = @([pscustomobject]@{ Net = $script:Net; Desc = '' }) }
+      foreach ($cand in $feeds) {
+        try { [void]$cand.Net.FeedPcap($script:NetPcap) } catch { Write-Detail ('feeding a candidate failed: ' + $_.Exception.Message) }
+      }
       $script:NetCycles = $script:NetCycles + 1
+      if ($script:NetCandidates.Count -gt 1) {
+        $best = $script:NetCandidates | Sort-Object -Property @{ Expression = { $_.Net.Frames } }, @{ Expression = { $_.Net.Packets } } -Descending | Select-Object -First 1
+        if ($script:NetCycles -le 3) {
+          foreach ($cand in $script:NetCandidates) { Write-Net ('  candidate ' + $cand.Desc + ': ' + $cand.Net.Packets + ' packet(s), ' + $cand.Net.Frames + ' frame(s)') }
+        }
+        if ($best.Net -ne $script:Net -and $best.Net.Frames -gt $script:Net.Frames) {
+          Write-Net ('switching to the connection that actually carries game frames: ' + $best.Desc)
+          $script:Net = $best.Net
+        }
+      }
       # Keep the raw capture. It is the only evidence of what the server actually sent, and a
       # combat run is exactly the capture we need to read an attack out of later.
       try {

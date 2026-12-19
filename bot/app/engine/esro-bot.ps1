@@ -1369,7 +1369,11 @@ try {
       if (-not (Enter-World)) { $exitCode = 1; break }
       Save-BotState 'in-world'
     }
-    try { foreach ($watchLine in (Stop-EsroWatch)) { Write-Action 'watch' $watchLine } } catch { Write-Action 'watch' ('the connection watch could not be closed (' + $_.Exception.Message + ')') }
+    # The reader closes the watch itself, the moment it takes the capture over, so the
+    # gateway connection cannot be lost in between.
+    if ($script:Watch) {
+      try { Write-Action 'watch' (Stop-EsroWatch) } catch { Write-Action 'watch' ('the connection watch could not be closed (' + $_.Exception.Message + ')') }
+    }
     # Start reading the client's own connection. This line was missing, which is why the
     # reading window in his log ran with no reader behind it and printed nothing at all.
     # The relay is started before anything else touches the client, because the client has to
