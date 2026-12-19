@@ -951,55 +951,35 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Shot $main.H (Join-Path $docs ('s_' + $tag + '.png'))
       Log ('capture s_' + $tag + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'STAGE I: open the bag and photograph it. nothing is used, nothing is dragged, no blind clicks in the bag'
+    Log 'STAGE I0: photograph the screen before touching anything, to document any window that is already open'
+    Save-Shot $main.H (Join-Path $docs 'pre_state.png')
+    Log ('capture pre_state dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE I1: open the bag with I. no clicks, no item used'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
     Log ('INV key I down dialog-before=' + (Test-Dialog $main.H))
     [W]::KeyDown([uint16]0x49)
     Start-Sleep -Milliseconds 130
     [W]::KeyUp([uint16]0x49)
-    Start-Sleep -Milliseconds 1300
+    Start-Sleep -Milliseconds 1400
     Save-Shot $main.H (Join-Path $docs 'inv_1.png')
     Log ('capture inv_1 dialog=' + (Test-Dialog $main.H))
-    Start-Sleep -Milliseconds 500
-    Log 'INV closing the bag with the same key'
+    Log 'STAGE I2: hover each occupied slot and photograph the tooltip so the printed name is on record'
+    $slots = @(@('p1',363,110),@('p2',399,110),@('p3',434,110),@('p4',470,110),@('p5',363,146),@('p6',399,146),@('p7',434,146))
+    foreach ($s in $slots) {
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $s[1]), ([int]$rr.T + $s[2]))
+      Start-Sleep -Milliseconds 1400
+      Save-Shot $main.H (Join-Path $docs ('tt_' + $s[0] + '.png'))
+      Log ('HOVER ' + $s[0] + ' at ' + $s[1] + ',' + $s[2] + ' captured dialog=' + (Test-Dialog $main.H))
+    }
+    Log 'STAGE I3: close the bag with the same key, nothing used'
     [W]::KeyDown([uint16]0x49)
     Start-Sleep -Milliseconds 130
     [W]::KeyUp([uint16]0x49)
     Start-Sleep -Milliseconds 900
     Save-Shot $main.H (Join-Path $docs 'inv_closed.png')
     Log ('capture inv_closed dialog=' + (Test-Dialog $main.H))
-    Save-Shot $main.H (Join-Path $docs 's0_spawn.png')
-    Log ('capture s0_spawn dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE A: rotate the camera right by 400 px, the direction that has worked twice'
-    $sigA = Get-ShotSig $main.H
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('RIGHTDRAG A dx=+400 steps=16 dialog-before=' + (Test-Dialog $main.H))
-    RightDragSlow 400 0 16
-    Start-Sleep -Milliseconds 600
-    $sigB = Get-ShotSig $main.H
-    Log ('ROTATION A sigdelta=' + ([Math]::Abs($sigB - $sigA)))
-    Save-Shot $main.H (Join-Path $docs 'a_after_drag.png')
-    Log ('capture a_after_drag dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE B: one click on open ground ahead in the new view'
-    $sigC = Get-ShotSig $main.H
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('CLICKTO B at 300,220 dialog-before=' + (Test-Dialog $main.H))
-    Click-Rel $rr 300 220 200
-    Wait-Check 2600
-    $sigD = Get-ShotSig $main.H
-    Log ('CLICKTO B sigdelta=' + ([Math]::Abs($sigD - $sigC)))
-    Save-Shot $main.H (Join-Path $docs 'b_after_click.png')
-    Log ('capture b_after_click dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE C: one more click further left, in case the first landed on scenery'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('CLICKTO C at 170,300 dialog-before=' + (Test-Dialog $main.H))
-    Click-Rel $rr 170 300 200
-    Wait-Check 2600
-    Save-Shot $main.H (Join-Path $docs 'c_after_click.png')
-    Log ('capture c_after_click dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE D: one UP press from wherever the clicks left him'
-    PressUp 'd_step' 900
+    Log 'STAGE I4: no movement test in this run. the run ends after the bag is closed.'
     Step 'settings dump'
     foreach ($sf in @('SROptionSet.dat','settingsv2.json')) {
       $sp = Join-Path 'D:\esro\client\ESRO\setting' $sf
@@ -1012,7 +992,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Log ('keyboard section over dialog=' + (Test-Dialog $main.H))
     $script:tMove1 = Now-Epoch
     Save-Evidence 'walk' 
-    if (-not (Test-Dialog $main.H)) {
+    if ($false) {
       Write-Output 'opening the macro panel and switching Auto-Hunt on'
       [W]::SetForegroundWindow($main.H) | Out-Null
       Start-Sleep -Milliseconds 300
