@@ -908,41 +908,30 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     $script:tSession0 = Now-Epoch
     $script:tDeath = 0
     Save-Evidence 'world-quiet'
-    Start-Sleep -Seconds 8
     Write-Output ('after 8s dialog=' + (Test-Dialog $main.H) + ' helper=' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
-    Write-Output 'zooming the camera out so a far click is a long stride'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 400), ([int]$rr.T + 300))
-    Start-Sleep -Milliseconds 300
-    for ($z = 1; $z -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,[uint32]0xFFFFFF88,0); Start-Sleep -Milliseconds 250 }
-    Start-Sleep -Milliseconds 600
-    Save-Shot $main.H (Join-Path $docs 'zoom_out_1.png')
-    Save-Shot $main.H (Join-Path $docs 'key_before.png')
+    Save-Shot $main.H (Join-Path $docs 'w0.png')
     $script:tMove0 = Now-Epoch
-    Write-Output 'keyboard walking test: hold each direction 2.5s, capture after each'
+    Write-Output 'arrow direction test starts at once, 3s per arrow, capture after each'
     $dirs = @(@(0x26,'UP'),@(0x25,'LEFT'),@(0x28,'DOWN'),@(0x27,'RIGHT'))
     foreach ($d in $dirs) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 300
-      Write-Output ('hold ' + $d[1] + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
+      Start-Sleep -Milliseconds 250
       [W]::KeyDown([uint16]$d[0])
-      Start-Sleep -Milliseconds 2500
+      Start-Sleep -Milliseconds 3000
       [W]::KeyUp([uint16]$d[0])
-      Start-Sleep -Milliseconds 700
-      Save-Shot $main.H (Join-Path $docs ('key_' + $d[1] + '_1.png'))
-      Write-Output ('key ' + $d[1] + ' 2.5s done dialog=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 600
+      Save-Shot $main.H (Join-Path $docs ('w_' + $d[1] + '.png'))
+      Write-Output ('arrow ' + $d[1] + ' done dialog=' + (Test-Dialog $main.H))
     }
-    Save-Evidence 'keys'
-    Write-Output 'long holds: each arrow 5s, capture after each'
-    foreach ($d in @(@(0x26,'UP'),@(0x25,'LEFT'),@(0x28,'DOWN'),@(0x27,'RIGHT'))) {
+    Write-Output 'keeping the session alive with a small ground click every 5s'
+    for ($k = 1; $k -le 5; $k++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 300
-      [W]::KeyDown([uint16]$d[0])
-      Start-Sleep -Milliseconds 5000
-      [W]::KeyUp([uint16]$d[0])
-      Start-Sleep -Milliseconds 700
-      Save-Shot $main.H (Join-Path $docs ('key_' + $d[1] + '_long.png'))
-      Write-Output ('long ' + $d[1] + ' done dialog=' + (Test-Dialog $main.H))
+      Click-Rel $rr 400 330 200
+      Start-Sleep -Seconds 5
+      Save-Shot $main.H (Join-Path $docs ('alive_' + $k + '.png'))
+      $dd = Test-Dialog $main.H
+      Write-Output ('alive t+' + ($k * 5) + ' dialog=' + $dd)
+      if ($dd) { break }
     }
     $script:tMove1 = Now-Epoch
     Save-Evidence 'walk' 
