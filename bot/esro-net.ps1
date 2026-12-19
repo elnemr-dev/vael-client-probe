@@ -67,6 +67,7 @@ public class EsroNet {
   public long OwnOk { get { return pendOk; } }
   public long OwnMiss { get { return pendMiss; } }
   public long Expired { get { return expired; } }
+  public long Superseded { get { return superseded; } }
   public int EntityCount { get { lock (gate) { return ents.Count; } } }
 
   public void Start(string lip, int lport, string rip, int rport) {
@@ -218,6 +219,9 @@ public class EsroNet {
       ushort reg = (ushort)(buf[off + 3] | (buf[off + 4] << 8));
       short x = (short)(buf[off + 5] | (buf[off + 6] << 8));
       short y = (short)(buf[off + 7] | (buf[off + 8] << 8));
+      // A newer request replaces an older one that has not been answered yet. That is not a
+      // dropped request, so it is counted separately instead of being called a miss.
+      if (pend) superseded++;
       pend = true; pReg = reg; pX = x; pY = y; pAt = DateTime.UtcNow;
       WorldFrames++;
       return;
@@ -380,7 +384,7 @@ public class EsroNet {
   public string Status() {
     return Packets + " packets (" + OutPkts + " out, " + InPkts + " in), " + Frames + " frames, " +
       EntityCount + " entities, own id " + (OwnKnown ? OwnId.ToString() : "unknown") +
-      ", moves matched " + pendOk + " missed " + pendMiss +
+      ", moves matched " + pendOk + " missed " + pendMiss + (superseded > 0 ? " superseded " + superseded : "") +
       (Resync > 0 ? ", stream resyncs " + Resync : "") + (Desync > 0 ? ", bad frames " + Desync : "") +
       (Error.Length > 0 ? ", socket error " + Error : "");
   }
@@ -470,6 +474,9 @@ function Initialize-Pktmon([int]$port) {
   $script:NetPcapFiles = 0
   $script:NetProblems = New-Object System.Collections.ArrayList
 
+  $elevated = $false
+  try { $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch { }
+  Write-Net ('this app runs elevated: ' + $elevated + ' (a capture needs it; if this says False, that alone explains an empty capture)')
   Write-Net ('pktmon is at ' + ((Get-Command pktmon -ErrorAction SilentlyContinue).Source))
   # a session left behind by a bot that was killed hard blocks every later capture
   $stale = & pktmon stop 2>&1
