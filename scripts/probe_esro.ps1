@@ -919,7 +919,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
         Start-Sleep -Milliseconds 250
         $el += 250
         if ($script:died -eq 0) {
-          if (Test-Dialog $main.H) { $script:died = 1; Log ('DISCONNECT-BOX-FIRST-SEEN during wait at +' + $el + 'ms') }
+          if (Test-Dialog $main.H) { $script:died = 1; if ($script:tDeath -eq 0) { $script:tDeath = Now-Epoch }; Log ('DISCONNECT-BOX-FIRST-SEEN during wait at +' + $el + 'ms') }
         }
       }
     }
@@ -956,7 +956,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Log 'STAGE Q0: photograph the world'
     Save-Shot $main.H (Join-Path $docs 'q0_world.png')
     Log ('capture q0_world dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q1: bag before'
+    Log 'STAGE Q1: bag before, gold read'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
     [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
@@ -965,87 +965,82 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Log ('capture q1_bag_before dialog=' + (Test-Dialog $main.H))
     [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
     Start-Sleep -Milliseconds 900
-    Log 'STAGE Q2: macro panel'
-    Click-Rel $rr 778 313 300
-    Start-Sleep -Milliseconds 1200
-    Save-Shot $main.H (Join-Path $docs 'q2_macro.png')
-    Log ('capture q2_macro dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q3: Auto-Potion, HP slider aim 70'
-    Click-Rel $rr 492 256 300
-    Start-Sleep -Milliseconds 1500
-    Save-Shot $main.H (Join-Path $docs 'q3_potion_open.png')
-    Log ('capture q3_potion_open dialog=' + (Test-Dialog $main.H))
-    Click-Rel $rr 455 246 250
-    Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'q3_potion_hp.png')
-    Log ('capture q3_potion_hp dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q4: MP slider aim 55 on the lower track row'
-    Click-Rel $rr 411 319 250
-    Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'q4_potion_mp.png')
-    Log ('capture q4_potion_mp dialog=' + (Test-Dialog $main.H))
-    Click-Rel $rr 357 621 300
-    Start-Sleep -Milliseconds 1200
-    Save-Shot $main.H (Join-Path $docs 'q4_potion_confirmed.png')
-    Log ('capture q4_potion_confirmed dialog=' + (Test-Dialog $main.H))
-    Save-Evidence 'potions'
-    Log 'STAGE Q5: close the macro panel'
-    Click-Rel $rr 539 195 250
-    Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'q5_panel_closed.png')
-    Log ('capture q5_panel_closed dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q6: skill window'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 400
-    [W]::KeyDown([uint16]0x53); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x53)
-    Start-Sleep -Milliseconds 1600
-    Save-Shot $main.H (Join-Path $docs 'q6_skillwindow.png')
-    Log ('capture q6_skillwindow dialog=' + (Test-Dialog $main.H))
-    [W]::KeyDown([uint16]0x1B); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x1B)
-    Start-Sleep -Milliseconds 800
-    Save-Shot $main.H (Join-Path $docs 'q6_skillwindow_closed.png')
-    Log ('capture q6_skillwindow_closed dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q7: stat window'
-    [W]::KeyDown([uint16]0x43); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x43)
-    Start-Sleep -Milliseconds 1600
-    Save-Shot $main.H (Join-Path $docs 'q7_statwindow.png')
-    Log ('capture q7_statwindow dialog=' + (Test-Dialog $main.H))
-    [W]::KeyDown([uint16]0x1B); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x1B)
-    Start-Sleep -Milliseconds 800
-    Save-Shot $main.H (Join-Path $docs 'q7_statwindow_closed.png')
-    Log ('capture q7_statwindow_closed dialog=' + (Test-Dialog $main.H))
-    Save-Evidence 'windows'
-    Log 'STAGE Q8: macro panel, Auto-Hunt on'
-    Click-Rel $rr 778 313 300
-    Start-Sleep -Milliseconds 1200
-    Click-Rel $rr 418 373 250
-    Start-Sleep -Milliseconds 1500
-    Save-Shot $main.H (Join-Path $docs 'q8_autohunt.png')
-    Log ('capture q8_autohunt dialog=' + (Test-Dialog $main.H))
-    Save-Evidence 'hunt-on'
-    Log 'STAGE Q9: hunt for ninety seconds'
-    $n = 0
-    foreach ($w in @(15,15,15,15,15,15)) {
-      $n++
-      Wait-Check ($w * 1000)
-      Save-Shot $main.H (Join-Path $docs ('q9_hunt_' + $n + '.png'))
-      Log ('capture q9_hunt_' + $n + ' dialog=' + (Test-Dialog $main.H))
+    Save-Evidence 'gold-before'
+    Log 'STAGE Q2: idle sixty seconds with the dialog polled, then gold again'
+    $idle = 0
+    while ($idle -lt 60000 -and $script:died -eq 0) { Wait-Check 5000; $idle += 5000 }
+    Log ('idle done at +' + ($idle/1000) + 's died=' + $script:died)
+    Save-Shot $main.H (Join-Path $docs 'q2_idle_end.png')
+    Log ('capture q2_idle_end dialog=' + (Test-Dialog $main.H))
+    if ($script:died -eq 0) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 300
+      [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+      Start-Sleep -Milliseconds 1300
+      Save-Shot $main.H (Join-Path $docs 'q2_bag_idle.png')
+      Log ('capture q2_bag_idle dialog=' + (Test-Dialog $main.H))
+      [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+      Start-Sleep -Milliseconds 900
     }
-    Log 'STAGE Q10: close the macro panel, photograph the bag after'
-    Click-Rel $rr 539 195 250
-    Start-Sleep -Milliseconds 1000
-    Save-Shot $main.H (Join-Path $docs 'q10_panel_closed.png')
-    Log ('capture q10_panel_closed dialog=' + (Test-Dialog $main.H))
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 300
-    [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
-    Start-Sleep -Milliseconds 1400
-    Save-Shot $main.H (Join-Path $docs 'q10_bag_after.png')
-    Log ('capture q10_bag_after dialog=' + (Test-Dialog $main.H))
-    [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
-    Start-Sleep -Milliseconds 800
-    Save-Evidence 'bag-after'
-    Log 'STAGE Q11: end of run'
+    Save-Evidence 'gold-idle'
+    if ($script:died -eq 0) {
+      Log 'STAGE Q3: Auto-Potion, HP aim 70 then MP aim 55'
+      Click-Rel $rr 778 313 300
+      Start-Sleep -Milliseconds 1200
+      Click-Rel $rr 492 256 300
+      Start-Sleep -Milliseconds 1500
+      Save-Shot $main.H (Join-Path $docs 'q3_potion_open.png')
+      Log ('capture q3_potion_open dialog=' + (Test-Dialog $main.H))
+      Click-Rel $rr 449 246 250
+      Start-Sleep -Milliseconds 900
+      Save-Shot $main.H (Join-Path $docs 'q3_potion_hp.png')
+      Log ('capture q3_potion_hp dialog=' + (Test-Dialog $main.H))
+      Click-Rel $rr 408 319 250
+      Start-Sleep -Milliseconds 900
+      Save-Shot $main.H (Join-Path $docs 'q3_potion_mp.png')
+      Log ('capture q3_potion_mp dialog=' + (Test-Dialog $main.H))
+      Click-Rel $rr 357 621 300
+      Start-Sleep -Milliseconds 1200
+      Save-Shot $main.H (Join-Path $docs 'q3_potion_confirmed.png')
+      Log ('capture q3_potion_confirmed dialog=' + (Test-Dialog $main.H))
+      Save-Evidence 'potions'
+      Log 'STAGE Q4: Auto-Hunt on'
+      Click-Rel $rr 418 373 250
+      Start-Sleep -Milliseconds 1500
+      Save-Shot $main.H (Join-Path $docs 'q4_autohunt.png')
+      Log ('capture q4_autohunt dialog=' + (Test-Dialog $main.H))
+      Save-Evidence 'hunt-on'
+    } else { Log 'STAGE Q3/Q4 skipped: already disconnected' }
+    Log 'STAGE Q5: long watch, five minutes, dialog polled every 250 ms'
+    $w = 0
+    while ($w -lt 300000 -and $script:died -eq 0) {
+      Wait-Check 30000
+      $w += 30000
+      $n = [int]($w / 30000)
+      Save-Shot $main.H (Join-Path $docs ('q5_watch_' + $n + '.png'))
+      Log ('capture q5_watch_' + $n + ' at +' + ($w/1000) + 's dialog=' + (Test-Dialog $main.H) + ' died=' + $script:died)
+    }
+    Log ('watch over died=' + $script:died + ' tDeath=' + $script:tDeath)
+    if ($script:died -gt 0) {
+      Save-Shot $main.H (Join-Path $docs 'q5_drop.png')
+      Log ('capture q5_drop dialog=' + (Test-Dialog $main.H))
+      Save-Evidence 'drop'
+    } else {
+      Log 'STAGE Q6: still alive, close panel and photograph the bag after'
+      Click-Rel $rr 539 195 250
+      Start-Sleep -Milliseconds 1000
+      Save-Shot $main.H (Join-Path $docs 'q6_panel_closed.png')
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 300
+      [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+      Start-Sleep -Milliseconds 1400
+      Save-Shot $main.H (Join-Path $docs 'q6_bag_after.png')
+      Log ('capture q6_bag_after dialog=' + (Test-Dialog $main.H))
+      [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+      Start-Sleep -Milliseconds 800
+      Save-Evidence 'bag-after'
+    }
+    Log 'STAGE Q7: end of run'
     Step 'setting folder dump'
     $setDir = 'D:\esro\client\ESRO\setting'
     if (Test-Path $setDir) {
@@ -1100,7 +1095,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
     if ($script:tMove0) { Dump-Packets 'move' $script:tMove0 $script:tMove1 }
     Dump-Packets 'cal' ($script:tSession0 - 30) ((Now-Epoch) + 5) 30000
-    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 30) ($script:tDeath + 5) }
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 60) ($script:tDeath + 3) 20000 }
     Save-Evidence 'packets'
     Write-Output 'packet stage done, finishing the run here'
     try { Stop-Transcript | Out-Null } catch { }
@@ -1267,8 +1262,15 @@ try {
   if (Test-Path 'C:\evidence\login.txt') { Write-Output ("login.txt bytes=" + (Get-Item 'C:\evidence\login.txt').Length) }
   Write-Output '===== labelled packet dumps ====='
   if ($script:tSession0) { Dump-Packets 'session' $script:tSession0 $script:tSession1 }
-  if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 40) ($script:tDeath + 5) }
+  if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 60) ($script:tDeath + 3) 20000 }
   if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
+  try {
+    if (Test-Path 'C:\evidence\login.txt') {
+      $ctl = Join-Path $docs 'control_packets.txt'
+      Select-String -Path 'C:\evidence\login.txt' -Pattern 'FIN|RST' -ErrorAction SilentlyContinue | Select-Object -Last 60 | ForEach-Object { $_.Line } | Set-Content -Path $ctl -Encoding utf8
+      if (Test-Path $ctl) { Write-Output ('control packets written: ' + (Get-Item $ctl).Length + ' bytes') } else { Write-Output 'control packets: none matched' }
+    }
+  } catch { Write-Output ('ERR control packets ' + $_) }
   Save-Evidence 'packets'
   Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
 } catch { Write-Output ("ERR capture " + $_) }
