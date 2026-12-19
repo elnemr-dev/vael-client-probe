@@ -571,20 +571,74 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   if ($env:ESRO_PIN -and $opened) {
-    Write-Output 'typing the secondary PIN'
+    Write-Output 'entering the secondary PIN by clicking the on-screen keypad'
+    $keypad = @{ '1'=@(399,249); '2'=@(465,249); '3'=@(531,249); '4'=@(399,297); '5'=@(465,297); '6'=@(531,297); '7'=@(399,345); '8'=@(465,345); '9'=@(531,345); '0'=@(465,393) }
+    $pinText = [string]$env:ESRO_PIN
+    Write-Output ("pin digit count " + $pinText.Length)
+    $sigOpen = Get-ShotSig $main.H
+    Write-Output ("dialog baseline " + $sigOpen)
     [W]::SetForegroundWindow($main.H) | Out-Null
-    [W]::TypeText($env:ESRO_PIN)
-    Start-Sleep -Milliseconds 600
-    Save-Shot $main.H (Join-Path $docs 'pin_entered.png')
-    [W]::Key(0x09)
-    Start-Sleep -Milliseconds 400
-    [W]::TypeText($env:ESRO_PIN)
-    Start-Sleep -Milliseconds 400
-    Save-Shot $main.H (Join-Path $docs 'pin_confirm.png')
-    [W]::Key(0x0D)
+    Start-Sleep -Milliseconds 500
+    $typed = 0
+    $stopped = $false
+    $sigPrev = $sigOpen
+    foreach ($ch in $pinText.ToCharArray()) {
+      $key = [string]$ch
+      if (-not $keypad.ContainsKey($key)) { Write-Output 'unexpected character in the PIN secret, stopping'; $stopped = $true; break }
+      $pt = $keypad[$key]
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
+      Start-Sleep -Milliseconds 200
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 90; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 450
+      $typed = $typed + 1
+      Save-Shot $main.H (Join-Path $docs ("pin_digit_" + $typed + ".png"))
+      $sigNow = Get-ShotSig $main.H
+      $dl = [Math]::Abs($sigNow - $sigPrev)
+      Write-Output ("digit " + $typed + " click delta=" + $dl)
+      if ($dl -lt 60) { Write-Output ("digit " + $typed + " showed no change in the box, stopping before the rest"); $stopped = $true; Save-Shot $main.H (Join-Path $docs 'pin_stopped.png'); break }
+      $sigPrev = $sigNow
+    }
+    if (-not $stopped) {
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 293), ([int]$rr.T + 444))
+      Start-Sleep -Milliseconds 200
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 90; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 400
+      Save-Shot $main.H (Join-Path $docs 'pin_remember.png')
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 336), ([int]$rr.T + 377))
+      Start-Sleep -Milliseconds 200
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 90; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Seconds 3
+      Save-Shot $main.H (Join-Path $docs 'pin_lock_1.png')
+      Save-Desktop (Join-Path $docs 'pin_lock_1_screen.png')
+      $sigLock = Get-ShotSig $main.H
+      Write-Output ("after Lock delta_vs_dialog=" + [Math]::Abs($sigLock - $sigOpen))
+      if ([Math]::Abs($sigLock - $sigOpen) -lt 30000) {
+        Write-Output 'dialog still on screen after Lock; entering the PIN a second time'
+        foreach ($ch in $pinText.ToCharArray()) {
+          $key = [string]$ch
+          if ($keypad.ContainsKey($key)) {
+            $pt = $keypad[$key]
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
+            Start-Sleep -Milliseconds 200
+            [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 90; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+            Start-Sleep -Milliseconds 350
+          }
+        }
+        Save-Shot $main.H (Join-Path $docs 'pin_digits_2.png')
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 336), ([int]$rr.T + 377))
+        Start-Sleep -Milliseconds 200
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 90; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Seconds 3
+        Save-Shot $main.H (Join-Path $docs 'pin_lock_2.png')
+        Save-Desktop (Join-Path $docs 'pin_lock_2_screen.png')
+      }
+    }
     Start-Sleep -Seconds 4
     Save-Shot $main.H (Join-Path $docs 'pin_done.png')
     Save-Desktop (Join-Path $docs 'pin_done_screen.png')
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+    Save-Shot $main.H (Join-Path $docs 'charselect_after_pin.png')
+    Save-Desktop (Join-Path $docs 'charselect_after_pin_screen.png')
   } else { Write-Output ('PIN entry skipped: ESRO_PIN set=' + [bool]$env:ESRO_PIN + ' dialog_opened=' + $opened) }
   Start-Sleep -Seconds 22
   Save-Shot $main.H (Join-Path $docs 'after.png')
