@@ -67,6 +67,29 @@ function Get-ClientWindows($pidWanted) {
   return $found
 }
 
+function Save-Evidence([string]$stage) {
+  try {
+    $repo = $env:GITHUB_WORKSPACE
+    git -C $repo add -A docs 2>&1 | Out-Null
+    git -C $repo -c user.email=actions@github.com -c user.name=probe commit -m ("stage " + $stage) 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Output $_ }
+    for ($i = 1; $i -le 3; $i++) {
+      git -C $repo pull --rebase --autostash origin main 2>&1 | Out-Null
+      git -C $repo push 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Output $_ }
+      if ($LASTEXITCODE -eq 0) { Write-Output ("evidence pushed: " + $stage); return }
+      Start-Sleep -Seconds 5
+    }
+    Write-Output ("evidence push failed after 3 tries: " + $stage)
+  } catch { Write-Output ("ERR evidence " + $stage + " " + $_) }
+}
+
+function Click-Rel($rr,[int]$x,[int]$y,[int]$settleMs=500) {
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $x), ([int]$rr.T + $y))
+  Start-Sleep -Milliseconds $settleMs
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0)
+  Start-Sleep -Milliseconds 180
+  [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+}
+
 function Save-Shot($handle, $path) {
   $r = New-Object W+RECT
   [W]::GetWindowRect($handle,[ref]$r) | Out-Null
@@ -802,48 +825,53 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Shot $main.H (Join-Path $docs 'enter_4.png')
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
-    Write-Output 'in game: quiet state, a walk, then hunting the macro UI'
+    Save-Evidence 'world-entry'
+    Write-Output 'in game: quiet capture, then the macro window'
     Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
-    Write-Output 'walking by clicking the ground ahead'
+    Save-Evidence 'world-quiet'
+    Write-Output 'clicking the macro button at 778,313 (right-side cluster, second row, third button)'
     [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 400
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 380), ([int]$rr.T + 430))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Milliseconds 1200
-    Save-Shot $main.H (Join-Path $docs 'walk_1.png')
-    Start-Sleep -Milliseconds 1200
-    Save-Shot $main.H (Join-Path $docs 'walk_2.png')
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'walk_3.png')
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'world_quiet_2.png')
-    Write-Output 'opening the MENU button at the bottom right'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 400
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 717), ([int]$rr.T + 570))
     Start-Sleep -Milliseconds 500
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Click-Rel $rr 778 313 500
     Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'menu_1.png')
-    Save-Desktop (Join-Path $docs 'menu_1_screen.png')
+    Save-Shot $main.H (Join-Path $docs 'macro_1.png')
+    Save-Desktop (Join-Path $docs 'macro_1_screen.png')
     Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'menu_2.png')
-    Write-Output 'clicking the four icons under MENU one at a time'
-    $icons = @(@(675,592,'icon_1'),@(707,592,'icon_2'),@(740,592,'icon_3'),@(772,592,'icon_4'))
-    foreach ($ic in $icons) {
+    Save-Shot $main.H (Join-Path $docs 'macro_2.png')
+    Write-Output 'macro window captured as macro_1 and macro_2'
+    Save-Evidence 'macro-open'
+    Write-Output 'toggling the macro window closed again'
+    Click-Rel $rr 778 313 400
+    Start-Sleep -Seconds 1
+    Save-Shot $main.H (Join-Path $docs 'macro_closed.png')
+    Write-Output 'walking out of Jangan: repeated ground clicks south of the character, no teleport'
+    $walkXs = @(400,460,340)
+    for ($i = 1; $i -le 45; $i++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 400
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $ic[0]), ([int]$rr.T + $ic[1]))
-      Start-Sleep -Milliseconds 500
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Seconds 2
-      Save-Shot $main.H (Join-Path $docs ($ic[2] + ".png"))
-      Save-Desktop (Join-Path $docs ($ic[2] + "_screen.png"))
-      Write-Output ("icon click " + $ic[2])
+      Click-Rel $rr $walkXs[$i % 3] 520 250
+      Start-Sleep -Milliseconds 1700
+      if ($i % 9 -eq 0) { Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png')); Write-Output ('walk step ' + $i) }
     }
+    Save-Evidence 'walk-out-1'
+    for ($i = 46; $i -le 90; $i++) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Click-Rel $rr $walkXs[$i % 3] 520 250
+      Start-Sleep -Milliseconds 1700
+      if ($i % 9 -eq 0) { Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png')); Write-Output ('walk step ' + $i) }
+    }
+    Save-Evidence 'walk-out-2'
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'field_quiet_1.png')
+    Save-Desktop (Join-Path $docs 'field_quiet_1_screen.png')
+    Write-Output 'pressing skill key 1 and capturing'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 300
+    [System.Windows.Forms.SendKeys]::SendWait('1')
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'skill_1.png')
+    Save-Evidence 'field-state'
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
