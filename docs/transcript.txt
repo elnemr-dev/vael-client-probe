@@ -473,3 +473,25 @@ MSCTFIME UI MSCTFIME UI   0   0 False
 Default IME IME           0   0 False
 
 saved D:\a\vael-client-probe\vael-client-probe\docs\charselect_after_pin.png 806x629
+[main d23514e] stage pin-done
+ 30 files changed, 15 insertions(+)
+   5b7f347..d23514e  main -> main
+evidence pushed: pin-done
+after the PIN: waiting for the character screen to settle
+saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_3.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_8.png 806x629
+wait deltas: 3->8 2926
+clicking the horse piece to leave region select
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_2.png 806x629
+leaving the creation screen with Cancel to reach the character list
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_list_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_list_2.png 806x629
+selecting Capo080 then trying a double click and Enter to enter the world
+saved D:\a\vael-client-probe\vael-client-probe\docs\sel_1.png 806x629
+clicking Start now that the character is selected
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_2.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_3.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
+world-entry sequence done: cs_list, sel_1, enter_1..4 captured
