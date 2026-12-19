@@ -226,6 +226,15 @@ if (Test-Path $launcher) {
     $before = Get-Date
     $lp = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
     Write-Output ("launcher pid=" + $lp.Id)
+    Start-Sleep -Seconds 4
+    $lw = Get-ClientWindows $lp.Id
+    $lw | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+    $lwin = ($lw | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
+    if ($lwin) {
+      Write-Output ("launcher window: " + $lwin.Title + " " + $lwin.W + "x" + $lwin.Hh)
+      Save-Shot $lwin.H (Join-Path $docs 'launcher_window.png')
+      Save-Desktop (Join-Path $docs 'launcher_window_screen.png')
+    } else { Write-Output 'launcher has no visible window'; Save-Desktop (Join-Path $docs 'launcher_window_screen.png') }
     for ($i = 1; $i -le 12; $i++) {
       Start-Sleep -Seconds 2
       if ($lp.HasExited) { Write-Output ("launcher exited after " + ($i*2) + "s code=" + $lp.ExitCode); break }
