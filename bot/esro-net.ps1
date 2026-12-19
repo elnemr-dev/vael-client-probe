@@ -541,6 +541,10 @@ function Initialize-EsroNet {
     $etw = $script:EsroEtwSource -replace '(?m)^using [^;]+;\s*$', ''
     $source = $source + "`n" + $etw
   }
+  if ($script:EsroGatewaySource) {
+    $gw = $script:EsroGatewaySource -replace '(?m)^using [^;]+;\s*$', ''
+    $source = $source + "`n" + $gw
+  }
   if ($script:EsroRedirectSource) {
     $redir = $script:EsroRedirectSource -replace '(?m)^using [^;]+;\s*$', ''
     $source = $source + "`n" + $redir

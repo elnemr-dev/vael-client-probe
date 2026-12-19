@@ -28,6 +28,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-net.ps1')
 . (Join-Path $here 'esro-relay.ps1')
 . (Join-Path $here 'esro-redirect.ps1')
+. (Join-Path $here 'esro-gateway.ps1')
 
 # ---------------------------------------------------------------- config
 
