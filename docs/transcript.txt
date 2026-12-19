@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219001234
+Start time: 20261219002446
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 8440
+Process ID: 1976
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -124,12 +124,7 @@ prestart check ok: no game processes, gateway port free
 --- strings in silkroad.exe
 https://enigmaprotector.com/taggant/user.crl0
 https://enigmaprotector.com/taggant/spv.crl0
-launcher pid=8128
-
-RemoteAddress RemotePort       State
-------------- ----------       -----
-0.0.0.0                0       Bound
-51.254.3.210       11101 Established
+launcher pid=9132
 
 RemoteAddress RemotePort       State
 ------------- ----------       -----
@@ -165,22 +160,22 @@ RemoteAddress RemotePort       State
 ------------- ----------       -----
 0.0.0.0                0       Bound
 51.254.3.210       13006 Established
-launcher exited after 18s code=0
+launcher exited after 16s code=0
 launcher did not spawn a client
 --- files touched
 
 
 Name                   Length LastWriteTime
 ----                   ------ -------------
-Media.pk2          1304199168 12/19/2026 12:15:23 AM
-SRO_Client_VTX.exe   11485184 12/19/2026 12:15:21 AM
-Vortex.dll             704512 12/19/2026 12:15:21 AM
+Media.pk2          1304199168 12/19/2026 12:27:26 AM
+SRO_Client_VTX.exe   11485184 12/19/2026 12:27:24 AM
+Vortex.dll             704512 12/19/2026 12:27:24 AM
 
 
 ===== launcher capture =====
 Log file: C:\evidence\launcher.etl (No events lost)
 Formatted file:      C:\evidence\launcher.txt
-launcher capture bytes=51147528
+launcher capture bytes=89684344
 
 ===== procmon =====
 
@@ -192,11 +187,11 @@ Characteristics=0x0123 LARGE_ADDRESS_AWARE=True
 ===== launch =====
 pre-launch check ok: D:\esro\client\ESRO\SRO_Client_VTX.exe 11485184 bytes
 procmon started
-pid=4276
+pid=4832
 
   Id ProcessName    Responding MainWindowTitle
   -- -----------    ---------- ---------------
-4276 SRO_Client_VTX       True SRO_Client
+4832 SRO_Client_VTX       True SRO_Client
 
 --- loaded modules
 
@@ -213,17 +208,17 @@ D3DREF9.DLL
 
 
 ===== procmon export =====
-trace.csv bytes=227603538
-"12:15:57.5485924 AM","SRO_Client_VTX.exe","4276","CreateFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Desired Access: Generic Read, Disposition: Open, Options: Synchronous IO Non-Alert, Non-Directory File, Attributes: N, ShareMode: Read, AllocationSize: n/a, OpenResult: Opened"
-"12:15:57.5486502 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 0, Length: 4,096, Priority: Low"
-"12:15:57.5487363 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
-"12:15:57.5488062 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
-"12:15:57.5488420 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
-"12:15:57.5488626 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,857,216, Length: 2,560"
-"12:15:57.5490017 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 539,821,280, Length: 323,584"
-"12:15:57.5490674 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 540,144,864, Length: 512"
-"12:15:57.5492276 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
-"12:15:57.5492632 AM","SRO_Client_VTX.exe","4276","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
+trace.csv bytes=212923408
+"12:27:55.1969727 AM","SRO_Client_VTX.exe","4832","CreateFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Desired Access: Generic Read, Disposition: Open, Options: Synchronous IO Non-Alert, Non-Directory File, Attributes: N, ShareMode: Read, AllocationSize: n/a, OpenResult: Opened"
+"12:27:55.1970184 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 0, Length: 4,096, Priority: Low"
+"12:27:55.1971108 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
+"12:27:55.1971775 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
+"12:27:55.1972080 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
+"12:27:55.1972236 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,857,216, Length: 2,560"
+"12:27:55.1973993 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 539,821,280, Length: 323,584"
+"12:27:55.1974889 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 540,144,864, Length: 512"
+"12:27:55.1976802 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 256, Length: 2,560"
+"12:27:55.1977060 AM","SRO_Client_VTX.exe","4832","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,854,656, Length: 2,560"
 
 ===== client windows =====
 
@@ -242,7 +237,7 @@ clicked the server row
 saved D:\a\vael-client-probe\vael-client-probe\docs\server_row_click.png 806x629
 clicked Select on the server list
 saved D:\a\vael-client-probe\vael-client-probe\docs\after_select_click.png 806x629
-screen size before=1052299 after=1087387
+screen size before=976737 after=1012244
 
 Title       Class         W  Hh   Vis
 -----       -----         -  --   ---
@@ -264,19 +259,18 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\login_form_focus.png 806x629
 Packet Filters:
     None
 pktmon capture started
-macro pid=1052
+macro pid=7884
 
 Title                                       Class                                          W  Hh   Vis
 -----                                       -----                                          -  --   ---
-Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466  True
+Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466 False
                                             WindowsForms10.Window.0.app.0.141b42a_r7_ad1 136  39 False
 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0    0   0 False
 GDI+ Window (MacroAutoLogin.exe)            GDI+ Hook Window Class                         1   1 False
-MSCTFIME UI                                 MSCTFIME UI                                    0   0 False
 Default IME                                 IME                                            0   0 False
 Default IME                                 IME                                            0   0 False
 
-saved D:\a\vael-client-probe\vael-client-probe\docs\macro.png 673x466
+macro window not found
 macro alive=True
 
 ===== login input =====
@@ -293,8 +287,8 @@ t+5s 51.254.3.210:11101=Established
 t+6s 51.254.3.210:11101=Established
 t+7s 51.254.3.210:11101=Established
 t+8s 51.254.3.210:11101=Established
-probe port 13006 tcp_ok=True ms=466
-probe port 11101 tcp_ok=True ms=87
+probe port 13006 tcp_ok=True ms=1432
+probe port 11101 tcp_ok=True ms=814
 retry 1: clicking Connect again with the same fields
 saved D:\a\vael-client-probe\vael-client-probe\docs\retry1_connect.png 806x629
 retry 2: LIST, server row, Select, clear fields, retype, Connect
@@ -326,42 +320,42 @@ RemoteAddress RemotePort       State
 ===== capture stop =====
 Merging metadata...
 Log file: C:\evidence\login.etl (No events lost)
-Events formatted:    18058
+Events formatted:    3113
 Formatted file:      C:\evidence\login.txt
-Packets formatted:   17716
+Packets formatted:   2758
 Formatted file:      C:\evidence\login.pcap
-login.pcap bytes=39525740
-login.txt bytes=15439428
+login.pcap bytes=947428
+login.txt bytes=2364410
 
 ===== evidence =====
 silkcfg.dat text:          X    
 silkcfg.dat hex: 03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 02 02 00 01 00 02 01
 --- first packets touching 11101 in login capture
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660993:3810660999, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660993:3810660999, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660993:3810660999, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660993:3810660999, ack 1780067645, win 254, length 6
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810660999, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810660999, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810660999, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810660999, win 501, length 0
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660999:3810661005, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660999:3810661005, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660999:3810661005, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810660999:3810661005, ack 1780067645, win 254, length 6
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661005, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661005, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661005, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661005, win 501, length 0
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810661005:3810661011, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810661005:3810661011, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810661005:3810661011, ack 1780067645, win 254, length 6
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810661005:3810661011, ack 1780067645, win 254, length 6
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661011, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661011, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661011, win 501, length 0
-	12-34-56-78-9A-BC > 7C-ED-8D-DE-57-4A, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.110.52981: Flags [.], ack 3810661011, win 501, length 0
-	7C-ED-8D-DE-57-4A > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.110.52981 > 51.254.3.210.11101: Flags [P.], seq 3810661011:3810661017, ack 1780067645, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002111:737002117, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002111:737002117, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002111:737002117, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002111:737002117, ack 104961140, win 254, length 6
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002117, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002117, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002117, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002117, win 501, length 0
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002117:737002123, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002117:737002123, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002117:737002123, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002117:737002123, ack 104961140, win 254, length 6
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002123, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002123, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002123, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002123, win 501, length 0
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002123:737002129, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002123:737002129, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002123:737002129, ack 104961140, win 254, length 6
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002123:737002129, ack 104961140, win 254, length 6
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002129, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002129, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002129, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E5-78-7C, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.7.54262: Flags [.], ack 737002129, win 501, length 0
+	7C-1E-52-E5-78-7C > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.7.54262 > 51.254.3.210.11101: Flags [P.], seq 737002129:737002135, ack 104961140, win 254, length 6
 --- files written in the last 3 minutes under client root and TEMP
 --- tails of any guard or client logs
 
@@ -369,34 +363,35 @@ silkcfg.dat hex: 03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 02 02 00 01 00 
 
 Name                             Length
 ----                             ------
-after_screen.png                1285906
-after_select_click_screen.png   1292330
-after_select_click.png          1087387
-after_server_select_screen.png  1261164
-after_server_select.png         1052299
-after.png                       1081191
-before_screen.png                890872
-before.png                       698517
-launcher_capture.txt           51147528
+after_screen.png                 629267
+after_select_click_screen.png   1215354
+after_select_click.png          1012244
+after_server_select_screen.png  1182191
+after_server_select.png          976737
+after.png                       1010579
+before_screen.png                812797
+before.png                       619425
+launcher_capture.txt           89684344
 launcher_screen.png              261401
-login_capture.txt              15439428
-login_form_focus.png            1082689
-login_form_screen.png           1246359
-login_form.png                  1039801
-login_typed_screen.png          1286462
-login_typed.png                 1081658
-macro_screen.png                 643632
+login_capture.txt               2364410
+login_form_focus.png            1010525
+login_form_screen.png           1182718
+login_form.png                   978577
+login_typed_screen.png           629043
+login_typed.png                 1009199
+login.pcap                       947428
+macro_screen.png                1213751
 macro.png                         17726
-retry1_connect.png              1081263
-retry2_connect_screen.png       1286141
-retry2_connect.png              1081351
-retry2_list.png                 1054039
+retry1_connect.png              1010579
+retry2_connect_screen.png        629267
+retry2_connect.png              1010579
+retry2_list.png                 1010579
 screen.png                       281823
-server_row_click.png            1055644
+server_row_click.png             990105
 transcript.txt                        0
 window0.png                      145073
 
 **********************
 PowerShell transcript end
-End time: 20261219001935
+End time: 20261219003111
 **********************
