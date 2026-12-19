@@ -102,14 +102,14 @@ function Dump-Packets([string]$name, [double]$t0, [double]$t1) {
     if (-not $exe) { Write-Output 'python not found on the runner'; return }
     $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\parse_pcap.py'
     if (-not (Test-Path $script)) { Write-Output ('parser missing: ' + $script); return }
-    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 11101 --max 4000 2>&1 | ForEach-Object { Write-Output $_ }
+    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max 4000 2>&1 | ForEach-Object { Write-Output $_ }
     if (Test-Path $out) { Write-Output ("packets written: " + $out) } else { Write-Output ("packets missing: " + $name) }
   } catch { Write-Output ("ERR packets " + $name + " " + $_) }
 }
 
 function Test-Alive($procId) {
   try {
-    $c = Get-NetTCPConnection -OwningProcess $procId -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Established' -and $_.RemoteAddress -notmatch '^(127\.|0\.0\.0\.0|::1)' }
+    $c = Get-NetTCPConnection -OwningProcess $procId -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Established' -and $_.RemotePort -eq 18017 }
     return (@($c).Count -gt 0)
   } catch { return $false }
 }
@@ -852,50 +852,44 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: 30 second idle watch with a connection check every 5 seconds'
+    Write-Output 'in game: settle 10 seconds, then one ground click at a time with a 15 second check after each'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
     $script:tSession0 = Now-Epoch
     Save-Evidence 'world-quiet'
-    Write-Output ('alive at world entry: ' + (Test-Alive $proc.Id))
-    $script:diedAt = -1
-    for ($k = 1; $k -le 6; $k++) {
-      Start-Sleep -Seconds 5
-      $a = Test-Alive $proc.Id
-      Write-Output ('idle t+' + ($k * 5) + 's alive=' + $a)
-      if (-not $a) { $script:diedAt = $k * 5; Write-Output ('connection lost while idle at t+' + ($k * 5)); break }
-    }
-    Save-Shot $main.H (Join-Path $docs 'idle_30.png')
-    Save-Desktop (Join-Path $docs 'idle_30_screen.png')
-    Save-Evidence 'idle-watch'
-    if ($script:diedAt -gt 0) {
-      Write-Output 'the link died while idle, so the clicking is not the cause'
-    } else {
-      Write-Output 'survived 30 seconds idle, now walking with human-paced clicks'
-    }
-    $walkPts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530))
-    $rnd = New-Object System.Random
-    $aliveWalk = 0
-    for ($i = 1; $i -le 40; $i++) {
-      if (-not (Test-Alive $proc.Id)) { Write-Output ('connection lost before walk step ' + $i); $aliveWalk = 0; break }
-      $p = $walkPts[$rnd.Next(0, $walkPts.Count)]
+    Start-Sleep -Seconds 10
+    Write-Output ('alive after 10s settle: ' + (Test-Alive $proc.Id))
+    Save-Shot $main.H (Join-Path $docs 'alive_10.png')
+    $script:tDeath = 0
+    $pts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530),@(700,470),@(480,520),@(620,540))
+    for ($i = 0; $i -lt 8; $i++) {
+      $p = $pts[$i]
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr $p[0] $p[1] ($rnd.Next(60, 160))
-      $aliveWalk = $i
-      $d = $rnd.Next(450, 750)
-      if ($i % 7 -eq 0) { $d = $rnd.Next(1800, 3200) }
-      Start-Sleep -Milliseconds $d
-      if ($i % 10 -eq 0) {
-        $a = Test-Alive $proc.Id
-        Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png'))
-        Write-Output ('walk step ' + $i + ' alive=' + $a)
-        if (-not $a) { Write-Output ('connection lost during the walk at step ' + $i); break }
-      }
+      Click-Rel $rr $p[0] $p[1] (Get-Random -Minimum 80 -Maximum 200)
+      Write-Output ('click ' + ($i + 1) + ' sent at ' + $p[0] + ',' + $p[1])
+      Start-Sleep -Seconds 15
+      $a = Test-Alive $proc.Id
+      Save-Shot $main.H (Join-Path $docs ('oneclick_' + ($i + 1) + '.png'))
+      Write-Output ('after click ' + ($i + 1) + ' alive=' + $a)
+      if (-not $a) { $script:tDeath = Now-Epoch; Write-Output ('LINK DIED after click ' + ($i + 1)); break }
     }
-    Write-Output ('walk clicks sent: ' + $aliveWalk)
-    Save-Shot $main.H (Join-Path $docs 'walk_end.png')
-    Save-Evidence 'walk-out-1'
+    Save-Evidence 'oneclick'
+    if ($script:tDeath -gt 0) {
+      Write-Output 'clicking Confirm on the disconnect dialog to see which screen comes back'
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 300
+      Click-Rel $rr 405 365 300
+      Start-Sleep -Seconds 3
+      Save-Shot $main.H (Join-Path $docs 'after_confirm_1.png')
+      Save-Desktop (Join-Path $docs 'after_confirm_1_screen.png')
+      Start-Sleep -Seconds 3
+      Save-Shot $main.H (Join-Path $docs 'after_confirm_2.png')
+      Save-Evidence 'after-confirm'
+    } else {
+      Write-Output 'survived all eight single clicks'
+    }
+
 
 
     Start-Sleep -Seconds 2
@@ -1044,6 +1038,7 @@ try {
   if (Test-Path 'C:\evidence\login.txt') { Write-Output ("login.txt bytes=" + (Get-Item 'C:\evidence\login.txt').Length) }
   Write-Output '===== labelled packet dumps ====='
   if ($script:tSession0) { Dump-Packets 'session' $script:tSession0 $script:tSession1 }
+  if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 40) ($script:tDeath + 5) }
   if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
   Save-Evidence 'packets'
   Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
