@@ -446,3 +446,19 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: settle 10 seconds, then one ground click at a time with a 15 second check after each
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 4281cbc] stage world-quiet
+ 3 files changed, 444 insertions(+)
+   8c7f7c3..4281cbc  main -> main
+evidence pushed: world-quiet
+alive after 10s settle: True
+saved D:\a\vael-client-probe\vael-client-probe\docs\alive_10.png 806x629
+click 1 sent at 600,505
+saved D:\a\vael-client-probe\vael-client-probe\docs\oneclick_1.png 806x629
+after click 1 alive=True
+click 2 sent at 690,485
+saved D:\a\vael-client-probe\vael-client-probe\docs\oneclick_2.png 806x629
+after click 2 alive=True
+click 3 sent at 520,515
+saved D:\a\vael-client-probe\vael-client-probe\docs\oneclick_3.png 806x629
+after click 3 alive=False
+LINK DIED after click 3
