@@ -580,6 +580,19 @@ if (Test-Path $macro) {
     Save-Desktop (Join-Path $docs 'macro_screen.png')
   }
   Write-Output ("macro alive=" + (-not $mp.HasExited))
+  Write-Output 'killing the macro helper before we log in, so it cannot open a second session on the same account'
+  try { Stop-Process -Id $mp.Id -Force -ErrorAction Stop; Write-Output 'macro helper killed' } catch { Write-Output ('macro helper kill failed: ' + $_) }
+  Start-Sleep -Seconds 2
+  Write-Output ('macro helper still running: ' + [bool](Get-Process -Id $mp.Id -ErrorAction SilentlyContinue))
+  $settingDir = Join-Path $client 'ESRO\setting'
+  if (Test-Path $settingDir) {
+    Get-ChildItem -Path $settingDir -File -ErrorAction SilentlyContinue | ForEach-Object {
+      $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+      $hex = ($bytes | ForEach-Object { $_.ToString('x2') }) -join ' '
+      Write-Output ('SETTING ' + $_.Name + ' bytes=' + $bytes.Length + ' : ' + $hex.Substring(0, [Math]::Min(600, $hex.Length)))
+    }
+  } else { Write-Output ('no setting dir at ' + $settingDir) }
+  Save-Evidence 'helper-state'
 } else { Write-Output 'MacroAutoLogin.exe not present' }
 
 $u = if ($env:ESRO_USER) { $env:ESRO_USER } else { $env:VAEL_USER }
@@ -852,35 +865,23 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: settle 10 seconds, then one ground click at a time until the link dies'
+    Write-Output 'in game: 60 seconds of doing nothing at all, connection checked every 5 seconds'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
     $script:tSession0 = Now-Epoch
-    Save-Evidence 'world-quiet'
-    Start-Sleep -Seconds 10
-    Write-Output ('alive after 10s settle: ' + (Test-Alive $proc.Id))
     $script:tDeath = 0
-    $pts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530),@(700,470),@(480,520),@(620,540))
-    for ($i = 0; $i -lt 8; $i++) {
-      $p = $pts[$i]
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr $p[0] $p[1] (Get-Random -Minimum 80 -Maximum 200)
-      Write-Output ('click ' + ($i + 1) + ' sent at ' + $p[0] + ',' + $p[1] + ' epoch=' + (Now-Epoch))
-      Start-Sleep -Seconds 12
+    Save-Evidence 'world-quiet'
+    Write-Output ('alive at world entry: ' + (Test-Alive $proc.Id))
+    for ($k = 1; $k -le 12; $k++) {
+      Start-Sleep -Seconds 5
       $a = Test-Alive $proc.Id
-      Save-Shot $main.H (Join-Path $docs ('oneclick_' + ($i + 1) + '.png'))
-      Write-Output ('after click ' + ($i + 1) + ' alive=' + $a)
-      if (-not $a) { $script:tDeath = Now-Epoch; Write-Output ('LINK DIED after click ' + ($i + 1)); break }
+      Write-Output ('idle t+' + ($k * 5) + 's alive=' + $a)
+      if (-not $a) { $script:tDeath = Now-Epoch; Write-Output ('LINK DIED at idle t+' + ($k * 5)); break }
     }
-    Save-Evidence 'oneclick'
-    Write-Output 'stopping the packet capture now so the pre-death window can be dumped'
-    pktmon stop 2>&1 | Select-Object -Last 1
-    pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 1
-    if (Test-Path 'C:\evidence\login.pcap') { Write-Output ('login.pcap bytes=' + (Get-Item 'C:\evidence\login.pcap').Length) }
-    Dump-Packets 'session' $script:tSession0 (Now-Epoch)
-    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 45) ($script:tDeath + 5) }
-    Save-Evidence 'packets'
+    Save-Shot $main.H (Join-Path $docs 'idle_end.png')
+    Save-Desktop (Join-Path $docs 'idle_end_screen.png')
+    Save-Evidence 'idle-60'
     Write-Output 'packet stage done, finishing the run here'
     try { Stop-Transcript | Out-Null } catch { }
     exit 0
