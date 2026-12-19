@@ -452,3 +452,7 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
 world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 [main fba2953] stage world-entry
  70 files changed, 491 deletions(-)
+   04085e7..fba2953  main -> main
+evidence pushed: world-entry
+in game: 30 second idle watch with a connection check every 5 seconds
+saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
