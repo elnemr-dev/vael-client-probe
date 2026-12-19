@@ -518,3 +518,10 @@ in game: quick walk out, then the macro and Auto-Hunt, all inside the first minu
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
 [main 95262e9] stage world-quiet
  2 files changed, 23 insertions(+)
+
+   75fe92b..95262e9  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T19:21:49.544Z LOG world appears dialog=False
+[main 688aba2] stage world-entry-drop-check
+ 1 file changed, 7 insertions(+)
