@@ -22,8 +22,10 @@
 $script:EsroNetSource = @'
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -83,7 +85,16 @@ public class EsroNet {
     Event("raw socket open on " + localIp + ", reading only " + localIp + ":" + localPort + " <-> " + remoteIp + ":" + remotePort);
   }
 
+  static EsroNet activeNet;
+
+  // The ETW reader lives in its own class and hands finished packets in here.
+  public static void FeedEtwPacket(byte[] packet, int length) {
+    EsroNet x = activeNet;
+    if (x != null) x.Parse(packet, length);
+  }
+
   public void StartPassive(string lip, int lport, string rip, int rport) {
+    activeNet = this;
     localIp = lip; localPort = lport; remoteIp = rip; remotePort = rport;
     Started = true;
     Event("reading the client's own connection " + localIp + ":" + localPort + " <-> " + remoteIp + ":" + remotePort);
@@ -341,9 +352,15 @@ public class EsroNet {
 '@
 
 function Initialize-EsroNet {
-  if (-not ('EsroNet' -as [type])) {
-    Add-Type -TypeDefinition $script:EsroNetSource -Language CSharp
+  if ('EsroNet' -as [type]) { return }
+  # the ETW reader is compiled together with the parser, because it hands packets straight in
+  $source = $script:EsroNetSource
+  if ($script:EsroEtwSource) {
+    # one compilation unit, so the ETW reader can hand packets straight to the parser
+    $etw = $script:EsroEtwSource -replace '(?m)^using [^;]+;\s*$', ''
+    $source = $source + "`n" + $etw
   }
+  Add-Type -TypeDefinition $source -Language CSharp
 }
 
 # Start-EsroNet takes the client's process id, finds its one established connection to the
