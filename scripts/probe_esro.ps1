@@ -20,6 +20,7 @@ public class W {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
@@ -104,7 +105,7 @@ function Click-Rel($rr,[int]$x,[int]$y,[int]$settleMs=500) {
   [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
 }
 
-function Dump-Packets([string]$name, [double]$t0, [double]$t1, [int]$maxLines = 6000, [string]$pcapPath = 'C:\evidence\login.pcap') {
+function Dump-Packets([string]$name, [double]$t0, [double]$t1, [int]$maxLines = 6000, [string]$pcapPath = 'C:\evidence\login.pcap', [switch]$flags) {
   try {
     $pcap = $pcapPath
     if (-not (Test-Path $pcap)) { Write-Output ("no pcap for " + $name); return }
@@ -116,7 +117,9 @@ function Dump-Packets([string]$name, [double]$t0, [double]$t1, [int]$maxLines = 
     if (-not $exe) { Write-Output 'python not found on the runner'; return }
     $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\parse_pcap.py'
     if (-not (Test-Path $script)) { Write-Output ('parser missing: ' + $script); return }
-    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max $maxLines 2>&1 | ForEach-Object { Write-Output $_ }
+    $extra = @()
+    if ($flags) { $extra += '--flags' }
+    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max $maxLines @extra 2>&1 | ForEach-Object { Write-Output $_ }
     if (Test-Path $out) { Write-Output ("packets written: " + $out) } else { Write-Output ("packets missing: " + $name) }
   } catch { Write-Output ("ERR packets " + $name + " " + $_) }
 }
@@ -126,6 +129,66 @@ function Test-Alive($procId) {
     $c = Get-NetTCPConnection -OwningProcess $procId -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Established' -and $_.RemotePort -eq 18017 }
     return (@($c).Count -gt 0)
   } catch { return $false }
+}
+
+function Get-Sock($procId) {
+  try {
+    $c = Get-NetTCPConnection -OwningProcess $procId -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -gt 0 -and $_.RemotePort -ne 443 }
+    if (-not $c) { return 'none' }
+    return ((@($c) | ForEach-Object { "" + $_.RemoteAddress + ":" + $_.RemotePort + "=" + $_.State }) -join ',')
+  } catch { return 'err' }
+}
+
+function Get-Guard($procId) {
+  Write-Output '--- guard and host diagnostics'
+  try {
+    Get-Process -Id $procId -Module -ErrorAction SilentlyContinue | Where-Object { $_.ModuleName -match 'maxi|guard|vortex|replacer|srwb|protect' } | Select-Object ModuleName,FileName | Format-Table -AutoSize
+  } catch { Write-Output ('ERR modules ' + $_) }
+  try {
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'maxi|guard|protect|vortex|replacer' } | Select-Object Id,ProcessName,Path | Format-Table -AutoSize
+  } catch { Write-Output ('ERR guard procs ' + $_) }
+  try {
+    Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'maxi|guard|protect' -or $_.DisplayName -match 'maxi|guard|protect' } | Select-Object Name,Status,StartType | Format-Table -AutoSize
+  } catch { Write-Output ('ERR guard services ' + $_) }
+  try {
+    Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,HypervisorPresent | Format-List
+    Get-CimInstance Win32_Processor | Select-Object Name,VirtualizationFirmwareEnabled,SecondLevelAddressTranslationExtensions | Format-List
+  } catch { Write-Output ('ERR host ' + $_) }
+  try {
+    Get-ChildItem $client -Recurse -Include '*maxi*','*guard*' -File -ErrorAction SilentlyContinue | Select-Object -First 10 FullName,Length | Format-Table -AutoSize
+  } catch { }
+  try {
+    foreach ($d in @($env:TEMP, $env:APPDATA, 'C:\ProgramData', 'C:\Windows\Temp')) {
+      if (Test-Path $d) {
+        Get-ChildItem $d -Recurse -Depth 2 -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'maxi|guard' } | Select-Object -First 8 FullName,Length,LastWriteTime | Format-Table -AutoSize
+      }
+    }
+  } catch { Write-Output ('ERR guard files ' + $_) }
+  try {
+    $cut = (Get-Date).AddMinutes(-25)
+    foreach ($d in @($env:TEMP, 'C:\ProgramData', 'C:\Windows\Temp')) {
+      if (Test-Path $d) {
+        Get-ChildItem $d -Filter '*.log' -Recurse -Depth 2 -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $cut } | Select-Object -First 5 | ForEach-Object {
+          Write-Output ('== log ' + $_.FullName)
+          Get-Content $_.FullName -Tail 12 -ErrorAction SilentlyContinue
+        }
+      }
+    }
+  } catch { Write-Output ('ERR guard logs ' + $_) }
+}
+
+function Dump-Flows([string]$name, [string]$pcapPath) {
+  try {
+    if (-not (Test-Path $pcapPath)) { Write-Output ('no pcap for flows ' + $name); return }
+    $exe = $null
+    $c1 = Get-Command python -ErrorAction SilentlyContinue
+    if ($c1) { $exe = $c1.Source }
+    if (-not $exe) { $c2 = Get-Command py -ErrorAction SilentlyContinue; if ($c2) { $exe = $c2.Source } }
+    if (-not $exe) { Write-Output 'python not found for flows'; return }
+    $out = Join-Path $docs ('flows_' + $name + '.txt')
+    & $exe (Join-Path $env:GITHUB_WORKSPACE 'scripts\parse_pcap.py') $pcapPath $out --flows-only 2>&1 | ForEach-Object { Write-Output $_ }
+    Write-Output ('flows written: ' + $out)
+  } catch { Write-Output ('ERR flows ' + $name + ' ' + $_) }
 }
 
 function Test-Dialog($handle) {
@@ -625,11 +688,9 @@ Step 'macro'
 $macro = Join-Path $client 'MacroAutoLogin.exe'
 if (Test-Path $macro) {
   pktmon filter remove 2>&1 | Select-Object -Last 1
-  pktmon filter add ESRO -p 18017 2>&1 | Select-Object -Last 1
-  pktmon filter add LAUNCH -p 11101 2>&1 | Select-Object -Last 1
-  pktmon filter list 2>&1 | Select-Object -Last 6
+  pktmon filter list 2>&1 | Select-Object -Last 4
   pktmon start --capture --pkt-size 0 --file C:\evidence\login.etl 2>&1 | Select-Object -Last 2
-  Write-Output 'pktmon capture started'
+  Write-Output 'pktmon capture started: every packet, full payload, no port filter'
   $mp = Start-Process -FilePath $macro -WorkingDirectory $client -PassThru
   Write-Output ("macro pid=" + $mp.Id)
   Start-Sleep -Seconds 18
@@ -954,18 +1015,29 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Write-Output ('after 8s dialog=' + (Test-Dialog $main.H) + ' helper=' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
     function Log([string]$m) { Write-Output ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ') + ' LOG ' + $m) }
     $script:died = 0
+    $script:lastSock = ''
+    function Track-Sock {
+      try {
+        $cur = Get-Sock $proc.Id
+        if ($cur -ne $script:lastSock) { Log ('SOCKET ' + $script:lastSock + ' -> ' + $cur); $script:lastSock = $cur }
+      } catch { }
+    }
     function Wait-Check([int]$ms) {
       $el = 0
+      $sockTick = 0
       while ($el -lt $ms) {
         Start-Sleep -Milliseconds 250
         $el += 250
+        $sockTick += 250
+        if ($sockTick -ge 10000) { $sockTick = 0; Track-Sock }
         if ($script:died -eq 0) {
-          if (Test-Dialog $main.H) { $script:died = 1; if ($script:tDeath -eq 0) { $script:tDeath = Now-Epoch }; Log ('DISCONNECT-BOX-FIRST-SEEN during wait at +' + $el + 'ms') }
+          if (Test-Dialog $main.H) { $script:died = 1; if ($script:tDeath -eq 0) { $script:tDeath = Now-Epoch }; Log ('DISCONNECT-BOX-FIRST-SEEN during wait at +' + $el + 'ms socket=' + (Get-Sock $proc.Id) + ' alive=' + (-not $proc.HasExited)) }
         }
       }
     }
-    Log ('world appears dialog=' + (Test-Dialog $main.H))
+    Log ('world appears dialog=' + (Test-Dialog $main.H) + ' socket=' + (Get-Sock $proc.Id))
     if ((Test-Dialog $main.H) -and $script:tDeath -eq 0) { $script:tDeath = Now-Epoch; Log 'DROP AT WORLD ENTRY: dialog already up when the world appeared' }
+    Get-Guard $proc.Id
     Save-Evidence 'world-entry-drop-check'
     Save-Shot $main.H (Join-Path $docs 'w0.png')
     Log ('capture w0 written dialog=' + (Test-Dialog $main.H))
@@ -1070,6 +1142,8 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     }
     Log ('watch over died=' + $script:died + ' tDeath=' + $script:tDeath)
     if ($script:died -gt 0) {
+      Log ('at death: client alive=' + (-not $proc.HasExited) + ' socket=' + (Get-Sock $proc.Id))
+      Get-Guard $proc.Id
       Save-Shot $main.H (Join-Path $docs 'q5_drop.png')
       Log ('capture q5_drop dialog=' + (Test-Dialog $main.H))
       Save-Evidence 'drop'
@@ -1135,6 +1209,15 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       $script:tHunt1 = Now-Epoch
       Save-Evidence 'hunt'
     } else { Write-Output 'dialog up before the macro, skipping' }
+    Log 'STAGE Q8: closing the client window so it can send its own disconnect'
+    try {
+      [W]::PostMessage($main.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+      Start-Sleep -Seconds 10
+      Log ('after WM_CLOSE client alive=' + (-not $proc.HasExited) + ' socket=' + (Get-Sock $proc.Id))
+      Save-Shot $main.H (Join-Path $docs 'q8_closed.png')
+      Start-Sleep -Seconds 10
+      Log ('settle done client alive=' + (-not $proc.HasExited) + ' socket=' + (Get-Sock $proc.Id))
+    } catch { Write-Output ('ERR logout ' + $_) }
     Write-Output 'stopping the packet capture now so the session can be dumped'
     pktmon stop 2>&1 | Select-Object -Last 1
     pktmon etl2pcap C:\evidence\watch.etl -o C:\evidence\watch.pcap 2>&1 | Select-Object -Last 1
@@ -1146,7 +1229,10 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     if ($script:tMove0) { Dump-Packets 'move' $script:tMove0 $script:tMove1 }
     Dump-Packets 'cal' ($script:tSession0 - 30) ((Now-Epoch) + 5) 30000
     if ($script:tWatch0) { Dump-Packets 'watch' $script:tWatch0 ((Now-Epoch) + 3) 20000 'C:\evidence\watch.pcap' }
-    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 60) ($script:tDeath + 3) 20000 'C:\evidence\watch.pcap' }
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 180) ($script:tDeath + 5) 20000 'C:\evidence\watch.pcap' -flags }
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath_login' ($script:tDeath - 180) ($script:tDeath + 5) 20000 'C:\evidence\login.pcap' -flags }
+    Dump-Flows 'login' 'C:\evidence\login.pcap'
+    Dump-Flows 'watch' 'C:\evidence\watch.pcap'
     pktmon etl2txt C:\evidence\login.etl -o C:\evidence\login.txt 2>&1 | Select-Object -Last 1
     try {
       if (Test-Path 'C:\evidence\login.txt') {

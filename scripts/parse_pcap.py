@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
-"""Summarise a pcap into one line per TCP packet carrying game traffic.
+"""Summarise a pcap into one line per packet carrying game traffic, plus a
+full flow table for every TCP and UDP flow seen.
 
 Output line format:
-  <epoch>.<usec> <C>S|S>C <src>:<sport> <dst>:<dport> len=<payload> op=<opcode> <hex of first 32 bytes>
+  <epoch>.<usec> <C>S|S>C <src>:<sport> <dst>:<dport> len=<payload> op=<opcode> flags=<TCP flags> <hex of first 32 bytes>
 
 Silkroad packets begin with a 2-byte little-endian total length, then a
 2-byte little-endian opcode.  If the payload is encrypted the opcode field
 will look random; the tool still prints it so the reader can judge.
+
+Packets with no payload (pure ACKs, FIN, RST, SYN) are dropped by default
+because they are noise; pass --flags to keep them, which is how a server-side
+close is told apart from a client-side one.
+
+The flow table at the top of the output covers EVERY TCP and UDP flow in the
+capture regardless of --ports, with the first and last timestamp of each, so
+a flow that goes silent before a disconnect is visible even when it is not
+the game port.
 """
 import struct
 import sys
 import argparse
+import datetime
 
 
 def read_pcap(path):
@@ -76,7 +87,19 @@ def read_pcapng(data):
     return out, lt
 
 
-def tcp_payload(frame, linktype):
+FLAG_BITS = ((0x01, 'F'), (0x02, 'S'), (0x04, 'R'), (0x08, 'P'), (0x10, 'A'), (0x20, 'U'), (0x40, 'E'), (0x80, 'C'))
+
+
+def flag_str(flags_byte):
+    s = ''.join(letter for bit, letter in FLAG_BITS if flags_byte & bit)
+    return s if s else '-'
+
+
+def parse_frame(frame, linktype):
+    """Return dict(proto, sport, dport, payload, flags) or None.
+
+    proto is 'tcp' or 'udp'; flags is a string of TCP flag letters ('' for udp).
+    """
     off = 0
     if linktype == 1:  # ethernet
         if len(frame) < 14:
@@ -98,20 +121,32 @@ def tcp_payload(frame, linktype):
     if ver != 4:
         return None
     ihl = (frame[off] & 0x0f) * 4
-    if frame[off + 9] != 6:
+    proto_num = frame[off + 9]
+    if proto_num not in (6, 17):
         return None
     total = (frame[off + 2] << 8) | frame[off + 3]
     t = off + ihl
-    if len(frame) < t + 20:
+    if len(frame) < t + 8:
         return None
     sport = (frame[t] << 8) | frame[t + 1]
-    dport = (frame[t + 2] << 8) | frame[t + 3]
-    doff = (frame[t + 12] >> 4) * 4
-    p = t + doff
+    dport = (frame[t + 2]) << 8 | frame[t + 3]
+    if proto_num == 6:
+        if len(frame) < t + 20:
+            return None
+        doff = (frame[t + 12] >> 4) * 4
+        flags = flag_str(frame[t + 13])
+        p = t + doff
+    else:
+        flags = ''
+        p = t + 8
     plen = (off + total) - p
-    if plen <= 0 or p + plen > len(frame):
-        return None
-    return sport, dport, frame[p:p + plen]
+    if plen < 0 or p > len(frame):
+        plen = 0
+    payload = frame[p:p + plen] if plen > 0 else b''
+    if len(frame) < p + plen:
+        payload = frame[p:]
+    return {'proto': 'tcp' if proto_num == 6 else 'udp',
+            'sport': sport, 'dport': dport, 'payload': payload, 'flags': flags}
 
 
 def main():
@@ -123,6 +158,8 @@ def main():
     ap.add_argument('--max', dest='maxlines', type=int, default=6000)
     ap.add_argument('--ports', default='')
     ap.add_argument('--summary-only', action='store_true')
+    ap.add_argument('--flags', action='store_true', help='also emit packets with no payload (ACK/FIN/RST/SYN)')
+    ap.add_argument('--flows-only', action='store_true', help='write the flow table and no packet lines')
     args = ap.parse_args()
 
     want = set(int(p) for p in args.ports.split(',') if p.strip())
@@ -130,15 +167,16 @@ def main():
     flows = {}
     lines = []
     for ts, tu, frame in packets:
-        got = tcp_payload(frame, linktype)
+        got = parse_frame(frame, linktype)
         if not got:
             continue
-        sport, dport, payload = got
-        key = '%d>%d' % (sport, dport)
-        f = flows.setdefault(key, [0, 0])
+        sport, dport, payload = got['sport'], got['dport'], got['payload']
+        key = '%s %d>%d' % (got['proto'], sport, dport)
+        f = flows.setdefault(key, [0, 0, ts, ts])
         f[0] += 1
         f[1] += len(payload)
-        if args.summary_only:
+        f[3] = ts
+        if args.summary_only or args.flows_only:
             continue
         if want and sport not in want and dport not in want:
             continue
@@ -147,13 +185,17 @@ def main():
             continue
         if args.t1 is not None and t > args.t1:
             continue
-        if len(payload) < 2:
+        if len(payload) < 2 and not args.flags:
             continue
         d = 'C>S' if (dport in want or (not want and dport)) else 'S>C'
-        op = struct.unpack('<H', payload[2:4])[0] if len(payload) >= 4 else -1
-        length_field = struct.unpack('<H', payload[0:2])[0]
-        lines.append('%d.%06d %s %d>%d len=%d declen=%d op=0x%04x %s' % (
-            ts, tu, d, sport, dport, len(payload), length_field, op & 0xffff,
+        if len(payload) >= 4:
+            op = '0x%04x' % (struct.unpack('<H', payload[2:4])[0])
+            length_field = struct.unpack('<H', payload[0:2])[0]
+        else:
+            op = '----'
+            length_field = 0
+        lines.append('%d.%06d %s %d>%d len=%d declen=%d op=%s flags=%s %s' % (
+            ts, tu, d, sport, dport, len(payload), length_field, op, got['flags'] or '-',
             payload[:32].hex()))
         if len(lines) >= args.maxlines:
             lines.append('# truncated at %d lines' % args.maxlines)
@@ -161,10 +203,14 @@ def main():
 
     with open(args.out, 'w', encoding='utf-8') as f:
         f.write('# pcap=%s packets=%d linktype=%d\n' % (args.pcap, len(packets), linktype))
-        f.write('# flows (port>port count bytes):\n')
+        f.write('# flows (proto sport>dport count bytes first_epoch last_epoch first_utc last_utc):\n')
         for k in sorted(flows, key=lambda k: -flows[k][1]):
-            f.write('#   %s count=%d bytes=%d\n' % (k, flows[k][0], flows[k][1]))
-        f.write('# columns: ts dir sport>dport len declen op first32bytes\n')
+            v = flows[k]
+            f.write('#   %s count=%d bytes=%d first=%.3f last=%.3f first_utc=%s last_utc=%s\n' % (
+                k, v[0], v[1], v[2], v[3],
+                datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+                datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+        f.write('# columns: ts dir sport>dport len declen op flags first32bytes\n')
         for line in lines:
             f.write(line + '\n')
     print('wrote %s lines=%d flows=%d' % (args.out, len(lines), len(flows)))
