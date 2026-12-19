@@ -914,13 +914,13 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     [W]::SetForegroundWindow($main.H) | Out-Null
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 400), ([int]$rr.T + 300))
     Start-Sleep -Milliseconds 300
-    for ($z = 1; $z -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start-Sleep -Milliseconds 250 }
+    for ($z = 1; $z -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,[uint32]0xFFFFFF88,0); Start-Sleep -Milliseconds 250 }
     Start-Sleep -Milliseconds 600
     Save-Shot $main.H (Join-Path $docs 'zoom_out_1.png')
     Save-Shot $main.H (Join-Path $docs 'key_before.png')
     $script:tMove0 = Now-Epoch
     Write-Output 'keyboard walking test: hold each direction 2.5s, capture after each'
-    $dirs = @(@(0x57,'W'),@(0x41,'A'),@(0x53,'S'),@(0x44,'D'))
+    $dirs = @(@(0x26,'UP'),@(0x25,'LEFT'),@(0x28,'DOWN'),@(0x27,'RIGHT'))
     foreach ($d in $dirs) {
       [W]::SetForegroundWindow($main.H) | Out-Null
       Start-Sleep -Milliseconds 300
@@ -933,14 +933,14 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Write-Output ('key ' + $d[1] + ' 2.5s done dialog=' + (Test-Dialog $main.H))
     }
     Save-Evidence 'keys'
-    Write-Output 'long holds: W 6s then S 6s, capture after each'
-    foreach ($d in @(@(0x57,'W'),@(0x53,'S'))) {
+    Write-Output 'long holds: each arrow 5s, capture after each'
+    foreach ($d in @(@(0x26,'UP'),@(0x25,'LEFT'),@(0x28,'DOWN'),@(0x27,'RIGHT'))) {
       [W]::SetForegroundWindow($main.H) | Out-Null
       Start-Sleep -Milliseconds 300
       [W]::KeyDown([uint16]$d[0])
-      Start-Sleep -Milliseconds 6000
+      Start-Sleep -Milliseconds 5000
       [W]::KeyUp([uint16]$d[0])
-      Start-Sleep -Milliseconds 800
+      Start-Sleep -Milliseconds 700
       Save-Shot $main.H (Join-Path $docs ('key_' + $d[1] + '_long.png'))
       Write-Output ('long ' + $d[1] + ' done dialog=' + (Test-Dialog $main.H))
     }
