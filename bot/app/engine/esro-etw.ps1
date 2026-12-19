@@ -50,6 +50,13 @@ public class EsroEtw {
     public IntPtr UserData;
   }
 
+  // The same 96 bytes as EVENT_TRACE, written as twelve 64-bit fields so nothing inside the
+  // structure needs marshaling.
+  [StructLayout(LayoutKind.Sequential)]
+  struct EVENT_TRACE_BLOB {
+    public long A, B, C, D, E, F, G, H, I, J, K, L;
+  }
+
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
   struct EVENT_TRACE_LOGFILE {
     public string LogFileName;
@@ -57,8 +64,8 @@ public class EsroEtw {
     public long CurrentTime;
     public uint BuffersRead;
     public uint ProcessTraceMode;
-    [MarshalAs(UnmanagedType.ByValArray, SizeConst = 96)]
-    public byte[] CurrentEvent;
+    public EVENT_TRACE_BLOB CurrentEvent;   // 96 bytes inline; a marshaled array inside a
+                                            // struct passed by reference is not safe here
     public IntPtr LogfileHeader;
     public IntPtr BufferCallback;
     public uint BufferSize;
@@ -191,7 +198,6 @@ public class EsroEtw {
     var logfile = new EVENT_TRACE_LOGFILE();
     logfile.LoggerName = sessionName;
     logfile.ProcessTraceMode = PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD;
-    logfile.CurrentEvent = new byte[96];
     callbackKeepAlive = new EventRecordCallbackDelegate(OnRecord);
     logfile.EventRecordCallback = Marshal.GetFunctionPointerForDelegate(callbackKeepAlive);
 

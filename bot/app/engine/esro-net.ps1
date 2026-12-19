@@ -54,7 +54,7 @@ public class EsroNet {
   public short OwnX, OwnY;
   public bool OwnKnown;
 
-  bool pend; ushort pReg; short pX, pY; DateTime pAt; long pendOk, pendMiss;
+  bool pend; ushort pReg; short pX, pY; DateTime pAt; long pendOk, pendMiss, superseded;
   DateTime lastPkt = DateTime.MinValue;
   DateTime lastNear = DateTime.MinValue;
   int nearEveryMs = 2000;
