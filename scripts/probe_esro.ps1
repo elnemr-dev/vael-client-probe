@@ -732,7 +732,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Shot $main.H (Join-Path $docs 'create_pin.png')
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
-  if ($env:ESRO_PIN -and $opened) {
+  if ($false -and $env:ESRO_PIN -and $opened) {
     Write-Output 'entering the secondary PIN on the keypad, long gap for a repeated key'
     $keypad = @{ '1'=@(404,246); '2'=@(461,246); '3'=@(518,246); '4'=@(404,298); '5'=@(461,298); '6'=@(518,298); '7'=@(404,350); '8'=@(461,350); '9'=@(518,350); '0'=@(461,398) }
     $pinText = [string]$env:ESRO_PIN
@@ -951,69 +951,44 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Shot $main.H (Join-Path $docs ('s_' + $tag + '.png'))
       Log ('capture s_' + $tag + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'STAGE S0: photograph the screen before touching anything'
-    Save-Shot $main.H (Join-Path $docs 'pre_state.png')
-    Log ('capture pre_state dialog=' + (Test-Dialog $main.H))
-    Save-Shot $main.H (Join-Path $docs 's0_spawn.png')
-    Log ('capture s0_spawn dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE S1: one click far away on the sky in front of the character'
-    $sigA = Get-ShotSig $main.H
+    Log 'STAGE C0: photograph the world as it appears'
+    Save-Shot $main.H (Join-Path $docs 'c0_world.png')
+    Log ('capture c0_world dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE C1: open the macro panel'
     [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('SKYCLICK 1 at 400,120 dialog-before=' + (Test-Dialog $main.H))
-    Click-Rel $rr 400 120 250
-    Wait-Check 4000
-    $sigB = Get-ShotSig $main.H
-    Log ('SKYCLICK 1 sigdelta=' + ([Math]::Abs($sigB - $sigA)))
-    Save-Shot $main.H (Join-Path $docs 'sky1_after.png')
-    Log ('capture sky1_after dialog=' + (Test-Dialog $main.H))
-    Start-Sleep -Milliseconds 2500
-    Save-Shot $main.H (Join-Path $docs 'sky1_settled.png')
-    Log ('capture sky1_settled dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE S2: one click far away on the sky to the left'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('SKYCLICK 2 at 250,150 dialog-before=' + (Test-Dialog $main.H))
-    Click-Rel $rr 250 150 250
-    Wait-Check 4000
-    Save-Shot $main.H (Join-Path $docs 'sky2_after.png')
-    Log ('capture sky2_after dialog=' + (Test-Dialog $main.H))
-    Start-Sleep -Milliseconds 2500
-    Save-Shot $main.H (Join-Path $docs 'sky2_settled.png')
-    Log ('capture sky2_settled dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE S3: one click far away on the sky to the right'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('SKYCLICK 3 at 560,150 dialog-before=' + (Test-Dialog $main.H))
-    Click-Rel $rr 560 150 250
-    Wait-Check 4000
-    Save-Shot $main.H (Join-Path $docs 'sky3_after.png')
-    Log ('capture sky3_after dialog=' + (Test-Dialog $main.H))
-    Start-Sleep -Milliseconds 2500
-    Save-Shot $main.H (Join-Path $docs 'sky3_settled.png')
-    Log ('capture sky3_settled dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE S5: leftward drag from a right-side start point, cursor and window bounds logged so we can prove the cursor stayed inside'
-    [W]::GetWindowRect($main.H,[ref]$rr) | Out-Null
-    Log ('WINDOW bounds L=' + $rr.L + ' T=' + $rr.T + ' R=' + $rr.R + ' B=' + $rr.B + ' width=' + ($rr.R - $rr.L) + ' height=' + ($rr.B - $rr.T))
-    $sigC = Get-ShotSig $main.H
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 620), ([int]$rr.T + 300))
     Start-Sleep -Milliseconds 400
-    $p0 = [System.Windows.Forms.Cursor]::Position
-    Log ('LEFTDRAG start cursor=' + $p0.X + ',' + $p0.Y + ' dialog-before=' + (Test-Dialog $main.H))
-    [Native.Mouse]::mouse_event(0x0008,0,0,0,0)
-    Start-Sleep -Milliseconds 350
-    $rnd = New-Object System.Random
-    for ($k = 1; $k -le 16; $k++) {
-      [Native.Mouse]::mouse_event(0x0001,[uint32]([int64](-25) -band 0xFFFFFFFF),0,0,0)
-      Start-Sleep -Milliseconds ($rnd.Next(40, 90))
+    Log ('MACRO open click 778,313 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 778 313 300
+    Start-Sleep -Milliseconds 1200
+    Save-Shot $main.H (Join-Path $docs 'c1_macro_panel.png')
+    Log ('capture c1_macro_panel dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE C2: switch Auto-Hunt on'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('AUTOHUNT toggle click 418,373 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 418 373 250
+    Start-Sleep -Milliseconds 1500
+    Save-Shot $main.H (Join-Path $docs 'c2_autohunt_on.png')
+    Log ('capture c2_autohunt_on dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE C3: let the fight happen, capturing every twelve seconds'
+    $n = 0
+    foreach ($w in @(12,12,12,12,12)) {
+      $n++
+      Wait-Check ($w * 1000)
+      Save-Shot $main.H (Join-Path $docs ('c3_fight_' + $n + '.png'))
+      Log ('capture c3_fight_' + $n + ' dialog=' + (Test-Dialog $main.H))
     }
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0010,0,0,0,0)
-    Start-Sleep -Milliseconds 400
-    $p1 = [System.Windows.Forms.Cursor]::Position
-    Log ('LEFTDRAG end cursor=' + $p1.X + ',' + $p1.Y + ' dialog=' + (Test-Dialog $main.H))
-    $sigD = Get-ShotSig $main.H
-    Log ('ROTATION S5 sigdelta=' + ([Math]::Abs($sigD - $sigC)))
-    Save-Shot $main.H (Join-Path $docs 's5_leftdrag.png')
-    Log ('capture s5_leftdrag dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE S6: end of run. coordinate read from the captures is the only proof of movement'
+    Log 'STAGE C4: press skill key 1 twice, then 2 twice'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    foreach ($k in @(0x31,0x31,0x32,0x32)) {
+      [W]::KeyDown([uint16]$k)
+      Start-Sleep -Milliseconds 120
+      [W]::KeyUp([uint16]$k)
+      Log ('SKILLKEY ' + $k + ' sent dialog=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 1400
+    }
+    Save-Shot $main.H (Join-Path $docs 'c4_after_skills.png')
+    Log ('capture c4_after_skills dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE C5: end of combat run'
     Step 'setting folder dump'
     $setDir = 'D:\esro\client\ESRO\setting'
     if (Test-Path $setDir) {
