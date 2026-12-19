@@ -104,6 +104,8 @@ $script:ClickMode = 'post'
 $script:StopRequested = $false
 $script:AutoHuntOn = $false
 $script:HandoverSeen = $false
+$script:ChildPid = 0
+$script:LauncherExitLogged = $false
 $script:LaunchPath = ''
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
@@ -299,34 +301,14 @@ function Start-Client {
 
   Stop-GameProcesses
 
-  # 2. If the launcher's own handover has been watched once, try the client directly with
-  # exactly what the launcher used. This is the goal he asked for; the launcher stays behind
-  # it as the working path until the direct start proves it can reach the server.
+  # 2. There is no direct start here, and that is deliberate. The launcher hands the client
+  # a command line like "6685436 /22 0 0", and that first number changes with every launch,
+  # so starting the client with the arguments recorded from an earlier run cannot work. The
+  # observation below is still logged every run, because it is what a direct start would
+  # need once we can produce that number ourselves.
   $obs = Get-ObservedLaunch
-  if ($obs -and $obs.directOk -ne $false -and $obs.exe -and (Test-Path $obs.exe)) {
-    Write-Action 'launch' ('trying the client directly with what the launcher itself used: ' + $obs.exe + ' ' + $obs.args)
-    $dp = $null
-    try { $dp = Start-Process -FilePath $obs.exe -ArgumentList $obs.args -WorkingDirectory $obs.workDir -PassThru }
-    catch { Write-Action 'launch' ('that would not start: ' + $_.Exception.Message) }
-    if ($dp) {
-      Write-Action 'launch' ('the direct start is pid ' + $dp.Id)
-      for ($t = 0; $t -lt 30; $t++) {
-        Start-Sleep -Seconds 2
-        Write-WindowPoll ($t + 1) ('a window from the direct start')
-        $up = Get-GameWindowAny $dp.Id
-        if ($up) {
-          $script:LaunchPath = 'the client started directly with the launcher''s own command line'
-          Write-Action 'launch' ('the window came up from the direct start; ' + $script:LaunchPath)
-          Use-GameWindow $up.Win $up.Proc
-          return $true
-        }
-        try { if ($dp.HasExited) { Write-Action 'launch' 'the direct start exited without a window'; break } } catch { }
-      }
-      Write-Action 'launch' 'the direct start brought no window up; using the launcher'
-      try { if (-not $dp.HasExited) { $dp.Kill() } } catch { }
-    }
-  } elseif ($obs -and $obs.directOk -eq $false) {
-    Write-Action 'launch' 'the direct start was already tried with the launcher''s own command line and could not reach the server, so it is not tried again'
+  if ($obs -and $obs.args) {
+    Write-Action 'launch' ('the last handover gave the client these arguments: ' + $obs.args + ' - the first number changes per launch, so it is not reused for a direct start')
   }
 
   # 3. The launcher, which is the path proven to reach the server. A direct start of SRO_Client_VTX.exe has now
@@ -367,7 +349,7 @@ function Start-Client {
     for ($t = 0; $t -lt $waitTicks; $t++) {
       Start-Sleep -Seconds 2
       Write-WindowPoll ($t + 1) ('a window from ' + $exe)
-      $up = Get-GameWindowAny $p.Id
+      $up = Get-GameWindowAny $(if ($script:ChildPid -gt 0) { $script:ChildPid } else { $p.Id })
       if ($up) { $got = $true; break }
 
       # what did the launcher start, and with what?
@@ -375,6 +357,7 @@ function Start-Client {
         foreach ($k in @(Get-LauncherChildren $p.Id)) {
           if (-not ($k.Name -match '(?i)sro|client|vtx')) { continue }
           $script:HandoverSeen = $true
+          $script:ChildPid = [int]$k.ProcessId
           $alive = 'no'
           try { if (-not $p.HasExited) { $alive = 'yes' } } catch { }
           $exePath = [string]$k.ExecutablePath
@@ -412,7 +395,14 @@ function Start-Client {
           try { [void][W]::PostMessage($errWin[0].H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } catch { }
           break
         }
-        try { if ($p.HasExited) { Write-Action 'launch' ($exe + ' exited straight away, code ' + $p.ExitCode); break } } catch { }
+        # A launcher exiting after it hands over to the client is normal. Only the client's
+        # window decides whether the game started, never the launcher's exit code.
+        try {
+          if ($p.HasExited -and -not $script:LauncherExitLogged) {
+            $script:LauncherExitLogged = $true
+            Write-Action 'launch' ($exe + ' has exited (code ' + $p.ExitCode + '). that is normal for a launcher after it hands over; waiting for the client window instead of treating it as a failure')
+          }
+        } catch { }
       }
     }
     if ($got) {
@@ -431,9 +421,9 @@ function Start-Client {
     Start-Sleep -Seconds 3
   }
 
-  Write-Problem 'the game did not start by any of the three ways'
+  Write-Problem 'the launcher ran but no client window appeared'
   $script:LeaveClientAlone = $true
-  $script:Result = 'stopped: the game would not start'
+  $script:Result = 'stopped: no client window appeared'
   return $false
 }
 
