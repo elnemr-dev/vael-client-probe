@@ -114,6 +114,22 @@ function Test-Alive($procId) {
   } catch { return $false }
 }
 
+function Test-Dialog($handle) {
+  try {
+    $r = New-Object W+RECT
+    [W]::GetWindowRect($handle,[ref]$r) | Out-Null
+    $w = [Math]::Max($r.R-$r.L,1); $h = [Math]::Max($r.B-$r.T,1)
+    $bmp = New-Object System.Drawing.Bitmap $w,$h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [W]::PrintWindow($handle,$hdc,2) | Out-Null
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $px = $bmp.GetPixel(405,365)
+    $bmp.Dispose()
+    return ($px.R -gt 200 -and $px.G -gt 190 -and $px.B -gt 140)
+  } catch { return $false }
+}
+
 function Now-Epoch { return [double]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0) }
 
 function Save-Shot($handle, $path) {
@@ -580,10 +596,21 @@ if (Test-Path $macro) {
     Save-Desktop (Join-Path $docs 'macro_screen.png')
   }
   Write-Output ("macro alive=" + (-not $mp.HasExited))
-  Write-Output 'killing the macro helper before we log in, so it cannot open a second session on the same account'
-  try { Stop-Process -Id $mp.Id -Force -ErrorAction Stop; Write-Output 'macro helper killed' } catch { Write-Output ('macro helper kill failed: ' + $_) }
-  Start-Sleep -Seconds 2
-  Write-Output ('macro helper still running: ' + [bool](Get-Process -Id $mp.Id -ErrorAction SilentlyContinue))
+  Write-Output 'helper discovery before killing it'
+  Get-CimInstance Win32_Process -Filter "Name='MacroAutoLogin.exe'" -ErrorAction SilentlyContinue | Select-Object ProcessId,ParentProcessId,CommandLine | Format-List
+  Write-Output '--- scheduled tasks mentioning macro or esro'
+  schtasks /query /fo LIST 2>&1 | Select-String -Pattern 'Macro|ESRO|esro|silk' -SimpleMatch:$false | Select-Object -First 12 | ForEach-Object { $_.Line }
+  Write-Output '--- run keys'
+  foreach ($k in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')) {
+    if (Test-Path $k) { Get-ItemProperty $k | Format-List }
+  }
+  Write-Output '--- services mentioning macro or esro'
+  Get-Service | Where-Object { $_.Name -match 'macro|esro|silk' -or $_.DisplayName -match 'macro|esro|silk' } | Select-Object Name,Status,StartType | Format-Table -AutoSize
+  Write-Output 'killing the macro helper tree before we log in'
+  try { & taskkill /F /T /PID $mp.Id 2>&1 | Select-Object -Last 2 } catch { Write-Output ('taskkill failed: ' + $_) }
+  Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue | ForEach-Object { try { Stop-Process -Id $_.Id -Force } catch { } }
+  Start-Sleep -Seconds 3
+  Write-Output ('macro helper present after kill: ' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
   $settingDir = Join-Path $client 'ESRO\setting'
   if (Test-Path $settingDir) {
     Get-ChildItem -Path $settingDir -File -ErrorAction SilentlyContinue | ForEach-Object {
@@ -865,19 +892,21 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: 90 seconds idle with the watchdog, then the packet dump'
+    Write-Output 'in game: 90 seconds idle, dialog check and helper poll every 5 seconds'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
     $script:tSession0 = Now-Epoch
     $script:tDeath = 0
     Save-Evidence 'world-quiet'
-    Write-Output ('alive at world entry: ' + (Test-Alive $proc.Id))
+    Write-Output ('dialog present at entry: ' + (Test-Dialog $main.H) + ' helper present: ' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
     for ($k = 1; $k -le 18; $k++) {
       Start-Sleep -Seconds 5
-      $a = Test-Alive $proc.Id
-      Write-Output ('idle t+' + ($k * 5) + 's alive=' + $a + ' epoch=' + (Now-Epoch))
-      if (-not $a) { $script:tDeath = Now-Epoch; Write-Output ('LINK DIED at idle t+' + ($k * 5)); break }
+      $d = Test-Dialog $main.H
+      $hp = [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue)
+      $tp = Test-Alive $proc.Id
+      Write-Output ('idle t+' + ($k * 5) + 's dialog=' + $d + ' helper=' + $hp + ' tcp=' + $tp + ' epoch=' + (Now-Epoch))
+      if ($d) { $script:tDeath = Now-Epoch; Write-Output ('DISCONNECT DIALOG at idle t+' + ($k * 5)); break }
     }
     Save-Shot $main.H (Join-Path $docs 'idle_end.png')
     Save-Desktop (Join-Path $docs 'idle_end_screen.png')
@@ -889,6 +918,9 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Dump-Packets 'session' $script:tSession0 (Now-Epoch)
     if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 40) ($script:tDeath + 5) }
     Save-Evidence 'packets'
+    Write-Output 'packet stage done, finishing the run here'
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 0
     Write-Output 'packet stage done, finishing the run here'
     try { Stop-Transcript | Out-Null } catch { }
     exit 0
