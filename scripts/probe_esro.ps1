@@ -241,51 +241,56 @@ if (Test-Path $launcher) {
     $before = Get-Date
     $lp = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
     Write-Output ("launcher pid=" + $lp.Id)
-    $firstShot = $true
-    foreach ($t in @(2,6,10)) {
-      Start-Sleep -Seconds 2
+    foreach ($t in @(2,6,10,20,30)) {
+      Start-Sleep -Seconds $(if ($t -eq 2) {2} else {8})
       $lw2 = Get-ClientWindows $lp.Id
-      $lw2 | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
       $lwv = ($lw2 | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
       if ($lwv) {
         Write-Output ("launcher window at " + $t + "s: " + $lwv.Title + " " + $lwv.W + "x" + $lwv.Hh)
         Save-Shot $lwv.H (Join-Path $docs ("launcher_at_" + $t + "s.png"))
-        if ($firstShot) {
-          $firstShot = $false
-          $lrr = New-Object W+RECT
-          [W]::GetWindowRect($lwv.H,[ref]$lrr) | Out-Null
-          $px = [int]($lrr.L + ($lwv.W * 0.473)); $py = [int]($lrr.T + ($lwv.Hh * 0.728))
-          [W]::SetForegroundWindow($lwv.H) | Out-Null
-          Add-Type -AssemblyName System.Windows.Forms
-          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($px,$py)
-          Start-Sleep -Milliseconds 300
-          Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,uint e);' -Name Mouse2 -Namespace Native2
-          [Native2.Mouse2]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native2.Mouse2]::mouse_event(0x0004,0,0,0,0)
-          Write-Output ("clicked launcher PATCH button at " + $px + "," + $py)
-        }
       } else { Write-Output ("launcher has no visible window at " + $t + "s") }
+      $rp = Get-Process -Name 'Replacer' -ErrorAction SilentlyContinue
+      if ($rp) { Write-Output ("Replacer.exe alive at " + $t + "s pid=" + ($rp | Select-Object -First 1).Id) }
+      if ($lp.HasExited) { Write-Output ("launcher exited at " + $t + "s code=" + $lp.ExitCode) }
     }
-    Start-Sleep -Seconds 4
-    $lw = Get-ClientWindows $lp.Id
-    $lw | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
-    $lwin = ($lw | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
-    if ($lwin) {
-      Write-Output ("launcher window: " + $lwin.Title + " " + $lwin.W + "x" + $lwin.Hh)
-      Save-Shot $lwin.H (Join-Path $docs 'launcher_window.png')
-      Save-Desktop (Join-Path $docs 'launcher_window_screen.png')
-    } else { Write-Output 'launcher has no visible window'; Save-Desktop (Join-Path $docs 'launcher_window_screen.png') }
-    for ($i = 1; $i -le 12; $i++) {
-      Start-Sleep -Seconds 2
-      if ($lp.HasExited) { Write-Output ("launcher exited after " + ($i*2) + "s code=" + $lp.ExitCode); break }
-      $c = Get-NetTCPConnection -OwningProcess $lp.Id -ErrorAction SilentlyContinue
-      if ($c) { $c | Select-Object RemoteAddress,RemotePort,State | Format-Table -AutoSize | Out-String | Write-Output }
+    Write-Output '--- waiting for patch to finish (no Replacer, no writes for 20s)'
+    $quiet = 0
+    for ($k = 1; $k -le 24; $k++) {
+      Start-Sleep -Seconds 5
+      $rp = Get-Process -Name 'Replacer' -ErrorAction SilentlyContinue
+      $wrote = Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddSeconds(-6) }
+      if ($rp -or $wrote) { $quiet = 0 } else { $quiet += 5 }
+      Write-Output ("patch watch t+" + ($k*5) + "s replacer=" + [bool]$rp + " writes=" + @($wrote).Count + " quiet=" + $quiet)
+      if ($quiet -ge 20) { Write-Output 'patch finished: no patch process and no writes for 20s'; break }
     }
-    if (-not $lp.HasExited) { Write-Output 'launcher still alive at 24s'; $lp.Kill() }
-    Start-Sleep -Seconds 3
-    $spawned = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue
-    if ($spawned) { Write-Output ("launcher spawned client pid=" + ($spawned | Select-Object -First 1).Id) } else { Write-Output 'launcher did not spawn a client' }
-    Write-Output '--- files touched'
+    if (-not $lp.HasExited) { $lp.Kill() }
+    Save-Desktop (Join-Path $docs 'after_patch_screen.png')
+    Write-Output '--- files touched by the patch'
     Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $before } | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
+    Write-Output '--- second launcher start, expecting START'
+    $lp2 = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
+    Write-Output ("second launcher pid=" + $lp2.Id)
+    Start-Sleep -Seconds 4
+    $lw3 = Get-ClientWindows $lp2.Id
+    $lwv3 = ($lw3 | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
+    if ($lwv3) {
+      Write-Output ("second launcher window: " + $lwv3.Title + " " + $lwv3.W + "x" + $lwv3.Hh)
+      Save-Shot $lwv3.H (Join-Path $docs 'launcher_second.png')
+      $lrr2 = New-Object W+RECT
+      [W]::GetWindowRect($lwv3.H,[ref]$lrr2) | Out-Null
+      $px2 = [int]($lrr2.L + ($lwv3.W * 0.473)); $py2 = [int]($lrr2.T + ($lwv3.Hh * 0.728))
+      [W]::SetForegroundWindow($lwv3.H) | Out-Null
+      Add-Type -AssemblyName System.Windows.Forms
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($px2,$py2)
+      Start-Sleep -Milliseconds 300
+      Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,uint e);' -Name Mouse3 -Namespace Native3
+      [Native3.Mouse3]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native3.Mouse3]::mouse_event(0x0004,0,0,0,0)
+      Write-Output ("clicked launcher button on second start at " + $px2 + "," + $py2)
+      Start-Sleep -Seconds 15
+      Save-Shot $lwv3.H (Join-Path $docs 'launcher_after_click.png')
+      $spawned = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue
+      if ($spawned) { Write-Output ("client spawned after launcher click pid=" + ($spawned | Select-Object -First 1).Id) } else { Write-Output 'no client appeared after the launcher click' }
+    } else { Write-Output 'second launcher had no visible window' }
   } catch { Write-Output ("ERR launcher " + $_) }
 } else { Write-Output 'MISSING silkroad.exe' }
 
@@ -340,7 +345,10 @@ try {
     Write-Output ("using launcher-spawned client pid=" + $existing.Id)
     $proc = $existing
   } else {
-    $proc = Start-Process -FilePath $exePath -WorkingDirectory $client -PassThru
+    Write-Output 'ABORT: launcher did not start a client, and we no longer start it directly'
+    Save-Desktop (Join-Path $docs 'no_client_screen.png')
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 1
   }
   Write-Output ("pid=" + $proc.Id)
   Start-Sleep -Seconds 40
