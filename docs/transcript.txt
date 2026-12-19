@@ -452,3 +452,46 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 171f371] stage world-quiet
+ 2 files changed, 80 insertions(+)
+   c53965b..171f371  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T14:07:35.239Z LOG world appears dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T14:07:35.680Z LOG capture w0 written dialog=False
+2026-12-19T14:07:35.693Z LOG STAGE I: open the bag and photograph it. nothing is used, nothing is dragged, no blind clicks in the bag
+2026-12-19T14:07:36.249Z LOG INV key I down dialog-before=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\inv_1.png 806x629
+2026-12-19T14:07:38.090Z LOG capture inv_1 dialog=False
+2026-12-19T14:07:38.607Z LOG INV closing the bag with the same key
+saved D:\a\vael-client-probe\vael-client-probe\docs\inv_closed.png 806x629
+2026-12-19T14:07:40.073Z LOG capture inv_closed dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s0_spawn.png 806x629
+2026-12-19T14:07:40.454Z LOG capture s0_spawn dialog=False
+2026-12-19T14:07:40.496Z LOG STAGE A: rotate the camera right by 400 px, the direction that has worked twice
+2026-12-19T14:07:40.913Z LOG RIGHTDRAG A dx=+400 steps=16 dialog-before=False
+2026-12-19T14:07:44.487Z LOG ROTATION A sigdelta=32348
+saved D:\a\vael-client-probe\vael-client-probe\docs\a_after_drag.png 806x629
+2026-12-19T14:07:45.054Z LOG capture a_after_drag dialog=False
+2026-12-19T14:07:45.055Z LOG STAGE B: one click on open ground ahead in the new view
+2026-12-19T14:07:45.689Z LOG CLICKTO B at 300,220 dialog-before=False
+2026-12-19T14:07:52.116Z LOG CLICKTO B sigdelta=9347
+saved D:\a\vael-client-probe\vael-client-probe\docs\b_after_click.png 806x629
+2026-12-19T14:07:52.667Z LOG capture b_after_click dialog=False
+2026-12-19T14:07:52.702Z LOG STAGE C: one more click further left, in case the first landed on scenery
+2026-12-19T14:07:52.937Z LOG CLICKTO C at 170,300 dialog-before=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\c_after_click.png 806x629
+2026-12-19T14:07:59.361Z LOG capture c_after_click dialog=False
+2026-12-19T14:07:59.386Z LOG STAGE D: one UP press from wherever the clicks left him
+2026-12-19T14:07:59.617Z LOG KEYDOWN UP d_step dialog-before=False fg=True
+2026-12-19T14:08:01.948Z LOG KEYUP UP d_step dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s_d_step.png 806x629
+2026-12-19T14:08:03.106Z LOG capture s_d_step dialog=False
+
+===== settings dump =====
+== SROptionSet.dat bytes=681
+0D-00-00-00-0F-27-00-00-00-01-00-00-00-02-02-02-00-00-00-04-04-03-00-00-00-04-04-04-00-00-00-01-01-05-00-00-00-02-02-06-00-00-00-01-01-07-00-00-00-01-01-08-00-00-00-01-01-09-00-00-00-02-02-0A-00-00-00-01-01-0B-00-00-00-00-00-0C-00-00-00-01-01-0D-00-00-00-02-02-0E-00-00-00-12-12-0F-00-00-00-00-00-F5-01-00-00-04-F6-01-00-00-02-F7-01-00-00-20-03-00-00-F8-01-00-00-58-02-00-00-65-00-00-00-02-01-66-00-00-00-04-02-67-00-00-00-04-02-68-00-00-00-01-00-69-00-00-00-02-01-6A-00-00-00-01-01-6B-00-00-00-01-01-6C-00-00-00-01-01-6D-00-00-00-02-01-6E-00-00-00-01-01-6F-00-00-00-01-01-70-00-00-00-01-01-71-00-00-00-02-02-72-00-00-00-6F-6F-73-00-00-00-00-00-59-02-00-00-02-5A-02-00-00-02-5B-02-00-00-20-03-00-00-5C-02-00-00-58-02-00-00-E9-03-00-00-33-00-00-00-EA-03-00-00-33-00-00-00-EB-03-00-00-33-00-00-00-EC-03-00-00-00-ED-03-00-00-00-EE-03-00-00-00-D1-07-00-00-01-D2-07-00-00-01-D3-07-00-00-01-D4-07-00-00-01-D5-07-00-00-01-D6-07-00-00-01-D7-07-00-00-01-D8-07-00-00-01-D9-07-00-00-01-DA-07-00-00-01-DB-07-00-00-01-DC-07-00-00-01-DD-07-00-00-01-DE-07-00-00-01-DF-07-00-00-01-E0-07-00-00-01-E1-07-00-00-01-E2-07-00-00-00-E3-07-00-00-01-E4-07-00-00-01-E5-07-00-00-01-E6-07-00-00-01-E7-07-00-00-01-E8-07-00-00-01-E9-07-00-00-01-EA-07-00-00-01-EB-07-00-00-01-EC-07-00-00-00-B9-0B-00-00-43-00-00-00-BA-0B-00-00-49-00-00-00-BB-0B-00-00-53-00-00-00-BC-0B-00-00-41-00-00-00-BD-0B-00-00-50-00-00-00-BE-0B-00-00-51-00-00-00-BF-0B-00-00-55-00-00-00-C0-0B-00-00-4D-00-00-00-C1-0B-00-00-09-00-00-00-C3-0B-00-00-48-00-00-00-C4-0B-00-00-5A-00-00-00-C5-0B-00-00-58-00-00-00-C6-0B-00-00-4E-00-00-00-C7-0B-00-00-47-00-00-00-C8-0B-00-00-2D-00-00-00-C9-0B-00-00-24-00-00-00-CA-0B-00-00-21-00-00-00-CB-0B-00-00-2E-00-00-00-CC-0B-00-00-23-00-00-00-CD-0B-00-00-22-00-00-00-CF-0B-00-00-52-00-00-00-D0-0B-00-00-54-00-00-00-D1-0B-00-00-57-00-00-00-D2-0B-00-00-45-00-00-00-D3-0B-00-00-59-00-00-00-D5-0B-00-00-00-00-00-00-D6-0B-00-00-00-00-00-00-D7-0B-00-00-00-00-00-00-D8-0B-00-00-00-00-00-00-D9-0B-00-00-4C-00-00-00-DA-0B-00-00-00-00-00-00-DB-0B-00-00-00-00-00-00-1D-0C-00-00-00
+== settingsv2.json bytes=307
+7B-0D-0A-20-20-20-20-22-64-69-73-61-62-6C-65-49-74-65-6D-45-66-66-65-63-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-64-69-73-61-62-6C-65-53-6B-69-6C-6C-45-66-66-65-63-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-65-6E-61-62-6C-65-42-61-63-6B-67-72-6F-75-6E-64-52-65-6E-64-65-72-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-65-6E-61-62-6C-65-46-70-73-50-69-6E-67-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-64-65-41-74-74-61-63-6B-50-65-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-64-65-47-72-61-62-50-65-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-74-41-6C-65-72-74-22-3A-20-74-72-75-65-2C-0D-0A-20-20-20-20-22-69-6E-66-69-6E-69-74-65-5A-6F-6F-6D-22-3A-20-74-72-75-65-2C-0D-0A-20-20-20-20-22-6B-65-65-70-55-6E-69-71-75-65-53-65-6C-65-63-74-65-64-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-75-6E-69-71-75-65-53-6F-75-6E-64-22-3A-20-74-72-75-65-0D-0A-7D
+2026-12-19T14:08:03.424Z LOG keyboard section over dialog=False
