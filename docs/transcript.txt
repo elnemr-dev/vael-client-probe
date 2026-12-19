@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219224111
+Start time: 20261219224349
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 2920
+Process ID: 4764
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -17,6 +17,6 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-net block: 13575 chars, etw block: 10685 chars
+net block: 13575 chars, etw block: 10908 chars
 compile: ok
-connection [::ffff:10.1.0.19]:57521 -> [::ffff:104.20.23.154]:80
+connection [::ffff:10.1.0.4]:58626 -> [::ffff:104.20.23.154]:80
