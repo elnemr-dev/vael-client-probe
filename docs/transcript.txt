@@ -587,3 +587,27 @@ ASCII: ........ ...X...S.......................?...?...d...d...d...d...d...d...d
 == settingsv2.json bytes=307
 7B-0D-0A-20-20-20-20-22-64-69-73-61-62-6C-65-49-74-65-6D-45-66-66-65-63-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-64-69-73-61-62-6C-65-53-6B-69-6C-6C-45-66-66-65-63-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-65-6E-61-62-6C-65-42-61-63-6B-67-72-6F-75-6E-64-52-65-6E-64-65-72-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-65-6E-61-62-6C-65-46-70-73-50-69-6E-67-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-64-65-41-74-74-61-63-6B-50-65-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-64-65-47-72-61-62-50-65-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-74-41-6C-65-72-74-22-3A-20-74-72-75-65-2C-0D-0A-20-20-20-20-22-69-6E-66-69-6E-69-74-65-5A-6F-6F-6D-22-3A-20-74-72-75-65-2C-0D-0A-20-20-20-20-22-6B-65-65-70-55-6E-69-71-75-65-53-65-6C-65-63-74-65-64-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-75-6E-69-71-75-65-53-6F-75-6E-64-22-3A-20-74-72-75-65-0D-0A-7D
 2026-12-19T16:33:09.089Z LOG keyboard section over dialog=False
+ create mode 100644 docs/skills_1_open.png
+ create mode 100644 docs/skills_2_closed.png
+   341d1cb..fb8a12c  main -> main
+evidence pushed: walk
+dialog up before the macro, skipping
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\login.etl (No events lost)
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=378090156
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=396 flows=435
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt lines=340 flows=435
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_cal.txt lines=852 flows=435
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_cal.txt
+[main 3ec4d22] stage packets
+ 4 files changed, 2982 insertions(+), 11940 deletions(-)
+   fb8a12c..3ec4d22  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219163331
+**********************
