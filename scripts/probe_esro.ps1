@@ -951,35 +951,81 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Shot $main.H (Join-Path $docs ('s_' + $tag + '.png'))
       Log ('capture s_' + $tag + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'STAGE I0: photograph the screen before touching anything, to document any window that is already open'
+    Log 'STAGE S0: photograph the screen before touching anything'
     Save-Shot $main.H (Join-Path $docs 'pre_state.png')
     Log ('capture pre_state dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE I1: open the bag with I. no clicks, no item used'
+    Save-Shot $main.H (Join-Path $docs 's0_spawn.png')
+    Log ('capture s0_spawn dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE S1: one click far away on the sky in front of the character'
+    $sigA = Get-ShotSig $main.H
     [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('SKYCLICK 1 at 400,120 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 400 120 250
+    Wait-Check 4000
+    $sigB = Get-ShotSig $main.H
+    Log ('SKYCLICK 1 sigdelta=' + ([Math]::Abs($sigB - $sigA)))
+    Save-Shot $main.H (Join-Path $docs 'sky1_after.png')
+    Log ('capture sky1_after dialog=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 2500
+    Save-Shot $main.H (Join-Path $docs 'sky1_settled.png')
+    Log ('capture sky1_settled dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE S2: one click far away on the sky to the left'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('SKYCLICK 2 at 250,150 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 250 150 250
+    Wait-Check 4000
+    Save-Shot $main.H (Join-Path $docs 'sky2_after.png')
+    Log ('capture sky2_after dialog=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 2500
+    Save-Shot $main.H (Join-Path $docs 'sky2_settled.png')
+    Log ('capture sky2_settled dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE S3: one click far away on the sky to the right'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('SKYCLICK 3 at 560,150 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 560 150 250
+    Wait-Check 4000
+    Save-Shot $main.H (Join-Path $docs 'sky3_after.png')
+    Log ('capture sky3_after dialog=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 2500
+    Save-Shot $main.H (Join-Path $docs 'sky3_settled.png')
+    Log ('capture sky3_settled dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE S5: leftward drag from a right-side start point, cursor and window bounds logged so we can prove the cursor stayed inside'
+    [W]::GetWindowRect($main.H,[ref]$rr) | Out-Null
+    Log ('WINDOW bounds L=' + $rr.L + ' T=' + $rr.T + ' R=' + $rr.R + ' B=' + $rr.B + ' width=' + ($rr.R - $rr.L) + ' height=' + ($rr.B - $rr.T))
+    $sigC = Get-ShotSig $main.H
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 620), ([int]$rr.T + 300))
     Start-Sleep -Milliseconds 400
-    Log ('INV key I down dialog-before=' + (Test-Dialog $main.H))
-    [W]::KeyDown([uint16]0x49)
-    Start-Sleep -Milliseconds 130
-    [W]::KeyUp([uint16]0x49)
-    Start-Sleep -Milliseconds 1400
-    Save-Shot $main.H (Join-Path $docs 'inv_1.png')
-    Log ('capture inv_1 dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE I2: hover each occupied slot and photograph the tooltip so the printed name is on record'
-    $slots = @(@('p1',363,110),@('p2',399,110),@('p3',434,110),@('p4',470,110),@('p5',363,146),@('p6',399,146),@('p7',434,146))
-    foreach ($s in $slots) {
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $s[1]), ([int]$rr.T + $s[2]))
-      Start-Sleep -Milliseconds 1400
-      Save-Shot $main.H (Join-Path $docs ('tt_' + $s[0] + '.png'))
-      Log ('HOVER ' + $s[0] + ' at ' + $s[1] + ',' + $s[2] + ' captured dialog=' + (Test-Dialog $main.H))
+    $p0 = [System.Windows.Forms.Cursor]::Position
+    Log ('LEFTDRAG start cursor=' + $p0.X + ',' + $p0.Y + ' dialog-before=' + (Test-Dialog $main.H))
+    [Native.Mouse]::mouse_event(0x0008,0,0,0,0)
+    Start-Sleep -Milliseconds 350
+    $rnd = New-Object System.Random
+    for ($k = 1; $k -le 16; $k++) {
+      [Native.Mouse]::mouse_event(0x0001,[uint32]([int64](-25) -band 0xFFFFFFFF),0,0,0)
+      Start-Sleep -Milliseconds ($rnd.Next(40, 90))
     }
-    Log 'STAGE I3: close the bag with the same key, nothing used'
-    [W]::KeyDown([uint16]0x49)
-    Start-Sleep -Milliseconds 130
-    [W]::KeyUp([uint16]0x49)
-    Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'inv_closed.png')
-    Log ('capture inv_closed dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE I4: no movement test in this run. the run ends after the bag is closed.'
+    Start-Sleep -Milliseconds 400
+    [Native.Mouse]::mouse_event(0x0010,0,0,0,0)
+    Start-Sleep -Milliseconds 400
+    $p1 = [System.Windows.Forms.Cursor]::Position
+    Log ('LEFTDRAG end cursor=' + $p1.X + ',' + $p1.Y + ' dialog=' + (Test-Dialog $main.H))
+    $sigD = Get-ShotSig $main.H
+    Log ('ROTATION S5 sigdelta=' + ([Math]::Abs($sigD - $sigC)))
+    Save-Shot $main.H (Join-Path $docs 's5_leftdrag.png')
+    Log ('capture s5_leftdrag dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE S6: end of run. coordinate read from the captures is the only proof of movement'
+    Step 'setting folder dump'
+    $setDir = 'D:\esro\client\ESRO\setting'
+    if (Test-Path $setDir) {
+      Get-ChildItem $setDir -File -ErrorAction SilentlyContinue | ForEach-Object {
+        Write-Output ('== SET ' + $_.Name + ' bytes=' + $_.Length)
+        if ($_.Length -le 8192) {
+          $b = [System.IO.File]::ReadAllBytes($_.FullName)
+          $txt = [System.Text.Encoding]::ASCII.GetString($b)
+          Write-Output ('ASCII: ' + ($txt -replace '[^\x20-\x7E]', '.'))
+        }
+      }
+    } else { Write-Output ('missing ' + $setDir) }
     Step 'settings dump'
     foreach ($sf in @('SROptionSet.dat','settingsv2.json')) {
       $sp = Join-Path 'D:\esro\client\ESRO\setting' $sf
