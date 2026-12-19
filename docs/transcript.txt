@@ -545,3 +545,10 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\q7_statwindow.png 806x629
 2026-12-19T17:18:27.737Z LOG capture q7_statwindow dialog=False
 saved D:\a\vael-client-probe\vael-client-probe\docs\q7_statwindow_closed.png 806x629
 2026-12-19T17:18:28.896Z LOG capture q7_statwindow_closed dialog=False
+ create mode 100644 docs/q7_statwindow.png
+ create mode 100644 docs/q7_statwindow_closed.png
+   63dda38..235bb4b  main -> main
+evidence pushed: windows
+2026-12-19T17:18:31.939Z LOG STAGE Q8: macro panel, Auto-Hunt on
+saved D:\a\vael-client-probe\vael-client-probe\docs\q8_autohunt.png 806x629
+2026-12-19T17:18:35.899Z LOG capture q8_autohunt dialog=False
