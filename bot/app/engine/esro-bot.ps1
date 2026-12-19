@@ -644,10 +644,12 @@ function Test-CharacterSelect {
 # "It changed" is not "it worked". A stage only counts when the state it expects is there.
 # For the character screen that state is the world, and the world is visible in the traffic.
 function Confirm-World([string]$how) {
-  if (Test-WorldByTraffic 12) {
+  $w = Test-WorldByTraffic 12
+  if ($w -eq 'yes') {
     Write-Action 'character' ('the character is in the world after ' + $how)
     return $true
   }
+  if ($w -eq 'unknown') { Write-Action 'character' ('the reader could not tell whether the world loaded after ' + $how + ', so this is not counted as success') ; return $false }
   Write-Action 'character' ('the screen changed after ' + $how + ', but no world traffic arrived within 12 seconds, so the world is not there yet')
   return $false
 }
@@ -1198,9 +1200,24 @@ function Test-WorldByTraffic([int]$seconds = 8) {
       return $true
     }
   }
-  Write-Action 'session' 'the traffic has no world frames yet, so this is not a session in the world; carrying on to the login'
+  # A reader that is broken must never be read as "the character is not in the world".
+  # Zero packets with a reader error is unknown; zero packets from a working reader is a no.
+  $broken = $false
+  if (-not $script:Net) { $broken = $true }
+  else {
+    if ($script:Net.Error) { $broken = $true }
+    if ($script:Net.Packets -le 0) { $broken = $true }
+  }
+  if ($script:NetProblems -and $script:NetProblems.Count -gt 0) { $broken = $true }
+  $seen = 0
+  if ($script:Net) { $seen = $script:Net.Packets }
   Stop-EsroNet
-  return $false
+  if ($broken) {
+    Write-Action 'session' 'the reader could not tell whether a character is in the world: it saw no packets at all, which is a reader problem, not an answer about the game'
+    return 'unknown'
+  }
+  Write-Action 'session' ('the reader works and saw ' + $seen + ' packets, but not one world frame, so there is no character in the world on that connection')
+  return 'no'
 }
 
 # Gets from nothing to a character standing in the world. Returns $true when it did, and on
@@ -1306,7 +1323,14 @@ try {
       if ($anyWindow -and -not (Test-InWorld)) {
         Use-GameWindow $anyWindow.Win $anyWindow.Proc
         Write-Action 'session' 'a game window is already running that this bot did not start; asking the traffic whether a character is in the world before touching anything'
-        if (Test-WorldByTraffic 8) { $resumed = $true }
+        $world = Test-WorldByTraffic 8
+        if ($world -eq 'yes') { $resumed = $true }
+        elseif ($world -eq 'unknown') {
+          Write-Action 'session' 'a client is already running and the reader could not tell whether a character is in the world, so the bot stops here. It will not log in over a client that may already be in the game, and it will not close it.'
+          $script:Result = 'stopped: a client is already running and the bot could not read its traffic to tell whether it is in the world; the game was left exactly as it was'
+          $script:LeaveClientAlone = $true
+          break
+        }
       }
     }
     if (-not $resumed -and $Mode -eq 'login' -and (Test-InWorld)) {

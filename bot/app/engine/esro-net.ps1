@@ -321,27 +321,60 @@ public class EsroNet {
   public int FeedPcap(string path) {
     byte[] all;
     try { all = System.IO.File.ReadAllBytes(path); } catch (Exception e) { Error = "pcap read: " + e.Message; return 0; }
-    if (all.Length < 24) return 0;
+    if (all.Length < 24) { Error = "capture file too short: " + all.Length + " bytes"; return 0; }
     uint magic = BitConverter.ToUInt32(all, 0);
-    if (magic != 0xa1b2c3d4 && magic != 0xa1b23c4d) { Error = "pcap magic " + magic.ToString("x8"); return 0; }
+    if (magic == 0x0a0d0d0a) return FeedPcapNg(all);
+    if (magic != 0xa1b2c3d4 && magic != 0xa1b23c4d) {
+      Error = "unknown capture format, magic " + magic.ToString("x8");
+      return 0;
+    }
     int link = BitConverter.ToInt32(all, 20);
     int pos = 24, count = 0;
     while (pos + 16 <= all.Length) {
       int incl = BitConverter.ToInt32(all, pos + 8);
       pos += 16;
       if (incl <= 0 || pos + incl > all.Length) break;
-      int ipOff = 0;
-      if (link == 1) ipOff = 14;
-      else if (link == 113) ipOff = 16;
-      int len = incl - ipOff;
-      if (len >= 20) {
-        byte[] slice = new byte[len];
-        Buffer.BlockCopy(all, pos + ipOff, slice, 0, len);
-        if ((slice[0] >> 4) == 4) Parse(slice, len);
-      }
+      Packet(all, pos, incl, link);
       pos += incl; count++;
     }
     return count;
+  }
+
+  // pktmon writes pcapng: a section header, one interface description, then enhanced packet
+  // blocks. Reading it as classic pcap is what made a capture full of traffic look empty.
+  int FeedPcapNg(byte[] all) {
+    int pos = 0, count = 0, link = 1;
+    while (pos + 12 <= all.Length) {
+      uint type = BitConverter.ToUInt32(all, pos);
+      int len = BitConverter.ToInt32(all, pos + 4);
+      if (len < 12 || pos + len > all.Length) break;
+      int body = pos + 8;
+      int bodyLen = len - 12;
+      if (type == 0x00000001 && bodyLen >= 8) {
+        link = BitConverter.ToUInt16(all, body);
+      } else if (type == 0x00000006 && bodyLen >= 20) {
+        int caplen = BitConverter.ToInt32(all, body + 12);
+        if (caplen > 0 && 20 + caplen <= bodyLen) { Packet(all, body + 20, caplen, link); count++; }
+      } else if (type == 0x00000003 && bodyLen >= 4) {
+        int orig = BitConverter.ToInt32(all, body);
+        int cap = bodyLen - 4;
+        if (cap > orig) cap = orig;
+        if (cap > 0) { Packet(all, body + 4, cap, link); count++; }
+      }
+      pos += len;
+    }
+    return count;
+  }
+
+  void Packet(byte[] all, int off, int len, int link) {
+    int ipOff = 0;
+    if (link == 1) ipOff = 14;
+    else if (link == 113) ipOff = 16;
+    int n = len - ipOff;
+    if (n < 20 || off + ipOff + 20 > all.Length) return;
+    byte[] slice = new byte[n];
+    Buffer.BlockCopy(all, off + ipOff, slice, 0, n);
+    if ((slice[0] >> 4) == 4) Parse(slice, n);
   }
 
   public string Status() {
