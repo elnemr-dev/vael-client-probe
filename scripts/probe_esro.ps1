@@ -241,6 +241,7 @@ if (Test-Path $launcher) {
     $before = Get-Date
     $lp = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
     Write-Output ("launcher pid=" + $lp.Id)
+    $firstShot = $true
     foreach ($t in @(2,6,10)) {
       Start-Sleep -Seconds 2
       $lw2 = Get-ClientWindows $lp.Id
@@ -249,6 +250,19 @@ if (Test-Path $launcher) {
       if ($lwv) {
         Write-Output ("launcher window at " + $t + "s: " + $lwv.Title + " " + $lwv.W + "x" + $lwv.Hh)
         Save-Shot $lwv.H (Join-Path $docs ("launcher_at_" + $t + "s.png"))
+        if ($firstShot) {
+          $firstShot = $false
+          $lrr = New-Object W+RECT
+          [W]::GetWindowRect($lwv.H,[ref]$lrr) | Out-Null
+          $px = [int]($lrr.L + ($lwv.W * 0.473)); $py = [int]($lrr.T + ($lwv.Hh * 0.728))
+          [W]::SetForegroundWindow($lwv.H) | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($px,$py)
+          Start-Sleep -Milliseconds 300
+          Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,uint e);' -Name Mouse2 -Namespace Native2
+          [Native2.Mouse2]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native2.Mouse2]::mouse_event(0x0004,0,0,0,0)
+          Write-Output ("clicked launcher PATCH button at " + $px + "," + $py)
+        }
       } else { Write-Output ("launcher has no visible window at " + $t + "s") }
     }
     Start-Sleep -Seconds 4
