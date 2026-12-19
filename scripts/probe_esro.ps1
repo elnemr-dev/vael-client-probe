@@ -826,45 +826,40 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: quiet capture, then the macro window'
+    Write-Output 'in game: quiet capture, then walk out before touching the macro'
     Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
     Save-Evidence 'world-quiet'
-    Write-Output 'clicking the macro button at 778,313 (right-side cluster, second row, third button)'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 500
-    Click-Rel $rr 778 313 500
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'macro_1.png')
-    Save-Desktop (Join-Path $docs 'macro_1_screen.png')
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'macro_2.png')
-    Write-Output 'macro window captured as macro_1 and macro_2'
-    Save-Evidence 'macro-open'
-    Write-Output 'toggling the macro window closed again'
-    Click-Rel $rr 778 313 400
-    Start-Sleep -Seconds 1
-    Save-Shot $main.H (Join-Path $docs 'macro_closed.png')
-    Write-Output 'walking out of Jangan: repeated ground clicks south of the character, no teleport'
-    $walkXs = @(400,460,340)
-    for ($i = 1; $i -le 45; $i++) {
+    Write-Output 'walking south out of Jangan: ground clicks, captures every 10 steps, no teleport'
+    $walkXs = @(600,500,700)
+    $walkYs = @(505,520,480)
+    for ($i = 1; $i -le 120; $i++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr $walkXs[$i % 3] 520 250
-      Start-Sleep -Milliseconds 1700
-      if ($i % 9 -eq 0) { Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png')); Write-Output ('walk step ' + $i) }
-    }
-    Save-Evidence 'walk-out-1'
-    for ($i = 46; $i -le 90; $i++) {
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr $walkXs[$i % 3] 520 250
-      Start-Sleep -Milliseconds 1700
-      if ($i % 9 -eq 0) { Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png')); Write-Output ('walk step ' + $i) }
+      Click-Rel $rr $walkXs[$i % 3] $walkYs[$i % 3] 200
+      Start-Sleep -Milliseconds 1500
+      if ($i % 10 -eq 0) { Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png')); Write-Output ('walk step ' + $i) }
+      if ($i -eq 60) { Save-Evidence 'walk-out-1' }
     }
     Save-Evidence 'walk-out-2'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'field_quiet_1.png')
     Save-Desktop (Join-Path $docs 'field_quiet_1_screen.png')
+    Save-Evidence 'field-quiet'
+    Write-Output 'opening the macro panel outside the city'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 500
+    Click-Rel $rr 778 313 500
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'macro_field_1.png')
+    Save-Desktop (Join-Path $docs 'macro_field_1_screen.png')
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'macro_field_2.png')
+    Save-Evidence 'macro-field'
+    Write-Output 'closing the macro panel and capturing the state after'
+    Click-Rel $rr 778 313 400
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'macro_field_closed.png')
     Write-Output 'pressing skill key 1 and capturing'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 300
