@@ -626,9 +626,40 @@ function Invoke-Login {
   return $changed
 }
 
+# Which screen are we actually on? His PC is a trusted device, so the server skips the
+# character lock entirely and the login goes straight to character select. The old code
+# assumed a keypad and clicked into the character screen for a minute. This looks before it
+# clicks: the character screen carries a row of buttons in the bottom-right corner, the
+# keypad does not.
+function Test-CharacterSelect {
+  $shot = Join-Path $env:TEMP 'esro-which-screen.png'
+  try { Save-Shot $script:MainWindow $shot } catch { return $false }
+  $buttons = @()
+  try { $buttons = @(Find-BottomButtons $shot) } catch { $buttons = @() }
+  Write-Detail ('screen check: ' + $buttons.Count + ' button shapes in the bottom-right corner')
+  if ($buttons.Count -ge 2) { return $true }
+  return $false
+}
+
+# "It changed" is not "it worked". A stage only counts when the state it expects is there.
+# For the character screen that state is the world, and the world is visible in the traffic.
+function Confirm-World([string]$how) {
+  if (Test-WorldByTraffic 12) {
+    Write-Action 'character' ('the character is in the world after ' + $how)
+    return $true
+  }
+  Write-Action 'character' ('the screen changed after ' + $how + ', but no world traffic arrived within 12 seconds, so the world is not there yet')
+  return $false
+}
+
 function Invoke-Pin {
   if (-not $config.account.pin) {
     Write-Action 'pin' 'no PIN in the config; skipping the character lock'
+    return $true
+  }
+  # Before any click: is there a lock here at all?
+  if (Test-CharacterSelect) {
+    Write-Action 'pin' 'there is no character lock on this screen: it is the character select screen, with the server saying the PC is a trusted device and the account was unlocked automatically. The lock stage is skipped instead of clicking into the wrong screen.'
     return $true
   }
   $digits = [string]$config.account.pin
@@ -841,7 +872,8 @@ function Invoke-CharacterSelect {
     }
     if (Wait-ScreenChange $beforeBtn 10 40000) {
       Write-Action 'character' 'the screen moved after the real click on the found button'
-      return $beforeBtn
+      if (Confirm-World 'the real click on the found button') { return $beforeBtn }
+      Write-Action 'character' 'carrying on with the candidate list, because a changed screen is not the world'
     }
     Write-Action 'character' 'the found button did not respond either; falling back to the measured cluster'
   } else {
@@ -1241,7 +1273,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -1293,6 +1325,9 @@ try {
         Write-Net 'watching the traffic for 20 seconds, so the log shows where the character stands and what the server says is around it'
         $netUntil = (Get-Date).AddSeconds(20)
         while ((Get-Date) -lt $netUntil) { Start-Sleep -Milliseconds 250; Update-EsroNet }
+        if ($script:Net -and $script:Net.WorldFrames -le 0) {
+          Write-Problem 'the bot believes the character is in the world, but in 20 seconds of reading there was not one world frame: no move request and no entity broadcast. Either the character is not in the world, or the reader is not seeing this connection.'
+        }
         Stop-EsroNet
         Write-Action 'session' 'Start Client is done and the game is left running'
         $script:LeaveClientAlone = $true
