@@ -57,3 +57,44 @@ Everything in the handoff section above still applies: the port-filtered capture
 
 Before the visibility change, every text file in the repo was scanned for the PIN and for password-shaped strings; the only hits were the secret name and two presence tests. The deleted 87 MB launcher capture and 38 MB login capture remain in git history, and an earlier byte scan of the launcher capture found no plaintext HTTP in it.
 
+
+## Update 21:50 local: the server closes the connection on a VM, and MaxiGuard is why
+
+Two runs settled this.
+
+Run #105 (commit 3e23697) was the first run whose evidence all landed: six pushes, nothing
+lost, so the rebase guard works. It died 45 seconds after world entry while the script was
+doing nothing but waiting: world at 19:21:49Z, last game packet 19:22:28.66Z, box at
+19:22:34Z. No key, no click, no macro, no Auto-Hunt in that window.
+
+Run #106 (commit 8c5dc3e) captured the wire without a port filter and with TCP flags, and it
+answers the question directly:
+
+- world appeared 19:35:30.6Z, socket to 51.254.3.210:18017 established
+- the server sent **FIN+ACK** at 19:35:47.5Z, 17 seconds after world entry, in the middle of
+  the idle stage
+- the client answered **RST+ACK** immediately
+- the client's box appeared at 19:35:52.9Z, and at that moment the client process was still
+  alive with no socket to the server at all
+
+So the server ends the connection itself. There is no game-level disconnect message before it,
+no error opcode, nothing: a bare TCP close, 17 seconds into the world, while idle.
+
+Why: the client's window class is literally `MaxiGuard`, `MaxiGuard.dll` (18,916,864 bytes) is
+loaded into the client process, and the host reports `Manufacturer: Microsoft Corporation`,
+`Model: Virtual Machine`, `HypervisorPresent: True`. MaxiGuard is reported to react to virtual
+machines, and the published workarounds are VMware HardenedLoader, no VMware Tools, and
+scrubbing VMware strings from the registry. The user confirms the decisive fact: on his own PC,
+same account and client, he stays connected 24 hours or more.
+
+Conclusion: this client cannot run on a VM. GitHub Actions runners are Hyper-V VMs, and so is
+an ordinary rented VPS. The bot has to run on real Windows hardware, either the user's own PC
+or a separate machine. That decision is his and is being put to him.
+
+`docs/RUN_ON_WINDOWS.md` is the runbook for that machine: client layout, the runtimes, DEP,
+registry and compatibility changes the probe makes, admin requirement, credentials, and how to
+launch. `scripts/run_local.ps1` runs the probe on a local machine with the git push disabled,
+reading credentials from `local.env`.
+
+What is still unproven and only becomes testable on real hardware: gold loot, movement, Auto
+Store, and the Auto-Potion readback (every run so far died before reaching it).
