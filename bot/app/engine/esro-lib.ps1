@@ -109,18 +109,22 @@ public class Guard {
   [DllImport("kernel32.dll", SetLastError=true)] static extern bool CloseHandle(IntPtr h);
   [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr proc, uint access, out IntPtr token);
   [DllImport("advapi32.dll", SetLastError=true)] static extern bool GetTokenInformation(IntPtr token, int cls, IntPtr info, int len, out int ret);
-  [DllImport("advapi32.dll")] static extern byte GetSidSubAuthorityCount(IntPtr sid);
-  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, int index);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr str);
+  [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
 
+  // The level is the last number of the token's integrity SID, S-1-16-<level>: 4096 low,
+  // 8192 medium, 12288 high, 16384 system. Reading it as text avoids the two sub-authority
+  // calls, which are easy to marshal wrongly - that is what produced "untrusted" for two
+  // processes that were both high. -1 means the level could not be read at all.
   public static int Rid(int pid) {
-    IntPtr p = OpenProcess(0x1000, false, pid);          // PROCESS_QUERY_LIMITED_INFORMATION
-    if (p == IntPtr.Zero) p = OpenProcess(0x0400, false, pid);   // PROCESS_QUERY_INFORMATION
+    IntPtr p = OpenProcess(0x1000, false, pid);
+    if (p == IntPtr.Zero) p = OpenProcess(0x0400, false, pid);
     if (p == IntPtr.Zero) return -1;
     IntPtr tok = IntPtr.Zero;
     try {
-      if (!OpenProcessToken(p, 0x0008, out tok)) return -1;      // TOKEN_QUERY
+      if (!OpenProcessToken(p, 0x0008, out tok)) return -1;
       int len = 0;
-      GetTokenInformation(tok, 25, IntPtr.Zero, 0, out len);     // TokenIntegrityLevel
+      GetTokenInformation(tok, 25, IntPtr.Zero, 0, out len);
       if (len <= 0) return -1;
       IntPtr buf = Marshal.AllocHGlobal(len);
       try {
@@ -128,24 +132,31 @@ public class Guard {
         if (!GetTokenInformation(tok, 25, buf, len, out ret)) return -1;
         IntPtr sid = Marshal.ReadIntPtr(buf);
         if (sid == IntPtr.Zero) return -1;
-        byte count = GetSidSubAuthorityCount(sid);
-        if (count == 0) return -1;
-        IntPtr sub = GetSidSubAuthority(sid, count - 1);
-        if (sub == IntPtr.Zero) return -1;
-        return Marshal.ReadInt32(sub);
+        IntPtr str = IntPtr.Zero;
+        if (!ConvertSidToStringSid(sid, out str) || str == IntPtr.Zero) return -1;
+        try {
+          string text = Marshal.PtrToStringUni(str);
+          if (text == null) return -1;
+          int cut = text.LastIndexOf('-');
+          if (cut < 0) return -1;
+          int value = 0;
+          if (!int.TryParse(text.Substring(cut + 1), out value)) return -1;
+          return value;
+        } finally { LocalFree(str); }
       } finally { Marshal.FreeHGlobal(buf); }
     } finally { if (tok != IntPtr.Zero) CloseHandle(tok); CloseHandle(p); }
   }
 
   public static string Name(int pid) {
     int r = Rid(pid);
-    if (r < 0) return "unreadable (the process refused to be opened, which usually means it runs higher than this one)";
+    if (r < 0) return "unknown";
     if (r >= 0x5000) return "protected (0x" + r.ToString("X") + ")";
     if (r >= 0x4000) return "system";
     if (r >= 0x3000) return "high (elevated)";
     if (r >= 0x2000) return "medium (normal)";
     if (r >= 0x1000) return "low";
-    return "untrusted";
+    if (r == 0) return "untrusted";
+    return "unknown (0x" + r.ToString("X") + ")";
   }
 }
 "@
@@ -162,7 +173,7 @@ function Test-Engine {
   foreach ($m in @('TypeText','TypeTextScan','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Compare-Integrity','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -170,7 +181,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.2.4'
+$script:BotVersion = '0.2.5'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -361,6 +372,17 @@ function Get-DescendantPids([int]$rootPid) {
   return $out
 }
 
+# The comparison on its own, so it can be tested without Windows: an unreadable level is
+# never treated as higher, and two equal levels are never a mismatch. A false blocker
+# warning teaches the reader to ignore the log.
+function Compare-Integrity([int]$other, [int]$mine) {
+  return @{
+    Higher = ($other -ge 0 -and $mine -ge 0 -and $other -gt $mine)
+    Equal = ($other -ge 0 -and $mine -ge 0 -and $other -eq $mine)
+    Unreadable = ($other -lt 0 -or $mine -lt 0)
+  }
+}
+
 # Both integrity levels in one line, plus whether the other process sits higher than this
 # one. Windows drops synthetic input that crosses upward, so "higher" is the case where
 # typing would silently do nothing.
@@ -373,12 +395,14 @@ function Get-IntegrityLine($otherPid) {
   $myName = 'unknown'
   try { $gameName = [Guard]::Name([int]$otherPid) } catch { }
   try { $myName = [Guard]::Name([int]$PID) } catch { }
+  $cmp = Compare-Integrity $other $mine
   return @{
     Line = ('integrity: the game is ' + $gameName + '; this bot is ' + $myName)
     Other = $other
     Mine = $mine
-    Higher = ($other -ge 0 -and $mine -ge 0 -and $other -gt $mine)
-    Unreadable = ($other -lt 0)
+    Higher = $cmp.Higher
+    Equal = $cmp.Equal
+    Unreadable = $cmp.Unreadable
   }
 }
 

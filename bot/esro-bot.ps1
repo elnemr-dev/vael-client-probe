@@ -184,7 +184,7 @@ function Use-GameWindow($win, $proc) {
   if ($il.Higher) {
     Write-Problem ('the game runs at a higher integrity level than this bot, so Windows will drop every click and keystroke it sends. run the game and the bot at the same level: either start the game from the bot, or run the bot as administrator too')
   } elseif ($il.Unreadable) {
-    Write-Action 'launch' 'the game process would not let itself be opened to read its level, which usually means it runs higher than this bot; if the fields stay empty, that is the first thing to check'
+    Write-Action 'launch' 'the integrity level could not be read for one of the two processes; that is a note, not a fault, and it is not treated as a mismatch'
   }
   Write-Action 'launch' ('using the game window: ' + $geometry)
   Write-SessionHeader $config $geometry
@@ -337,7 +337,7 @@ function Write-InputRefused([string]$what) {
   if ($il.Higher) {
     Write-Problem ('the ' + $what + ' did not land because the game runs at a higher integrity level than this bot and Windows drops input that crosses upward. start the game from the bot, or run the bot as administrator')
   } elseif ($il.Unreadable) {
-    Write-Problem ('the ' + $what + ' did not land and the game''s integrity level could not be read, which usually means the game runs higher than this bot. run both at the same level')
+    Write-Problem ('the ' + $what + ' did not land and the integrity levels could not be compared, so this is either a level difference or a client that does not read ordinary Windows input. the click landed, the text did not')
   } else {
     Write-Problem ('the ' + $what + ' did not land even though the window is in the foreground and both processes run at the same integrity level. this client does not read ordinary Windows input (raw input or DirectInput), and retrying will not change that')
   }
