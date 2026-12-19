@@ -218,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.3.2";
+            Text = "ESRO Bot 0.3.3";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -562,7 +562,21 @@ namespace EsroBot
             }
         }
 
+        bool starting;
+
         void StartFlow(string mode)
+        {
+            if (starting || EngineRunning)
+            {
+                Append("problem", "a run is already in progress; this press was ignored");
+                return;
+            }
+            starting = true;
+            try { StartFlowCore(mode); }
+            finally { starting = false; }
+        }
+
+        void StartFlowCore(string mode)
         {
             if (mode == "login") Append("start", "Start Client pressed: open, log in and select the character; the game stays open");
             else Append("start", "Start Bot pressed: Auto-Hunt on and keep the session running");
@@ -585,8 +599,11 @@ namespace EsroBot
             var gw = FindGameWindowInfo(out winNote);
             if (gw == null)
             {
-                Append("client", "no game window is open (" + winNote + "); starting the client first");
-                StartClient();
+                // The engine launches the game itself, so this is the only thing that happens
+                // here: say what was seen and let the engine do the work. Calling the button
+                // handler from inside it was an endless loop, and that is what he saw.
+                Append("client", "no game window is open (" + winNote + "); the bot will start the client itself, directly first and through Silkroad.exe if it cannot reach the server");
+                AppendWindowDump();
             }
             else
             {
@@ -690,8 +707,8 @@ namespace EsroBot
             }
             if (!EngineRunning && lblStatus.Text == "Client starting" && FindGameWindow() != IntPtr.Zero)
                 SetStatus("Client running", Theme.Info);
-            btnStartBot.Enabled = !EngineRunning;
-            btnStartClient.Enabled = !EngineRunning;
+            btnStartBot.Enabled = !EngineRunning && !starting;
+            btnStartClient.Enabled = !EngineRunning && !starting;
         }
 
         void SetStatus(string text, Color color)
