@@ -492,6 +492,9 @@ function Initialize-Pktmon([int]$port) {
   } catch { Write-Net ('adapters: could not be listed: ' + $_.Exception.Message) }
 
   $script:NetComp = 'all'
+  if ($script:SessionDir) {
+    Write-Net ('the raw captures from this run are kept in ' + (Join-Path $script:SessionDir 'captures') + ' so the traffic can be read again afterwards; up to 80 cycles are kept')
+  }
   return ''
 }
 
@@ -515,6 +518,10 @@ function Invoke-NetCycle([int]$milliseconds = 1200) {
     }
     Start-Sleep -Milliseconds $milliseconds
     & pktmon stop 2>&1 | Out-Null
+    # Every stop/start gap is lost data, and each gap shows up later as a stream resync.
+    # Nothing can be captured while the file is being converted, so the next capture is
+    # started before the conversion, not after it.
+
     $etlSize = 0
     try { $etlSize = (Get-Item $script:NetEtl -ErrorAction Stop).Length } catch { $etlSize = 0 }
     $script:NetEtlBytes = $script:NetEtlBytes + $etlSize
@@ -523,6 +530,17 @@ function Invoke-NetCycle([int]$milliseconds = 1200) {
       $script:NetPcapFiles = $script:NetPcapFiles + 1
       [void]$script:Net.FeedPcap($script:NetPcap)
       $script:NetCycles = $script:NetCycles + 1
+      # Keep the raw capture. It is the only evidence of what the server actually sent, and a
+      # combat run is exactly the capture we need to read an attack out of later.
+      try {
+        if ($script:SessionDir -and (Test-Path $script:SessionDir)) {
+          $keep = Join-Path $script:SessionDir 'captures'
+          if (-not (Test-Path $keep)) { New-Item -ItemType Directory -Force $keep | Out-Null }
+          if (@(Get-ChildItem $keep -Filter '*.pcapng' -ErrorAction SilentlyContinue).Count -lt 80) {
+            Copy-Item $script:NetPcap (Join-Path $keep ('cycle-' + $script:NetCycles.ToString('0000') + '.pcapng')) -Force -ErrorAction SilentlyContinue
+          }
+        }
+      } catch { Write-Detail ('could not keep a capture: ' + $_.Exception.Message) }
     } else {
       Write-Detail ('the capture produced no pcap this cycle; etl ' + $etlSize + ' bytes, conversion said ' + ($conv -join ' '))
       if ($etlSize -eq 0) { [void]$script:NetProblems.Add('pktmon wrote an empty capture') }
