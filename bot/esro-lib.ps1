@@ -5,6 +5,14 @@
 # corner of the game client window, never to the screen. The client draws its own fixed
 # 806x629 frame, so the same offsets work on any monitor, at any resolution or DPI.
 
+# Make this process DPI aware before anything measures a window. Without it, Windows
+# virtualises GetWindowRect on a scaled display and the pixel reads land in the wrong place.
+try {
+  Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class Dpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }' -ErrorAction SilentlyContinue
+  [void][Dpi]::SetProcessDPIAware()
+} catch { }
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
 
