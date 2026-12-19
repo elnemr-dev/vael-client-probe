@@ -261,7 +261,12 @@ function Start-Logging([string]$logsRoot) {
 function Write-Action([string]$area, [string]$text) {
   $script:ActionCount = $script:ActionCount + 1
   $line = (Get-Date).ToString('HH:mm:ss') + '  ' + $area.PadRight(10) + '  ' + $text
-  Add-Content -Path $script:LogPath -Value $line -Encoding UTF8
+  # A log line must never be able to kill a run: if the log file is not open yet, say it on
+  # the console and carry on. This is what an empty path did to a whole session.
+  if ($script:LogPath) {
+    try { Add-Content -Path $script:LogPath -Value $line -Encoding UTF8 }
+    catch { Write-Host ('log write failed: ' + $_.Exception.Message) }
+  }
   Write-Host $line
 }
 

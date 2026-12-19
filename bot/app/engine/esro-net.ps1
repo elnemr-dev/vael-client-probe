@@ -369,6 +369,15 @@ function Initialize-EsroNet {
 # Start-EsroNet takes the client's process id, finds its one established connection to the
 # server, and starts reading a copy of it. Returns a status line, or a refusal.
 function Start-EsroNet([int]$clientPid) {
+  try {
+    return (Start-EsroNetInner $clientPid)
+  } catch {
+    Write-Detail ('net start error: ' + $_.Exception.Message + ' at ' + $_.ScriptStackTrace)
+    return ('the reader could not start: ' + $_.Exception.Message + '. The rest of the run carries on without it.')
+  }
+}
+
+function Start-EsroNetInner([int]$clientPid) {
   try { Initialize-EsroNet } catch { return ('the reader could not be built: ' + $_.Exception.Message) }
   $conns = @()
   try {
@@ -417,8 +426,12 @@ function Write-Net([string]$text) { Write-Action 'net' $text }
 # pktmon is the in-box Windows capture tool. It runs elevated, like the bot, and it is the
 # same tool that produced the captures in docs/, so what it writes is already understood.
 function Initialize-Pktmon([int]$port) {
-  $script:NetEtl = Join-Path $env:TEMP ('esro-' + $PID + '.etl')
-  $script:NetPcap = Join-Path $env:TEMP ('esro-' + $PID + '.pcap')
+  $work = $env:TEMP
+  if (-not $work) { $work = $env:USERPROFILE }
+  if (-not $work) { $work = (Get-Location).Path }
+  if (-not $work) { return 'there is no folder to write a capture into, so the capture was not started' }
+  $script:NetEtl = Join-Path $work ('esro-' + $PID + '.etl')
+  $script:NetPcap = Join-Path $work ('esro-' + $PID + '.pcap')
   $script:NetCycles = 0
   $script:NetEtlBytes = 0
   $script:NetPcapFiles = 0
@@ -452,6 +465,7 @@ function Initialize-Pktmon([int]$port) {
 function Invoke-NetCycle([int]$milliseconds = 1200) {
   if (-not $script:Net -or -not $script:NetEtl) { return }
   try {
+    if (-not $script:NetEtl -or -not $script:NetPcap) { return }
     Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
     $start = & pktmon start --capture --pkt-size 0 --comp $script:NetComp --file $script:NetEtl 2>&1
     $startText = ($start -join ' ')
@@ -489,7 +503,8 @@ function Invoke-NetCycle([int]$milliseconds = 1200) {
 function Stop-PktmonCapture {
   try { & pktmon stop 2>&1 | Out-Null } catch { }
   try { & pktmon filter remove 2>&1 | Out-Null } catch { }
-  Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
+  if ($script:NetEtl) { Remove-Item $script:NetEtl -Force -ErrorAction SilentlyContinue }
+  if ($script:NetPcap) { Remove-Item $script:NetPcap -Force -ErrorAction SilentlyContinue }
 }
 
 
