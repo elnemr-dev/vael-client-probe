@@ -1395,9 +1395,19 @@ try {
         $script:Relay.Start([int]$gatewayCfg.agentPort, [string]$gatewayCfg.serverHost, [int]$gatewayCfg.agentPort, [int]$gatewayCfg.relayPort)
         $script:RelayActive = $true
         Write-Action 'relay' ('the game connection now comes here: ' + $script:Relay.ListenOn + ' -> ' + $script:Relay.Target)
-        $script:Gateway = New-Object EsroGateway
-        $script:Gateway.Start([int]$gatewayCfg.listenPort, [string]$gatewayCfg.serverHost, [int]$gatewayCfg.port, [int]$gatewayCfg.agentPort)
-        Write-Action 'gateway' $script:Gateway.Status()
+        if ($gatewayCfg.rewrite) {
+          $script:Gateway = New-Object EsroGateway
+          $script:Gateway.Start([int]$gatewayCfg.listenPort, [string]$gatewayCfg.serverHost, [int]$gatewayCfg.port, [int]$gatewayCfg.agentPort)
+          Write-Action 'gateway' $script:Gateway.Status()
+        } else {
+          # Pass-through only. The client is sent here by the hosts line and everything it
+          # says is forwarded to the real gateway unchanged; nothing is rewritten, so nothing
+          # can be rewritten wrongly. What this run answers is whether the game hop arrives
+          # here too, which it does if the client reuses the address it just resolved.
+          $script:GatewayRelay = New-Object EsroRelay
+          $script:GatewayRelay.Start([int]$gatewayCfg.listenPort, [string]$gatewayCfg.serverHost, [int]$gatewayCfg.port, 0)
+          Write-Action 'gateway' ('the gateway hop is passed through untouched: ' + $script:GatewayRelay.ListenOn + ' -> ' + $script:GatewayRelay.Target)
+        }
         $gatewayRunning = $true
       } catch {
         Write-Action 'gateway' ('the gateway relay did not start (' + $_.Exception.Message + '); the run carries on without it')
@@ -1530,6 +1540,11 @@ try {
   try {
     if ($script:Gateway) { Write-Action 'gateway' ('gateway relay stopped: ' + (Stop-EsroGateway)) }
     foreach ($line in (Get-EsroGatewayEvents)) { Write-Action 'gateway' $line }
+    if ($script:GatewayRelay) {
+      Write-Action 'gateway' ('the gateway hop carried ' + $script:GatewayRelay.Status())
+      $script:GatewayRelay.Stop()
+    }
+    if ($script:Relay) { Write-Action 'relay' ('the game hop carried ' + $script:Relay.Status()) }
   } catch { }
   try {
     if ($script:HostsEdited) { Write-Action 'hosts' (Remove-EsroHostsEntry) }

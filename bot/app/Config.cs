@@ -55,6 +55,10 @@ namespace EsroBot
         public int AgentPort = 18017;
         public bool GatewayEditHosts = true;
         public string GatewayServerHost = "";
+        // false: the gateway hop is passed through untouched, which is all that is needed if
+        // the client takes the game host from the name it just resolved. true: the answer is
+        // rewritten, which is only worth doing once we know which frame carries the address.
+        public bool GatewayRewrite = false;
         public int GatewayRelayPort = 18019;
 
         public string RedirectMode = "off";
@@ -119,7 +123,8 @@ namespace EsroBot
         sb.AppendLine("    \"agentPort\": " + AgentPort.ToString(CultureInfo.InvariantCulture) + ",");
         sb.AppendLine("    \"editHosts\": " + Json.Bool(GatewayEditHosts) + ",");
         sb.AppendLine("    \"serverHost\": " + Json.Str(GatewayServerHost) + ",");
-        sb.AppendLine("    \"relayPort\": " + GatewayRelayPort.ToString(CultureInfo.InvariantCulture));
+        sb.AppendLine("    \"relayPort\": " + GatewayRelayPort.ToString(CultureInfo.InvariantCulture) + ",");
+        sb.AppendLine("    \"rewrite\": " + Json.Bool(GatewayRewrite));
         sb.AppendLine("  },");
         sb.AppendLine("  \"redirect\": {");
         sb.AppendLine("    \"mode\": " + Json.Str(RedirectMode) + ",");
@@ -214,6 +219,7 @@ namespace EsroBot
             cfg.GatewayEditHosts = Json.BoolAt(gateway, "editHosts", cfg.GatewayEditHosts);
             cfg.GatewayServerHost = Json.StringAt(gateway, "serverHost", cfg.GatewayServerHost);
             cfg.GatewayRelayPort = Json.IntAt(gateway, "relayPort", cfg.GatewayRelayPort);
+            cfg.GatewayRewrite = Json.BoolAt(gateway, "rewrite", cfg.GatewayRewrite);
 
             var redirect = Json.ObjectAt(root, "redirect");
             cfg.RedirectMode = Json.StringAt(redirect, "mode", cfg.RedirectMode);
