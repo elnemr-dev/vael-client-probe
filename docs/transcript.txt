@@ -493,3 +493,18 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\opt_hunt.png 1x1
 options dialog captured: opt_hunt
 saved D:\a\vael-client-probe\vael-client-probe\docs\opt_alchemy.png 1x1
 options dialog captured: opt_alchemy
+[main f57d6fc] stage macro-options
+ 9 files changed, 6 insertions(+)
+   c4279ca..f57d6fc  main -> main
+evidence pushed: macro-options
+closing the macro panel and any dialog it opened
+saved D:\a\vael-client-probe\vael-client-probe\docs\panel_closed_1.png 1x1
+reopening the macro panel cleanly
+saved D:\a\vael-client-probe\vael-client-probe\docs\panel_reopen_1.png 1x1
+turning Auto-Hunt on
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_1.png 1x1
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_2.png 1x1
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_3.png 1x1
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_4.png 1x1
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_5.png 1x1
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_6.png 1x1
