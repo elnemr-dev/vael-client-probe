@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219220355
+Start time: 20261219220604
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 7900
+Process ID: 1988
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -17,8 +17,15 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-ParserError: D:\a\vael-client-probe\vael-client-probe\scripts\etw_format_probe.ps1:76
-Line |
-  76 |  }
-     |  ~
-     | Unexpected token '}' in expression or statement.
+filter add said: Filter added.
+filter list: Packet Filters: |      # Name    Protocol Port  |      - ----    -------- ----  |      1 <empty> TCP        80
+read back 810 bytes
+etl size: 32892
+xml size: 688692
+marker as hex in xml: True
+hex blobs of 40+ chars: 53
+no blob carries the marker
+**********************
+PowerShell transcript end
+End time: 20261219220608
+**********************
