@@ -329,30 +329,42 @@ if (Test-Path $launcher) {
         $sm | ForEach-Object { Write-Output $_ }
       }
     }
-    Write-Output '--- second launcher start, expecting START'
-    $lp2 = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
-    Write-Output ("second launcher pid=" + $lp2.Id)
-    Start-Sleep -Seconds 4
-    $lw3 = Get-ClientWindows $lp2.Id
-    $lwv3 = ($lw3 | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
-    if ($lwv3) {
-      Write-Output ("second launcher window: " + $lwv3.Title + " " + $lwv3.W + "x" + $lwv3.Hh)
-      Save-Shot $lwv3.H (Join-Path $docs 'launcher_second.png')
-      $lrr2 = New-Object W+RECT
-      [W]::GetWindowRect($lwv3.H,[ref]$lrr2) | Out-Null
-      $px2 = [int]($lrr2.L + ($lwv3.W * 0.473)); $py2 = [int]($lrr2.T + ($lwv3.Hh * 0.728))
-      [W]::SetForegroundWindow($lwv3.H) | Out-Null
-      Add-Type -AssemblyName System.Windows.Forms
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($px2,$py2)
-      Start-Sleep -Milliseconds 300
-      Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,uint e);' -Name Mouse3 -Namespace Native3
-      [Native3.Mouse3]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native3.Mouse3]::mouse_event(0x0004,0,0,0,0)
-      Write-Output ("clicked launcher button on second start at " + $px2 + "," + $py2)
-      Start-Sleep -Seconds 15
-      Save-Shot $lwv3.H (Join-Path $docs 'launcher_after_click.png')
-      $spawned = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue
-      if ($spawned) { Write-Output ("client spawned after launcher click pid=" + ($spawned | Select-Object -First 1).Id) } else { Write-Output 'no client appeared after the launcher click' }
-    } else { Write-Output 'second launcher had no visible window' }
+    Write-Output '--- launcher starts, expecting START; up to 3 attempts'
+    Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f,uint dx,uint dy,uint d,uint e);' -Name Mouse3 -Namespace Native3 -ErrorAction SilentlyContinue
+    $clientProc = $null
+    for ($att = 1; $att -le 3; $att++) {
+      $existing = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue
+      if ($existing) { $clientProc = $existing | Select-Object -First 1; Write-Output ("client already running pid=" + $clientProc.Id); break }
+      $lp2 = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
+      Write-Output ("attempt " + $att + ": launcher pid=" + $lp2.Id)
+      Start-Sleep -Seconds 8
+      $lw3 = Get-ClientWindows $lp2.Id
+      $lwv3 = ($lw3 | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
+      if ($lwv3) {
+        Write-Output ("attempt " + $att + ": launcher window " + $lwv3.Title + " " + $lwv3.W + "x" + $lwv3.Hh)
+        Save-Shot $lwv3.H (Join-Path $docs ("launcher_try_" + $att + ".png"))
+        $lrr2 = New-Object W+RECT
+        [W]::GetWindowRect($lwv3.H,[ref]$lrr2) | Out-Null
+        $px2 = [int]($lrr2.L + ($lwv3.W * 0.473)); $py2 = [int]($lrr2.T + ($lwv3.Hh * 0.728))
+        [W]::SetForegroundWindow($lwv3.H) | Out-Null
+        Add-Type -AssemblyName System.Windows.Forms
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($px2,$py2)
+        Start-Sleep -Milliseconds 300
+        [Native3.Mouse3]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native3.Mouse3]::mouse_event(0x0004,0,0,0,0)
+        Write-Output ("attempt " + $att + ": clicked at " + $px2 + "," + $py2)
+        for ($w = 1; $w -le 12; $w++) {
+          Start-Sleep -Seconds 2
+          $sp = Get-Process -Name 'SRO_Client_VTX' -ErrorAction SilentlyContinue
+          if ($sp) { $clientProc = $sp | Select-Object -First 1; break }
+        }
+        Save-Shot $lwv3.H (Join-Path $docs ("launcher_try_" + $att + "_after.png"))
+        if ($clientProc) { Write-Output ("attempt " + $att + ": client spawned pid=" + $clientProc.Id); break }
+        Write-Output ("attempt " + $att + ": no client 24s after the click")
+      } else { Write-Output ("attempt " + $att + ": launcher had no visible window") }
+      if (-not $lp2.HasExited) { try { $lp2.Kill() } catch { } }
+      Start-Sleep -Seconds 3
+    }
+    if (-not $clientProc) { Write-Output 'no client after 3 launcher attempts' }
   } catch { Write-Output ("ERR launcher " + $_) }
 } else { Write-Output 'MISSING silkroad.exe' }
 
