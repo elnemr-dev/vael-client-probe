@@ -561,3 +561,25 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\key_W_long.png 806x629
 long W done dialog=False
 saved D:\a\vael-client-probe\vael-client-probe\docs\key_S_long.png 806x629
 long S done dialog=True
+[main 37fee6f] stage walk
+ 3 files changed, 57 insertions(+)
+   40d6169..37fee6f  main -> main
+evidence pushed: walk
+dialog up before the macro, skipping
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\login.etl (No events lost)
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=309611068
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=44 flows=289
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt lines=24 flows=289
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt
+[main 603e0a0] stage packets
+ 3 files changed, 657 insertions(+), 832 deletions(-)
+   37fee6f..603e0a0  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219121739
+**********************
