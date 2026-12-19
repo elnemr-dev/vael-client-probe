@@ -402,9 +402,9 @@ function Update-EsroNet {
       Invoke-NetCycle 1200
     }
     if (-not $script:NetBeatAt) { $script:NetBeatAt = Get-Date }
-    if (((Get-Date) - $script:NetBeatAt).TotalSeconds -ge 5) {
+    if (((Get-Date) - $script:NetBeatAt).TotalSeconds -ge 10) {
       $script:NetBeatAt = Get-Date
-      Write-Net ('still reading: ' + $script:Net.Status() + '; capture cycles ' + $script:NetCycles + ', ' + $script:NetEtlBytes + ' bytes of capture so far')
+      Write-Net ('still reading: ' + $script:Net.Packets + ' packets, ' + $script:Net.Frames + ' frames, ' + $script:Net.WorldFrames + ' world frames so far; ' + $script:NetCycles + ' capture cycles, ' + $script:NetEtlBytes + ' bytes captured')
     }
     $script:Net.Tick()
     $script:Net.Expire(60)

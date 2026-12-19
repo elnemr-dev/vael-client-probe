@@ -1322,11 +1322,11 @@ try {
       Save-BotState 'in-world'
       if ($Mode -eq 'login') {
         Write-Action 'session' ('the login completed and ' + $config.character.name + ' is standing in the world')
-        Write-Net 'watching the traffic for 30 seconds, so the log shows where the character stands and what the server says is around it'
-        $netUntil = (Get-Date).AddSeconds(30)
+        Write-Net 'watching the traffic for 60 seconds. MOVE THE CHARACTER NOW: walk him for a few seconds, stop, walk again. If the counter below moves while he walks, the reader is working; if it never moves, the reader is not seeing this connection.'
+        $netUntil = (Get-Date).AddSeconds(60)
         while ((Get-Date) -lt $netUntil) { Start-Sleep -Milliseconds 250; Update-EsroNet }
         if ($script:Net -and $script:Net.WorldFrames -le 0) {
-          Write-Problem 'the bot believes the character is in the world, but in 30 seconds of reading there was not one world frame: no move request and no entity broadcast. Either the character is not in the world, or the reader is not seeing this connection.'
+          Write-Problem 'the bot believes the character is in the world, but in 60 seconds of reading there was not one world frame: no move request and no entity broadcast. Either the character is not in the world, or the reader is not seeing this connection.'
         }
         Stop-EsroNet
         Write-Action 'session' 'Start Client is done and the game is left running'
