@@ -612,43 +612,85 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   if ($env:ESRO_PIN -and $opened) {
-    Write-Output 'entering the secondary PIN on the keypad with per-digit jitter'
+    Write-Output 'entering the secondary PIN on the keypad, long gap for a repeated key'
     $keypad = @{ '1'=@(404,246); '2'=@(461,246); '3'=@(518,246); '4'=@(404,298); '5'=@(461,298); '6'=@(518,298); '7'=@(404,350); '8'=@(461,350); '9'=@(518,350); '0'=@(461,398) }
     $pinText = [string]$env:ESRO_PIN
     Write-Output ("pin digit count " + $pinText.Length)
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 800
-    $offsets = @(@(0,0),@(-10,0),@(10,0),@(0,-8),@(0,8),@(-8,-6),@(8,6))
     $boxSig = Get-RegionSig $main.H 288 232 68 36
     Write-Output ("box baseline " + $boxSig)
     $good = 0
     $digitNo = 0
+    $prevKey = ''
     foreach ($ch in $pinText.ToCharArray()) {
       $digitNo = $digitNo + 1
       $key = [string]$ch
       if (-not $keypad.ContainsKey($key)) { Write-Output ("position " + $digitNo + " is not a keypad digit, stopping"); break }
       $pt = $keypad[$key]
       $done = $false
-      foreach ($off in $offsets) {
-        $cx = [int]$pt[0] + [int]$off[0]
-        $cy = [int]$pt[1] + [int]$off[1]
-        [W]::SetForegroundWindow($main.H) | Out-Null
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
-        Start-Sleep -Milliseconds 250
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $cx), ([int]$rr.T + $cy))
-        Start-Sleep -Milliseconds 600
-        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-        Start-Sleep -Milliseconds 1500
-        $now = Get-RegionSig $main.H 288 232 68 36
-        $dl = [Math]::Abs($now - $boxSig)
-        Write-Output ("position " + $digitNo + " offset " + $off[0] + "," + $off[1] + " box delta=" + $dl)
-        if ($dl -gt 40) { $done = $true; $boxSig = $now; $good = $good + 1; break }
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
+      Start-Sleep -Milliseconds 300
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
+      Start-Sleep -Milliseconds 600
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 1500
+      $now = Get-RegionSig $main.H 288 232 68 36
+      $dl = [Math]::Abs($now - $boxSig)
+      Write-Output ("position " + $digitNo + " press 1 box delta=" + $dl)
+      if ($dl -gt 40) { $done = $true; $boxSig = $now }
+      if (-not $done) {
+        if ($key -eq $prevKey) {
+          Write-Output ("position " + $digitNo + " same-key repeat, long gap")
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
+          Start-Sleep -Seconds 5
+          [W]::SetForegroundWindow($main.H) | Out-Null
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
+          Start-Sleep -Milliseconds 700
+          [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 300; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+          Start-Sleep -Milliseconds 1800
+          $now = Get-RegionSig $main.H 288 232 68 36
+          $dl = [Math]::Abs($now - $boxSig)
+          Write-Output ("position " + $digitNo + " press 2 after long gap box delta=" + $dl)
+          if ($dl -gt 40) { $done = $true; $boxSig = $now }
+          if (-not $done) {
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
+            Start-Sleep -Seconds 4
+            [W]::SetForegroundWindow($main.H) | Out-Null
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
+            Start-Sleep -Milliseconds 700
+            [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 300; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+            Start-Sleep -Milliseconds 1800
+            $now = Get-RegionSig $main.H 288 232 68 36
+            $dl = [Math]::Abs($now - $boxSig)
+            Write-Output ("position " + $digitNo + " press 3 after long gap box delta=" + $dl)
+            if ($dl -gt 40) { $done = $true; $boxSig = $now }
+          }
+        } else {
+          foreach ($off in @(@(-10,0),@(10,0),@(0,-8),@(0,8))) {
+            $cx = [int]$pt[0] + [int]$off[0]
+            $cy = [int]$pt[1] + [int]$off[1]
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
+            Start-Sleep -Milliseconds 300
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $cx), ([int]$rr.T + $cy))
+            Start-Sleep -Milliseconds 600
+            [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+            Start-Sleep -Milliseconds 1500
+            $now = Get-RegionSig $main.H 288 232 68 36
+            $dl = [Math]::Abs($now - $boxSig)
+            Write-Output ("position " + $digitNo + " offset " + $off[0] + "," + $off[1] + " box delta=" + $dl)
+            if ($dl -gt 40) { $done = $true; $boxSig = $now; break }
+          }
+        }
       }
       Save-Shot $main.H (Join-Path $docs ("pin_pos_" + $digitNo + ".png"))
-      if (-not $done) { Write-Output ("position " + $digitNo + " did not register at any offset, stopping"); break }
+      if (-not $done) { Write-Output ("position " + $digitNo + " did not register, stopping"); break }
+      $good = $good + 1
+      $prevKey = $key
       Write-Output ("position " + $digitNo + " registered, box now shows " + $good + " of " + $pinText.Length)
       [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
-      Start-Sleep -Milliseconds 500
+      Start-Sleep -Milliseconds 700
     }
     Write-Output ("digits registered " + $good + " of " + $pinText.Length)
     if ($good -eq $pinText.Length) {
