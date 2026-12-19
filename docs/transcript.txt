@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219220008
+Start time: 20261219220222
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 8688
+Process ID: 2424
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -20,11 +20,11 @@ WSManStackVersion: 3.0
 filter add said: Filter added.
 filter list: Packet Filters: |      # Name    Protocol Port  |      - ----    -------- ----  |      1 <empty> TCP        80
 read back 809 bytes
-etl size: 25890
+etl size: 29011
 tracerpt: The command completed successfully.
 tracerpt:
 tracerpt:
-xml size: 406409
+xml size: 569065
 xml mentions the provider: False
 --- first 60 lines of the xml
 <Events>
@@ -37,9 +37,9 @@ xml mentions the provider: False
 		<Task>0</Task>
 		<Opcode>0</Opcode>
 		<Keywords>0x0</Keywords>
-		<TimeCreated SystemTime="2026-12-19T22:00:08.873138600+00:00" />
+		<TimeCreated SystemTime="2026-12-19T22:02:22.333425700+00:00" />
 		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
-		<Execution ProcessID="1256" ThreadID="7928" ProcessorID="0" KernelTime="0" UserTime="15" />
+		<Execution ProcessID="7864" ThreadID="2492" ProcessorID="0" KernelTime="0" UserTime="15" />
 		<Channel />
 		<Computer />
 	</System>
@@ -48,7 +48,7 @@ xml mentions the provider: False
 		<Data Name="Version">  131082</Data>
 		<Data Name="ProviderVersion">   26100</Data>
 		<Data Name="NumberOfProcessors">       4</Data>
-		<Data Name="EndTime">134421912107268297</Data>
+		<Data Name="EndTime">134421913439801965</Data>
 		<Data Name="TimerResolution">  156250</Data>
 		<Data Name="MaxFileSize">     512</Data>
 		<Data Name="LogFileMode">0x4010001</Data>
@@ -56,12 +56,12 @@ xml mentions the provider: False
 		<Data Name="StartBuffers">       1</Data>
 		<Data Name="PointerSize">       8</Data>
 		<Data Name="EventsLost">       0</Data>
-		<Data Name="CPUSpeed">    2300</Data>
+		<Data Name="CPUSpeed">    2445</Data>
 		<Data Name="LoggerName">0x0</Data>
 		<Data Name="LogFileName">0x0</Data>
-		<Data Name="BootTime">134421908475000000</Data>
+		<Data Name="BootTime">134421905925000000</Data>
 		<Data Name="PerfFreq">10000000</Data>
-		<Data Name="StartTime">134421912088731386</Data>
+		<Data Name="StartTime">134421913423334257</Data>
 		<Data Name="ReservedFlags">0x1</Data>
 		<Data Name="BuffersLost">       0</Data>
 		<Data Name="SessionNameString">Relogger</Data>
@@ -85,48 +85,46 @@ xml mentions the provider: False
 		<Task>0</Task>
 		<Opcode>80</Opcode>
 		<Keywords>0x0</Keywords>
-		<TimeCreated SystemTime="2026-12-19T22:00:08.873138600+00:00" />
+		<TimeCreated SystemTime="2026-12-19T22:02:22.333425700+00:00" />
 		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
---- first event block that carries data
-<Events>
-<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
-	<System>
-		<Provider Guid="{9e814aad-3204-11d2-9a82-006008a86939}" />
-		<EventID>0</EventID>
-		<Version>2</Version>
-		<Level>0</Level>
-		<Task>0</Task>
-		<Opcode>0</Opcode>
-		<Keywords>0x0</Keywords>
-		<TimeCreated SystemTime="2026-12-19T22:00:08.873138600+00:00" />
-		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
-		<Execution ProcessID="1256" ThreadID="7928" ProcessorID="0" KernelTime="0" UserTime="15" />
+marker as ascii in xml: False
+marker as hex in xml: True
+long hex blobs: 42
+  blob 0 length 264 starts 5C00440072006900760065007200530074006F007200650073005C0042005300500044005200490056004500520053005C0000005C005C003F005C0047004C004F00420041004C0052004F004F005400
+  blob 1 length 216 starts 5C00440072006900760065007200530074006F00720065005C004E006F006400650073005C0000005C005C003F005C0047004C004F00420041004C0052004F004F0054005C0044007200690076006500
+--- providers by event count
+--- the event block that carries the first long hex blob
+	<Execution ProcessID="0" ThreadID="0" ProcessorID="0" KernelTime="0" UserTime="0" />
 		<Channel />
 		<Computer />
 	</System>
-	<EventData>
-		<Data Name="BufferSize">16777216</Data>
-		<Data Name="Version">  131082</Data>
-		<Data Name="ProviderVersion">   26100</Data>
-		<Data Name="NumberOfProcessors">       4</Data>
-		<Data Name="EndTime">134421912107268297</Data>
-		<Data Name="TimerResolution">  156250</Data>
-		<Data Name="MaxFileSize">     512</Data>
-		<Data Name="LogFileMode">0x4010001</Data>
-		<Data Name="BuffersWritten">       4</Data>
-		<Data Name="StartBuffers">       1</Data>
-		<Data Name="PointerSize">       8</Data>
-		<Data Name="EventsLost">       0</Data>
-		<Data Name="CPUSpeed">    2300</Data>
-		<Data Name="LoggerName">0x0</Data>
-		<Data Name="LogFileName">0x0</Data>
-		<Data Name="BootTime">134421908475000000</Data>
-		<Data Name="PerfFreq">10000000</Data>
-		<Data Name="StartTime">134421912088731386</Data>
-		<Data Name="ReservedFlags">0x1</Data>
-		<Data Name="BuffersLost">       0</Data>
-		<Data Name="SessionNameString"
+	<BinaryEventData>5C003F003F005C0000000000</BinaryEventData>
+	<ExtendedTracingInfo xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">
+		<EventGuid>{9b79ee91-b5fd-41c0-a243-4248e266e9d0}</EventGuid>
+	</ExtendedTracingInfo>
+</Event>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+	<System>
+		<Provider />
+		<EventID>0</EventID>
+		<Version>0</Version>
+		<Level>0</Level>
+		<Task>0</Task>
+		<Opcode>35</Opcode>
+		<Keywords>0x0</Keywords>
+		<TimeCreated SystemTime="2026-12-19T22:02:22.333425700+00:00" />
+		<Correlation ActivityID="{00000000-0000-0000-0000-000000000000}" />
+		<Execution ProcessID="0" ThreadID="0" ProcessorID="0" KernelTime="0" UserTime="0" />
+		<Channel />
+		<Computer />
+	</System>
+	<BinaryEventData>5C00440072006900760065007200530074006F007200650073005C0042005300500044005200490056004500520053005C0000005C005C003F005C0047004C004F00420041004C0052004F004F0054005C00440072006900760065007200530074006F007200650073005C0042005300500044005200490056004500520053005C000000</BinaryEventData>
+	<ExtendedTracingInfo xmlns="http://schemas.microsoft.com/win/2004/08/events/trace">
+		<EventGuid>{9b79ee91-b5fd-41c0-a243-4248e266e9d0}</EventGuid>
+	</ExtendedTracingInfo>
+</Event>
+<Event xmlns="http://schemas.
 **********************
 PowerShell transcript end
-End time: 20261219220013
+End time: 20261219220226
 **********************
