@@ -170,6 +170,15 @@ if (-not (Test-Path $exePath)) {
   Remove-Item $rar -Force -ErrorAction SilentlyContinue
 }
 
+Step 'protector strings'
+try {
+  $txt = Get-ChildItem -Path $client -Recurse -Include '*.txt','*.dat','*.xml' -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 20000000 }
+  Write-Output ("text files scanned: " + @($txt).Count)
+  $hits = $txt | Select-String -Pattern 'Protector' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -First 40
+  foreach ($h in $hits) { Write-Output ("HIT " + $h.Path + " : " + $h.Line.Trim()) }
+  if (-not $hits) { Write-Output 'no Protector text in txt/dat/xml files' }
+} catch { Write-Output ("ERR protector strings " + $_) }
+
 Step 'inventory'
 $expect = @('sro_client.exe','silkroad.exe','replacer.exe','MaxiGuard.dll','GFXFileManager.dll','srwb.dll','WebView2Loader.dll','d3dx9_43.dll','d3dx9.dll')
 foreach ($e in $expect) {
@@ -767,6 +776,16 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     }
     Save-Shot $main.H (Join-Path $docs 'weapon_staff_selected.png')
     Save-Desktop (Join-Path $docs 'weapon_staff_selected_screen.png')
+    Write-Output 'stepping the Cloth row from the row centre at y=439 to reach Protector'
+    for ($cstep = 1; $cstep -le 3; $cstep++) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 439))
+      Start-Sleep -Milliseconds 500
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 1500
+      Save-Shot $main.H (Join-Path $docs ("cloth_a_" + $cstep + ".png"))
+      Write-Output ("cloth click " + $cstep)
+    }
     Write-Output 'pressing Confirm and watching for a Protector screen'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
