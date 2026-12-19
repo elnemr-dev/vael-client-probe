@@ -218,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.3.9";
+            Text = "ESRO Bot 0.4.0";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;

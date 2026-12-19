@@ -106,6 +106,21 @@ public class W {
     System.Threading.Thread.Sleep(80);
     PostMessage(h, 0x0202, IntPtr.Zero, lp);          // WM_LBUTTONUP
   }
+  // Input posted straight to the window: no foreground focus, and nothing can leak into
+  // whatever the user is doing in another window.
+  public static void PostChar(IntPtr h, char c) {
+    PostMessage(h, 0x0102, (IntPtr)(int)c, (IntPtr)1);      // WM_CHAR
+  }
+  public static void PostKey(IntPtr h, ushort vk) {
+    uint sc = MapVirtualKey(vk, 0);
+    PostMessage(h, 0x0100, (IntPtr)vk, (IntPtr)(1 | (sc << 16)));                        // WM_KEYDOWN
+    System.Threading.Thread.Sleep(25);
+    PostMessage(h, 0x0101, (IntPtr)vk, (IntPtr)unchecked((int)(0xC0000001 | (sc << 16)))); // WM_KEYUP
+    System.Threading.Thread.Sleep(25);
+  }
+  public static void PostText(IntPtr h, string s) {
+    foreach (char c in s) { PostChar(h, c); System.Threading.Thread.Sleep(15); }
+  }
   public static void Key(ushort vk) {
     INPUT[] a = new INPUT[2];
     a[0].type = 1; a[0].ki.wVk = vk;
@@ -217,7 +232,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.3.9'
+$script:BotVersion = '0.4.0'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null

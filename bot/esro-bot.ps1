@@ -441,37 +441,66 @@ function Wait-ScreenChange([long]$before, [int]$seconds, [long]$threshold) {
   return $false
 }
 
+# Text and keys posted to the window itself. This is the first choice everywhere, because
+# it needs no foreground focus and cannot type into whatever the user has in front.
+function Send-PostedText([string]$text) {
+  [W]::PostText($script:MainWindow, $text)
+  Write-Action 'input' ('posted ' + $text.Length + ' characters to the game window; the keyboard and the foreground window were not touched')
+}
+
+function Send-PostedKey([int]$vk, [string]$why) {
+  [W]::PostKey($script:MainWindow, [uint16]$vk)
+  Write-Action 'input' ('posted key ' + $vk + ' to the game window (' + $why + ')')
+}
+
+# Empties a field by posting End and then enough backspaces to clear anything a person
+# could have typed there.
+function Clear-Field([int]$count = 60) {
+  Send-PostedKey 0x23 'End, to put the caret after whatever is in the field'
+  for ($i = 0; $i -lt $count; $i++) { [W]::PostKey($script:MainWindow, [uint16]0x08) }
+  Start-Sleep -Milliseconds 250
+}
+
 # Types into one field and proves the field changed. The first attempt uses the ordinary
 # unicode path; if nothing lands, the second uses real scan codes, which is what a client
 # that reads the keyboard directly needs. If neither lands, it says which of the two causes
 # it is instead of pressing on.
 function Set-FieldText([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [string]$what) {
+  # 1. posted characters: no focus needed, nothing can leak into another window
   $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
+  Send-PostedText $text
+  Start-Sleep -Milliseconds 600
+  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($sig1 -ne $sig0) {
+    Write-Action 'login' ('the ' + $what + ' went into the field, posted as characters; no focus was needed')
+    return $true
+  }
+  Write-Action 'login' ('the posted characters did not reach the ' + $what + ' field; falling back to real keystrokes, which do need the focus')
+
+  # 2. real keystrokes, which need the game in front
+  if (-not (Set-Foreground $script:MainWindow)) {
+    Write-Action 'login' ('the game window will not take the focus (it is ' + (Describe-Foreground) + '), so real keystrokes cannot be sent either')
+    Write-InputRefused $what
+    return $false
+  }
+  Clear-Field
   [W]::TypeText($text)
   Start-Sleep -Milliseconds 700
-  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
-  if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field'); return $true }
+  $sig2 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($sig2 -ne $sig0) {
+    Write-Action 'login' ('the ' + $what + ' went into the field with real keystrokes, after taking the focus')
+    return $true
+  }
 
-  Write-Action 'login' ('the ' + $what + ' did not land on the first attempt; clearing the field and typing it again as raw scan codes')
-  [W]::KeyCombo(0x11, 0x41) | Out-Null
-  Start-Sleep -Milliseconds 250
-  [W]::Key(0x2E) | Out-Null
-  Start-Sleep -Milliseconds 250
-  $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
+  Write-Action 'login' ('the ' + $what + ' did not land even with the focus; trying once as raw scan codes')
+  Clear-Field
   [W]::TypeTextScan($text)
   Start-Sleep -Milliseconds 700
-  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
-  if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field on the second attempt, as scan codes'); return $true }
-
-  # last resort before calling it refused: a real click on the field, then type once more
-  Write-Action 'login' ('the ' + $what + ' field may not have taken the posted click; clicking it with the real cursor and typing once more')
-  Invoke-ClientClick $script:Rect $x $y ('the ' + $what + ' field') 400
-  Start-Sleep -Milliseconds 300
-  $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
-  [W]::TypeText($text)
-  Start-Sleep -Milliseconds 700
-  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
-  if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field after a real click'); return $true }
+  $sig3 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($sig3 -ne $sig0) {
+    Write-Action 'login' ('the ' + $what + ' went into the field as scan codes')
+    return $true
+  }
 
   Write-InputRefused $what
   return $false
@@ -515,12 +544,6 @@ function Invoke-Login {
     Save-SessionShot $script:MainWindow 'connect-failed-before-typing'
     return $false
   }
-  if (-not (Assert-Foreground 'typing the login')) {
-    Write-Problem 'the game window did not come to the foreground, so every keystroke would land in another window. nothing was typed.'
-    Save-SessionShot $script:MainWindow 'no-focus'
-    $script:NoFocus = $true
-    return $false
-  }
   $il = Get-IntegrityLine $script:Window.Pid
   if ($il.Higher) {
     Write-Action 'login' $il.Line
@@ -530,30 +553,28 @@ function Invoke-Login {
     return $false
   }
   $before = Get-ShotSignature $script:MainWindow
-  Write-Action 'login' 'the game window has the focus; typing the account name and password'
+  $fg = 'no'
+  try { if ([W]::GetForegroundWindow() -eq $script:MainWindow) { $fg = 'yes' } } catch { }
+  Write-Action 'login' ('typing the account name and password into the game window; it has the foreground: ' + $fg + '. nothing is typed into any other window either way.')
 
   $pt = Resolve-Ui $script:Window 'login.id'
   Click-Ui 'login.id' 'the account field on the login form' | Out-Null
   Start-Sleep -Milliseconds 600
 
   # Whatever is in the field already, it goes: he may have typed by hand.
-  [W]::KeyCombo(0x11, 0x41) | Out-Null
-  Start-Sleep -Milliseconds 250
-  [W]::Key(0x2E) | Out-Null
-  Start-Sleep -Milliseconds 250
-  $sigEmpty = Get-RegionSig $script:MainWindow ($pt.x - 100) ($pt.y - 12) 200 24
+  Clear-Field
 
   if (-not (Set-FieldText $config.account.username ($pt.x - 100) ($pt.y - 12) 200 24 'account name')) {
     return $false
   }
 
-  Invoke-ClientKey 0x09 'tab to the password field'
+  Send-PostedKey 0x09 'Tab, to move to the password field'
   Start-Sleep -Milliseconds 400
   if (-not (Set-FieldText $config.account.password ($pt.x - 100) $pt.y 200 90 'password')) {
     return $false
   }
 
-  Invoke-ClientKey 0x0D 'submit the login form'
+  Send-PostedKey 0x0D 'Enter, to submit the login form'
   $changed = Wait-ScreenChange $before 20 100000
   if ($changed) {
     Write-Action 'login' 'the login form was accepted'
@@ -1150,7 +1171,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {

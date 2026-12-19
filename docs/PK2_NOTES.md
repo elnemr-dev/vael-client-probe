@@ -50,3 +50,19 @@ The scan settles it. Nothing here is asserted as fact about ESRO's files until t
 No reading of the game client's memory. The client runs MaxiGuard; memory reads are what it
 exists to catch, and the account is the thing at risk. Live state comes from the network
 packets we already capture.
+
+## The launcher's arguments, measured twice
+
+The launcher starts the client with a command line like:
+
+    "F:\games\ESRO (110)\ESRO\SRO_Client_VTX.exe" 3409338 /22 0 0
+
+and on the next launch the same command line read `5311584 /22 0 0`. The first number is
+different every launch, so it is produced per launch and is not a port or an id we can
+predict or hardcode. A direct start of the client with arguments recorded from an earlier
+launch cannot work, which is why the bot starts through Silkroad.exe and lets the launcher
+produce that number.
+
+The launcher was still running at handover on one launch and already gone on another, so its
+exit must never be read as a failure: only the client's own window says whether the game
+started.
