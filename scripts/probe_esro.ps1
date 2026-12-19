@@ -782,7 +782,18 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Desktop (Join-Path $docs ("protector_probe_" + $pNo + "_screen.png"))
       Write-Output ("protector probe " + $pNo + " at " + $pp[0] + "," + $pp[1])
     }
+    Write-Output 'stepping the Cloth row through its options as well'
+    for ($cstep = 1; $cstep -le 6; $cstep++) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 432))
+      Start-Sleep -Milliseconds 400
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 1300
+      Save-Shot $main.H (Join-Path $docs ("cloth_step_" + $cstep + ".png"))
+      Write-Output ("cloth step " + $cstep)
+    }
     Write-Output 'no confirm in this run: the Protector step is unresolved'
+
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
