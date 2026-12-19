@@ -752,79 +752,33 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Shot $main.H (Join-Path $docs 'nav_wait_8.png')
     $sig8 = Get-ShotSig $main.H
     Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3))
-    Write-Output 'opening the Western (European) character creation with the horse piece'
+    Write-Output 'selecting Capo080 on the character screen and trying to enter the world'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 210), ([int]$rr.T + 250))
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 403), ([int]$rr.T + 300))
     Start-Sleep -Milliseconds 600
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 5
-    Save-Shot $main.H (Join-Path $docs 'euro_create.png')
-    Save-Desktop (Join-Path $docs 'euro_create_screen.png')
-    Write-Output 'typing the character name into the European creation screen'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 270), ([int]$rr.T + 212))
-    Start-Sleep -Milliseconds 500
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Milliseconds 800
-    [W]::TypeText('Capo080')
-    Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'euro_name_typed.png')
-    Save-Desktop (Join-Path $docs 'euro_name_typed_screen.png')
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 267), ([int]$rr.T + 237))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'euro_unique_check.png')
-    Write-Output 'stepping the Weapon row to the Staff and capturing each step'
-    for ($wstep = 1; $wstep -le 7; $wstep++) {
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 403))
-      Start-Sleep -Milliseconds 400
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Milliseconds 1400
-      Save-Shot $main.H (Join-Path $docs ("weapon_step_" + $wstep + ".png"))
-      Write-Output ("weapon step " + $wstep)
-    }
-    Save-Shot $main.H (Join-Path $docs 'weapon_staff_selected.png')
-    Save-Desktop (Join-Path $docs 'weapon_staff_selected_screen.png')
-    Write-Output 'probing the Cloth row right then left, then confirming'
-    $clicks = @(@(296,439,'cloth_b_1'),@(176,439,'cloth_b_2'),@(176,439,'cloth_b_3'),@(296,439,'cloth_b_4'))
-    foreach ($c in $clicks) {
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 400
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $c[0]), ([int]$rr.T + $c[1]))
-      Start-Sleep -Milliseconds 500
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Milliseconds 1500
-      Save-Shot $main.H (Join-Path $docs ($c[2] + ".png"))
-      Write-Output ("cloth click " + $c[2] + " at " + $c[0] + "," + $c[1])
-    }
-    Write-Output 'pressing Confirm, then Create in the confirmation dialog'
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'sel_1.png')
+    Save-Desktop (Join-Path $docs 'sel_1_screen.png')
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'sel_2.png')
+    Write-Output 'clicking the right-hand button where Start usually sits'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
     Start-Sleep -Milliseconds 600
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'after_confirm_a.png')
-    Save-Desktop (Join-Path $docs 'after_confirm_a_screen.png')
-    Write-Output 'clicking Create in the create-character dialog'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 400
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 362), ([int]$rr.T + 352))
-    Start-Sleep -Milliseconds 600
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
     Start-Sleep -Seconds 4
-    Save-Shot $main.H (Join-Path $docs 'after_create_a.png')
-    Save-Desktop (Join-Path $docs 'after_create_a_screen.png')
-    Start-Sleep -Seconds 6
-    Save-Shot $main.H (Join-Path $docs 'after_create_b.png')
-    Save-Desktop (Join-Path $docs 'after_create_b_screen.png')
-    Start-Sleep -Seconds 6
-    Save-Shot $main.H (Join-Path $docs 'after_create_c.png')
-    Save-Desktop (Join-Path $docs 'after_create_c_screen.png')
-    Write-Output 'creation sequence done: cloth_b_1..4, after_confirm_a, after_create_a..c captured'
+    Save-Shot $main.H (Join-Path $docs 'enter_1.png')
+    Save-Desktop (Join-Path $docs 'enter_1_screen.png')
+    Start-Sleep -Seconds 8
+    Save-Shot $main.H (Join-Path $docs 'enter_2.png')
+    Save-Desktop (Join-Path $docs 'enter_2_screen.png')
+    Start-Sleep -Seconds 10
+    Save-Shot $main.H (Join-Path $docs 'enter_3.png')
+    Save-Desktop (Join-Path $docs 'enter_3_screen.png')
+    Write-Output 'world-entry sequence done: sel_1..2, enter_1..3 captured'
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
