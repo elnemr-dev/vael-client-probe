@@ -220,6 +220,13 @@ foreach ($f in @('Silkroad.exe','Vortex.dll','SRO_Client_VTX.exe')) {
   } else { Write-Output ("missing " + $f) }
 }
 
+Step 'quickstart'
+$qs = Join-Path $client 'setting\CPSQuickStart.ini'
+if (Test-Path $qs) {
+  Write-Output ("CPSQuickStart.ini before patch (" + (Get-Item $qs).Length + " bytes)")
+  Get-Content $qs -ErrorAction SilentlyContinue | Select-Object -First 20
+} else { Write-Output 'CPSQuickStart.ini not present before patch' }
+
 Step 'launcher'
 pktmon start --capture --pkt-size 0 --file C:\evidence\launcher.etl 2>&1 | Select-Object -Last 1
 $launcher = Join-Path $client 'Silkroad.exe'
@@ -267,6 +274,19 @@ if (Test-Path $launcher) {
     Save-Desktop (Join-Path $docs 'after_patch_screen.png')
     Write-Output '--- files touched by the patch'
     Get-ChildItem $client -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $before } | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
+    if (Test-Path $qs) {
+      Write-Output ("CPSQuickStart.ini after patch (" + (Get-Item $qs).Length + " bytes)")
+      Get-Content $qs -ErrorAction SilentlyContinue | Select-Object -First 20
+    } else { Write-Output 'CPSQuickStart.ini not present after patch' }
+    foreach ($sf in @('Silkroad.exe','Replacer.exe')) {
+      $sfp = Join-Path $client $sf
+      if (Test-Path $sfp) {
+        $stxt = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($sfp))
+        $sm = [regex]::Matches($stxt, '[\x20-\x7E]{4,}') | ForEach-Object { $_.Value } | Where-Object { $_ -match '\.exe|\.ini|ShellExecute|start|Start|param' } | Select-Object -Unique -First 25
+        Write-Output ("--- launch strings in " + $sf)
+        $sm | ForEach-Object { Write-Output $_ }
+      }
+    }
     Write-Output '--- second launcher start, expecting START'
     $lp2 = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
     Write-Output ("second launcher pid=" + $lp2.Id)
