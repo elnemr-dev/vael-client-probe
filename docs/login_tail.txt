@@ -1,120 +1,120 @@
-[00]1EA8.1978::2026-12-19 19:22:38.681237100 [Microsoft-Windows-PktMon] Component 16, Type Protocol , Name tcpip.sys, TCPIP6 
-[00]1EA8.1978::2026-12-19 19:22:38.681237400 [Microsoft-Windows-PktMon] Property: Component 16, EtherType  = IPv6  
-[00]1EA8.1978::2026-12-19 19:22:38.681237700 [Microsoft-Windows-PktMon] Property: Component 16, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681238100 [Microsoft-Windows-PktMon] Property: Component 16, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681238400 [Microsoft-Windows-PktMon] Drop Counters: Component 16, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681238800 [Microsoft-Windows-PktMon] Flow Counters: Component 16, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681239200 [Microsoft-Windows-PktMon] Component 15, Type Protocol , Name , RDMANDK 
-[00]1EA8.1978::2026-12-19 19:22:38.681239600 [Microsoft-Windows-PktMon] Property: Component 15, EtherType  = 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681239800 [Microsoft-Windows-PktMon] Property: Component 15, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681240000 [Microsoft-Windows-PktMon] Property: Component 15, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681240300 [Microsoft-Windows-PktMon] Drop Counters: Component 15, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681240700 [Microsoft-Windows-PktMon] Flow Counters: Component 15, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681241100 [Microsoft-Windows-PktMon] Component 14, Type Protocol , Name mslldp.sys, MSLLDP 
-[00]1EA8.1978::2026-12-19 19:22:38.681241300 [Microsoft-Windows-PktMon] Property: Component 14, EtherType  = LLDP  
-[00]1EA8.1978::2026-12-19 19:22:38.681241700 [Microsoft-Windows-PktMon] Property: Component 14, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681242000 [Microsoft-Windows-PktMon] Property: Component 14, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681242400 [Microsoft-Windows-PktMon] Drop Counters: Component 14, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681242800 [Microsoft-Windows-PktMon] Flow Counters: Component 14, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681243400 [Microsoft-Windows-PktMon] Component 13, Type Protocol , Name rspndr.sys, RSPNDR 
-[00]1EA8.1978::2026-12-19 19:22:38.681243700 [Microsoft-Windows-PktMon] Property: Component 13, EtherType  = VLAN  
-[00]1EA8.1978::2026-12-19 19:22:38.681243900 [Microsoft-Windows-PktMon] Property: Component 13, EtherType  = LLTD  
-[00]1EA8.1978::2026-12-19 19:22:38.681244200 [Microsoft-Windows-PktMon] Property: Component 13, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681244500 [Microsoft-Windows-PktMon] Property: Component 13, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681244800 [Microsoft-Windows-PktMon] Drop Counters: Component 13, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681245200 [Microsoft-Windows-PktMon] Flow Counters: Component 13, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681245500 [Microsoft-Windows-PktMon] Component 12, Type Protocol , Name lltdio.sys, LLTDIO 
-[00]1EA8.1978::2026-12-19 19:22:38.681246000 [Microsoft-Windows-PktMon] Property: Component 12, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681246400 [Microsoft-Windows-PktMon] Property: Component 12, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681246800 [Microsoft-Windows-PktMon] Drop Counters: Component 12, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681247500 [Microsoft-Windows-PktMon] Flow Counters: Component 12, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681248200 [Microsoft-Windows-PktMon] Component 11, Type Filter , Name wfplwfs.sys, WFP Native MAC Layer LightWeight Filter 
-[00]1EA8.1978::2026-12-19 19:22:38.681248600 [Microsoft-Windows-PktMon] Property: Component 11, OptDataPath  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681248900 [Microsoft-Windows-PktMon] Property: Component 11, MiniportIfIndex  = 14 
-[00]1EA8.1978::2026-12-19 19:22:38.681249200 [Microsoft-Windows-PktMon] Property: Component 11, IfIndex  = 15 
-[00]1EA8.1978::2026-12-19 19:22:38.681249400 [Microsoft-Windows-PktMon] Property: Component 11, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681249700 [Microsoft-Windows-PktMon] Drop Counters: Component 11, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681250200 [Microsoft-Windows-PktMon] Flow Counters: Component 11, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681250700 [Microsoft-Windows-PktMon] Flow Counters: Component 11, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681251100 [Microsoft-Windows-PktMon] Component 10, Type Filter , Name pacer.sys, QoS Packet Scheduler 
-[00]1EA8.1978::2026-12-19 19:22:38.681251300 [Microsoft-Windows-PktMon] Property: Component 10, OptDataPath  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681251600 [Microsoft-Windows-PktMon] Property: Component 10, LowerIfIndex  = 15 
-[00]1EA8.1978::2026-12-19 19:22:38.681251900 [Microsoft-Windows-PktMon] Property: Component 10, MiniportIfIndex  = 14 
-[00]1EA8.1978::2026-12-19 19:22:38.681252100 [Microsoft-Windows-PktMon] Property: Component 10, IfIndex  = 16 
-[00]1EA8.1978::2026-12-19 19:22:38.681252200 [Microsoft-Windows-PktMon] Property: Component 10, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681252600 [Microsoft-Windows-PktMon] Drop Counters: Component 10, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681253000 [Microsoft-Windows-PktMon] Flow Counters: Component 10, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681253500 [Microsoft-Windows-PktMon] Flow Counters: Component 10, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681254100 [Microsoft-Windows-PktMon] Component 9, Type Filter , Name wfplwfs.sys, WFP 802.3 MAC Layer LightWeight Filter 
-[00]1EA8.1978::2026-12-19 19:22:38.681254400 [Microsoft-Windows-PktMon] Property: Component 9, OptDataPath  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681254800 [Microsoft-Windows-PktMon] Property: Component 9, LowerIfIndex  = 16 
-[00]1EA8.1978::2026-12-19 19:22:38.681255200 [Microsoft-Windows-PktMon] Property: Component 9, MiniportIfIndex  = 14 
-[00]1EA8.1978::2026-12-19 19:22:38.681255700 [Microsoft-Windows-PktMon] Property: Component 9, IfIndex  = 17 
-[00]1EA8.1978::2026-12-19 19:22:38.681256000 [Microsoft-Windows-PktMon] Property: Component 9, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681256500 [Microsoft-Windows-PktMon] Drop Counters: Component 9, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681257100 [Microsoft-Windows-PktMon] Flow Counters: Component 9, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681257700 [Microsoft-Windows-PktMon] Flow Counters: Component 9, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681258000 [Microsoft-Windows-PktMon] Component 8, Type Filter , Name vmswitch.sys, Hyper-V Virtual Switch Extension Filter 
-[00]1EA8.1978::2026-12-19 19:22:38.681258600 [Microsoft-Windows-PktMon] Property: Component 8, MiniportIfIndex  = 2 
-[00]1EA8.1978::2026-12-19 19:22:38.681259000 [Microsoft-Windows-PktMon] Property: Component 8, IfIndex  = 10 
-[00]1EA8.1978::2026-12-19 19:22:38.681259500 [Microsoft-Windows-PktMon] Property: Component 8, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681259900 [Microsoft-Windows-PktMon] Drop Counters: Component 8, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681260400 [Microsoft-Windows-PktMon] Flow Counters: Component 8, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681261100 [Microsoft-Windows-PktMon] Flow Counters: Component 8, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681261700 [Microsoft-Windows-PktMon] Component 7, Type Filter , Name wfplwfs.sys, WFP Native MAC Layer LightWeight Filter 
-[00]1EA8.1978::2026-12-19 19:22:38.681262200 [Microsoft-Windows-PktMon] Property: Component 7, OptDataPath  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681262600 [Microsoft-Windows-PktMon] Property: Component 7, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681263000 [Microsoft-Windows-PktMon] Property: Component 7, IfIndex  = 12 
-[00]1EA8.1978::2026-12-19 19:22:38.681263400 [Microsoft-Windows-PktMon] Property: Component 7, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681263800 [Microsoft-Windows-PktMon] Drop Counters: Component 7, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681264300 [Microsoft-Windows-PktMon] Flow Counters: Component 7, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681265000 [Microsoft-Windows-PktMon] Flow Counters: Component 7, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681265500 [Microsoft-Windows-PktMon] Component 6, Type Filter , Name pacer.sys, QoS Packet Scheduler 
-[00]1EA8.1978::2026-12-19 19:22:38.681265900 [Microsoft-Windows-PktMon] Property: Component 6, OptDataPath  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681266200 [Microsoft-Windows-PktMon] Property: Component 6, LowerIfIndex  = 12 
-[00]1EA8.1978::2026-12-19 19:22:38.681266700 [Microsoft-Windows-PktMon] Property: Component 6, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681267000 [Microsoft-Windows-PktMon] Property: Component 6, IfIndex  = 13 
-[00]1EA8.1978::2026-12-19 19:22:38.681267400 [Microsoft-Windows-PktMon] Property: Component 6, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681267700 [Microsoft-Windows-PktMon] Drop Counters: Component 6, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681268300 [Microsoft-Windows-PktMon] Flow Counters: Component 6, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681268800 [Microsoft-Windows-PktMon] Flow Counters: Component 6, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681269300 [Microsoft-Windows-PktMon] Component 5, Type Filter , Name wfplwfs.sys, WFP 802.3 MAC Layer LightWeight Filter 
-[00]1EA8.1978::2026-12-19 19:22:38.681269800 [Microsoft-Windows-PktMon] Property: Component 5, OptDataPath  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681270000 [Microsoft-Windows-PktMon] Property: Component 5, LowerIfIndex  = 13 
-[00]1EA8.1978::2026-12-19 19:22:38.681270300 [Microsoft-Windows-PktMon] Property: Component 5, MiniportIfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681270700 [Microsoft-Windows-PktMon] Property: Component 5, IfIndex  = 18 
-[00]1EA8.1978::2026-12-19 19:22:38.681271100 [Microsoft-Windows-PktMon] Property: Component 5, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681271400 [Microsoft-Windows-PktMon] Drop Counters: Component 5, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681271900 [Microsoft-Windows-PktMon] Flow Counters: Component 5, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681272400 [Microsoft-Windows-PktMon] Flow Counters: Component 5, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681272800 [Microsoft-Windows-PktMon] Component 4, Type Miniport , Name netvsc.sys, Microsoft Hyper-V Network Adapter #3 
-[00]1EA8.1978::2026-12-19 19:22:38.681273300 [Microsoft-Windows-PktMon] Property: Component 4, PhysAddress  = 0x7C1E52F6C996 
-[00]1EA8.1978::2026-12-19 19:22:38.681273700 [Microsoft-Windows-PktMon] Property: Component 4, NdisMedium  = 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681273900 [Microsoft-Windows-PktMon] Property: Component 4, IfGuid  = {ca5a05f1-7548-4143-b915-2e32f301f65c} 
-[00]1EA8.1978::2026-12-19 19:22:38.681274300 [Microsoft-Windows-PktMon] Property: Component 4, IfIndex  = 14 
-[00]1EA8.1978::2026-12-19 19:22:38.681274700 [Microsoft-Windows-PktMon] Property: Component 4, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681275100 [Microsoft-Windows-PktMon] Drop Counters: Component 4, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681275600 [Microsoft-Windows-PktMon] Flow Counters: Component 4, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 407, Bytes In 88021, Direction Out = Tx , Packets Out 275, Bytes Out 18747 
-[00]1EA8.1978::2026-12-19 19:22:38.681276200 [Microsoft-Windows-PktMon] Component 3, Type Miniport , Name mana.sys, Microsoft Azure Network Adapter 
-[00]1EA8.1978::2026-12-19 19:22:38.681276500 [Microsoft-Windows-PktMon] Property: Component 3, PhysAddress  = 0x7C1E52F6C996 
-[00]1EA8.1978::2026-12-19 19:22:38.681276900 [Microsoft-Windows-PktMon] Property: Component 3, NdisMedium  = 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681277200 [Microsoft-Windows-PktMon] Property: Component 3, IfGuid  = {c330d78e-b654-4352-a700-52a706ebc46d} 
-[00]1EA8.1978::2026-12-19 19:22:38.681277600 [Microsoft-Windows-PktMon] Property: Component 3, IfIndex  = 5 
-[00]1EA8.1978::2026-12-19 19:22:38.681278000 [Microsoft-Windows-PktMon] Property: Component 3, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681278500 [Microsoft-Windows-PktMon] Drop Counters: Component 3, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681279100 [Microsoft-Windows-PktMon] Flow Counters: Component 3, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 398, Bytes In 84426, Direction Out = Tx , Packets Out 275, Bytes Out 18747 
-[00]1EA8.1978::2026-12-19 19:22:38.681279500 [Microsoft-Windows-PktMon] Component 2, Type Miniport , Name vmswitch.sys, Hyper-V Virtual Switch Extension Adapter 
-[00]1EA8.1978::2026-12-19 19:22:38.681279900 [Microsoft-Windows-PktMon] Property: Component 2, NdisMedium  = 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681280200 [Microsoft-Windows-PktMon] Property: Component 2, IfGuid  = {29938d78-db9e-47d7-b1c0-999c8476f2d7} 
-[00]1EA8.1978::2026-12-19 19:22:38.681280500 [Microsoft-Windows-PktMon] Property: Component 2, IfIndex  = 2 
-[00]1EA8.1978::2026-12-19 19:22:38.681280700 [Microsoft-Windows-PktMon] Property: Component 2, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681281100 [Microsoft-Windows-PktMon] Drop Counters: Component 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681281600 [Microsoft-Windows-PktMon] Flow Counters: Component 2, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681281900 [Microsoft-Windows-PktMon] Component 1, Type Miniport , Name VmsProxyHNic.sys, Hyper-V Virtual Ethernet Adapter 
-[00]1EA8.1978::2026-12-19 19:22:38.681282300 [Microsoft-Windows-PktMon] Property: Component 1, PhysAddress  = 0x00155DC3D313 
-[00]1EA8.1978::2026-12-19 19:22:38.681282600 [Microsoft-Windows-PktMon] Property: Component 1, NdisMedium  = 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681282800 [Microsoft-Windows-PktMon] Property: Component 1, IfGuid  = {8f94c948-272d-400c-b109-8e61fc6007c2} 
-[00]1EA8.1978::2026-12-19 19:22:38.681283100 [Microsoft-Windows-PktMon] Property: Component 1, IfIndex  = 11 
-[00]1EA8.1978::2026-12-19 19:22:38.681283400 [Microsoft-Windows-PktMon] Property: Component 1, NdisObject  = 1 
-[00]1EA8.1978::2026-12-19 19:22:38.681283800 [Microsoft-Windows-PktMon] Drop Counters: Component 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
-[00]1EA8.1978::2026-12-19 19:22:38.681284400 [Microsoft-Windows-PktMon] Flow Counters: Component 1, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973228400 [Microsoft-Windows-PktMon] Property: Component 16, EtherType  = ARP  
+[02]1078.1B74::2026-12-19 19:35:57.973228700 [Microsoft-Windows-PktMon] Property: Component 16, EtherType  = IPv4  
+[02]1078.1B74::2026-12-19 19:35:57.973229100 [Microsoft-Windows-PktMon] Property: Component 16, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973229400 [Microsoft-Windows-PktMon] Property: Component 16, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973229800 [Microsoft-Windows-PktMon] Drop Counters: Component 16, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973230400 [Microsoft-Windows-PktMon] Flow Counters: Component 16, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973230900 [Microsoft-Windows-PktMon] Component 15, Type Protocol , Name , RDMANDK 
+[02]1078.1B74::2026-12-19 19:35:57.973231400 [Microsoft-Windows-PktMon] Property: Component 15, EtherType  = 0 
+[02]1078.1B74::2026-12-19 19:35:57.973231900 [Microsoft-Windows-PktMon] Property: Component 15, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973232200 [Microsoft-Windows-PktMon] Property: Component 15, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973232500 [Microsoft-Windows-PktMon] Drop Counters: Component 15, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973233300 [Microsoft-Windows-PktMon] Flow Counters: Component 15, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973233800 [Microsoft-Windows-PktMon] Component 14, Type Protocol , Name mslldp.sys, MSLLDP 
+[02]1078.1B74::2026-12-19 19:35:57.973234400 [Microsoft-Windows-PktMon] Property: Component 14, EtherType  = LLDP  
+[02]1078.1B74::2026-12-19 19:35:57.973234800 [Microsoft-Windows-PktMon] Property: Component 14, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973235200 [Microsoft-Windows-PktMon] Property: Component 14, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973235600 [Microsoft-Windows-PktMon] Drop Counters: Component 14, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973236000 [Microsoft-Windows-PktMon] Flow Counters: Component 14, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973236700 [Microsoft-Windows-PktMon] Component 13, Type Protocol , Name rspndr.sys, RSPNDR 
+[02]1078.1B74::2026-12-19 19:35:57.973237300 [Microsoft-Windows-PktMon] Property: Component 13, EtherType  = VLAN  
+[02]1078.1B74::2026-12-19 19:35:57.973237800 [Microsoft-Windows-PktMon] Property: Component 13, EtherType  = LLTD  
+[02]1078.1B74::2026-12-19 19:35:57.973238100 [Microsoft-Windows-PktMon] Property: Component 13, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973238600 [Microsoft-Windows-PktMon] Property: Component 13, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973239100 [Microsoft-Windows-PktMon] Drop Counters: Component 13, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973239900 [Microsoft-Windows-PktMon] Flow Counters: Component 13, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973240400 [Microsoft-Windows-PktMon] Component 12, Type Protocol , Name lltdio.sys, LLTDIO 
+[02]1078.1B74::2026-12-19 19:35:57.973240800 [Microsoft-Windows-PktMon] Property: Component 12, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973241200 [Microsoft-Windows-PktMon] Property: Component 12, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973241700 [Microsoft-Windows-PktMon] Drop Counters: Component 12, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973242200 [Microsoft-Windows-PktMon] Flow Counters: Component 12, Edge Lower, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973243100 [Microsoft-Windows-PktMon] Component 11, Type Filter , Name wfplwfs.sys, WFP Native MAC Layer LightWeight Filter 
+[02]1078.1B74::2026-12-19 19:35:57.973243600 [Microsoft-Windows-PktMon] Property: Component 11, OptDataPath  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973244000 [Microsoft-Windows-PktMon] Property: Component 11, MiniportIfIndex  = 14 
+[02]1078.1B74::2026-12-19 19:35:57.973244300 [Microsoft-Windows-PktMon] Property: Component 11, IfIndex  = 15 
+[02]1078.1B74::2026-12-19 19:35:57.973244600 [Microsoft-Windows-PktMon] Property: Component 11, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973245000 [Microsoft-Windows-PktMon] Drop Counters: Component 11, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973245700 [Microsoft-Windows-PktMon] Flow Counters: Component 11, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973246500 [Microsoft-Windows-PktMon] Flow Counters: Component 11, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973247100 [Microsoft-Windows-PktMon] Component 10, Type Filter , Name pacer.sys, QoS Packet Scheduler 
+[02]1078.1B74::2026-12-19 19:35:57.973247400 [Microsoft-Windows-PktMon] Property: Component 10, OptDataPath  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973247900 [Microsoft-Windows-PktMon] Property: Component 10, LowerIfIndex  = 15 
+[02]1078.1B74::2026-12-19 19:35:57.973248200 [Microsoft-Windows-PktMon] Property: Component 10, MiniportIfIndex  = 14 
+[02]1078.1B74::2026-12-19 19:35:57.973248500 [Microsoft-Windows-PktMon] Property: Component 10, IfIndex  = 16 
+[02]1078.1B74::2026-12-19 19:35:57.973249000 [Microsoft-Windows-PktMon] Property: Component 10, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973249400 [Microsoft-Windows-PktMon] Drop Counters: Component 10, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973249900 [Microsoft-Windows-PktMon] Flow Counters: Component 10, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973250400 [Microsoft-Windows-PktMon] Flow Counters: Component 10, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973251000 [Microsoft-Windows-PktMon] Component 9, Type Filter , Name wfplwfs.sys, WFP 802.3 MAC Layer LightWeight Filter 
+[02]1078.1B74::2026-12-19 19:35:57.973251400 [Microsoft-Windows-PktMon] Property: Component 9, OptDataPath  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973251900 [Microsoft-Windows-PktMon] Property: Component 9, LowerIfIndex  = 16 
+[02]1078.1B74::2026-12-19 19:35:57.973252200 [Microsoft-Windows-PktMon] Property: Component 9, MiniportIfIndex  = 14 
+[02]1078.1B74::2026-12-19 19:35:57.973252500 [Microsoft-Windows-PktMon] Property: Component 9, IfIndex  = 17 
+[02]1078.1B74::2026-12-19 19:35:57.973252900 [Microsoft-Windows-PktMon] Property: Component 9, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973253400 [Microsoft-Windows-PktMon] Drop Counters: Component 9, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973254200 [Microsoft-Windows-PktMon] Flow Counters: Component 9, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973254800 [Microsoft-Windows-PktMon] Flow Counters: Component 9, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973255400 [Microsoft-Windows-PktMon] Component 8, Type Filter , Name vmswitch.sys, Hyper-V Virtual Switch Extension Filter 
+[02]1078.1B74::2026-12-19 19:35:57.973255700 [Microsoft-Windows-PktMon] Property: Component 8, MiniportIfIndex  = 2 
+[02]1078.1B74::2026-12-19 19:35:57.973256000 [Microsoft-Windows-PktMon] Property: Component 8, IfIndex  = 10 
+[02]1078.1B74::2026-12-19 19:35:57.973256900 [Microsoft-Windows-PktMon] Property: Component 8, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973257300 [Microsoft-Windows-PktMon] Drop Counters: Component 8, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973258100 [Microsoft-Windows-PktMon] Flow Counters: Component 8, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973258900 [Microsoft-Windows-PktMon] Flow Counters: Component 8, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973259400 [Microsoft-Windows-PktMon] Component 7, Type Filter , Name wfplwfs.sys, WFP Native MAC Layer LightWeight Filter 
+[02]1078.1B74::2026-12-19 19:35:57.973259900 [Microsoft-Windows-PktMon] Property: Component 7, OptDataPath  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973260300 [Microsoft-Windows-PktMon] Property: Component 7, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973260800 [Microsoft-Windows-PktMon] Property: Component 7, IfIndex  = 12 
+[02]1078.1B74::2026-12-19 19:35:57.973261200 [Microsoft-Windows-PktMon] Property: Component 7, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973261600 [Microsoft-Windows-PktMon] Drop Counters: Component 7, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973262100 [Microsoft-Windows-PktMon] Flow Counters: Component 7, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973262700 [Microsoft-Windows-PktMon] Flow Counters: Component 7, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973263200 [Microsoft-Windows-PktMon] Component 6, Type Filter , Name pacer.sys, QoS Packet Scheduler 
+[02]1078.1B74::2026-12-19 19:35:57.973263800 [Microsoft-Windows-PktMon] Property: Component 6, OptDataPath  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973264300 [Microsoft-Windows-PktMon] Property: Component 6, LowerIfIndex  = 12 
+[02]1078.1B74::2026-12-19 19:35:57.973264600 [Microsoft-Windows-PktMon] Property: Component 6, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973265100 [Microsoft-Windows-PktMon] Property: Component 6, IfIndex  = 13 
+[02]1078.1B74::2026-12-19 19:35:57.973265500 [Microsoft-Windows-PktMon] Property: Component 6, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973266000 [Microsoft-Windows-PktMon] Drop Counters: Component 6, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973266700 [Microsoft-Windows-PktMon] Flow Counters: Component 6, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973267600 [Microsoft-Windows-PktMon] Flow Counters: Component 6, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973268100 [Microsoft-Windows-PktMon] Component 5, Type Filter , Name wfplwfs.sys, WFP 802.3 MAC Layer LightWeight Filter 
+[02]1078.1B74::2026-12-19 19:35:57.973268600 [Microsoft-Windows-PktMon] Property: Component 5, OptDataPath  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973269000 [Microsoft-Windows-PktMon] Property: Component 5, LowerIfIndex  = 13 
+[02]1078.1B74::2026-12-19 19:35:57.973269400 [Microsoft-Windows-PktMon] Property: Component 5, MiniportIfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973269900 [Microsoft-Windows-PktMon] Property: Component 5, IfIndex  = 18 
+[02]1078.1B74::2026-12-19 19:35:57.973270500 [Microsoft-Windows-PktMon] Property: Component 5, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973271000 [Microsoft-Windows-PktMon] Drop Counters: Component 5, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973271800 [Microsoft-Windows-PktMon] Flow Counters: Component 5, Edge Lower, Edge Id 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973272300 [Microsoft-Windows-PktMon] Flow Counters: Component 5, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973272800 [Microsoft-Windows-PktMon] Component 4, Type Miniport , Name netvsc.sys, Microsoft Hyper-V Network Adapter #3 
+[02]1078.1B74::2026-12-19 19:35:57.973273500 [Microsoft-Windows-PktMon] Property: Component 4, PhysAddress  = 0x000D3A914255 
+[02]1078.1B74::2026-12-19 19:35:57.973273900 [Microsoft-Windows-PktMon] Property: Component 4, NdisMedium  = 0 
+[02]1078.1B74::2026-12-19 19:35:57.973274400 [Microsoft-Windows-PktMon] Property: Component 4, IfGuid  = {19179879-e1e1-42eb-b455-981375102971} 
+[02]1078.1B74::2026-12-19 19:35:57.973274900 [Microsoft-Windows-PktMon] Property: Component 4, IfIndex  = 14 
+[02]1078.1B74::2026-12-19 19:35:57.973275200 [Microsoft-Windows-PktMon] Property: Component 4, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973275800 [Microsoft-Windows-PktMon] Drop Counters: Component 4, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973276400 [Microsoft-Windows-PktMon] Flow Counters: Component 4, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 28688, Bytes In 16249929, Direction Out = Tx , Packets Out 9127, Bytes Out 73320787 
+[02]1078.1B74::2026-12-19 19:35:57.973277700 [Microsoft-Windows-PktMon] Component 3, Type Miniport , Name mana.sys, Microsoft Azure Network Adapter 
+[02]1078.1B74::2026-12-19 19:35:57.973277900 [Microsoft-Windows-PktMon] Property: Component 3, PhysAddress  = 0x000D3A914255 
+[02]1078.1B74::2026-12-19 19:35:57.973278200 [Microsoft-Windows-PktMon] Property: Component 3, NdisMedium  = 0 
+[02]1078.1B74::2026-12-19 19:35:57.973278500 [Microsoft-Windows-PktMon] Property: Component 3, IfGuid  = {1762509b-eb4b-40e7-ab3b-32ec5650e846} 
+[02]1078.1B74::2026-12-19 19:35:57.973278800 [Microsoft-Windows-PktMon] Property: Component 3, IfIndex  = 5 
+[02]1078.1B74::2026-12-19 19:35:57.973279000 [Microsoft-Windows-PktMon] Property: Component 3, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973279500 [Microsoft-Windows-PktMon] Drop Counters: Component 3, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973280100 [Microsoft-Windows-PktMon] Flow Counters: Component 3, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 17393, Bytes In 11321114, Direction Out = Tx , Packets Out 9127, Bytes Out 73320787 
+[02]1078.1B74::2026-12-19 19:35:57.973280900 [Microsoft-Windows-PktMon] Component 2, Type Miniport , Name vmswitch.sys, Hyper-V Virtual Switch Extension Adapter 
+[02]1078.1B74::2026-12-19 19:35:57.973281300 [Microsoft-Windows-PktMon] Property: Component 2, NdisMedium  = 0 
+[02]1078.1B74::2026-12-19 19:35:57.973281600 [Microsoft-Windows-PktMon] Property: Component 2, IfGuid  = {92e9422f-81e3-42e1-a6ed-6398e650f26b} 
+[02]1078.1B74::2026-12-19 19:35:57.973282300 [Microsoft-Windows-PktMon] Property: Component 2, IfIndex  = 2 
+[02]1078.1B74::2026-12-19 19:35:57.973282600 [Microsoft-Windows-PktMon] Property: Component 2, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973283000 [Microsoft-Windows-PktMon] Drop Counters: Component 2, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973283700 [Microsoft-Windows-PktMon] Flow Counters: Component 2, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973284300 [Microsoft-Windows-PktMon] Component 1, Type Miniport , Name VmsProxyHNic.sys, Hyper-V Virtual Ethernet Adapter 
+[02]1078.1B74::2026-12-19 19:35:57.973284600 [Microsoft-Windows-PktMon] Property: Component 1, PhysAddress  = 0x00155DBBEAE6 
+[02]1078.1B74::2026-12-19 19:35:57.973285000 [Microsoft-Windows-PktMon] Property: Component 1, NdisMedium  = 0 
+[02]1078.1B74::2026-12-19 19:35:57.973285300 [Microsoft-Windows-PktMon] Property: Component 1, IfGuid  = {a0011bd3-c1b6-4855-836a-c0e01b2ae20f} 
+[02]1078.1B74::2026-12-19 19:35:57.973285700 [Microsoft-Windows-PktMon] Property: Component 1, IfIndex  = 11 
+[02]1078.1B74::2026-12-19 19:35:57.973286100 [Microsoft-Windows-PktMon] Property: Component 1, NdisObject  = 1 
+[02]1078.1B74::2026-12-19 19:35:57.973286400 [Microsoft-Windows-PktMon] Drop Counters: Component 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
+[02]1078.1B74::2026-12-19 19:35:57.973287100 [Microsoft-Windows-PktMon] Flow Counters: Component 1, Edge Upper, Edge Id 1, Direction In = Rx , Packets In 0, Bytes In 0, Direction Out = Tx , Packets Out 0, Bytes Out 0 
