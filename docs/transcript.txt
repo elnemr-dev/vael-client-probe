@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219214846
+Start time: 20261219215047
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 5976
+Process ID: 5232
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -17,22 +17,41 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-local ip: 10.1.0.102
-MethodInvocationException: D:\a\vael-client-probe\vael-client-probe\scripts\pktmon_format_probe.ps1:84
-Line |
-  84 |  $sn.Start($ip)
-     |  ~~~~~~~~~~~~~~
-     | Exception calling "Start" with "1" argument(s): "An invalid argument was supplied."
-MethodInvocationException: D:\a\vael-client-probe\vael-client-probe\scripts\pktmon_format_probe.ps1:84
-Line |
-  84 |  $sn.Start($ip)
-     |  ~~~~~~~~~~~~~~
-     | Exception calling "Start" with "1" argument(s): "An invalid argument was supplied."
-
-read back 809 bytes
-total 0 ipAtZero 0 ethAtZero 0 tcp 0 outbound 0 inbound 0 err
+local ip: 10.1.0.10
+read back 810 bytes
+total 55 ipAtZero 55 ethAtZero 0 tcp 52 outbound 52 inbound 0 err
 --- samples
+  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
+  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
+  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=47 GET /SECONDTEST HTTP/1.0  Host: example.com
+  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
+  OUT ipOff=0 10.1.0.10:62351>104.20.23.154:80 plen=0
+  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=156 GET /machine?comp=goalstate HTTP/1.1  x-ms-guest-agent-name:
+  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62352>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=297 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
+  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62353>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=297 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
+  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62354>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=285 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
+  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62355>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=289 GET /machine/347ea77d-c7b3-4e0d-931a-916736c92ef3/e0e05566%2
+  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
+  OUT ipOff=0 10.1.0.10:62356>168.63.129.16:80 plen=0
 **********************
 PowerShell transcript end
-End time: 20261219214854
+End time: 20261219215056
 **********************
