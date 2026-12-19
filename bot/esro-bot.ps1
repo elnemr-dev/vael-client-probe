@@ -103,6 +103,7 @@ $script:LauncherPid = 0
 $script:ClickMode = 'post'
 $script:StopRequested = $false
 $script:AutoHuntOn = $false
+$script:HandoverSeen = $false
 $script:LaunchPath = ''
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
@@ -230,6 +231,40 @@ function Use-GameWindow($win, $proc) {
   Write-Action 'launch' ('every click is computed from this window: ' + $win.W + 'x' + $win.Hh)
 }
 
+# What the launcher actually does when it hands over to the client. He is right that bots
+# open the client directly; the reason ours got C8 may be that a client started without the
+# launcher's own command line never gets a gateway. So the launcher is watched once, the
+# child's command line is written down, and the next run tries the client directly with
+# exactly that. If that still gives C8, it is recorded and not tried again.
+$launchObsPath = Join-Path $here 'launch-observed.json'
+
+function Get-ObservedLaunch {
+  if (-not (Test-Path $launchObsPath)) { return $null }
+  try { return (Get-Content $launchObsPath -Raw | ConvertFrom-Json) } catch { return $null }
+}
+
+function Save-ObservedLaunch($obs) {
+  try { ($obs | ConvertTo-Json -Depth 4) | Set-Content -Path $launchObsPath -Encoding UTF8 } catch { }
+}
+
+function Get-LauncherChildren([int]$parentPid) {
+  try { return @(Get-CimInstance Win32_Process -Filter ('ParentProcessId=' + $parentPid) -ErrorAction Stop) } catch { return @() }
+}
+
+# The arguments part of a command line, with the quoted executable path taken off the front.
+function Split-CommandLine([string]$commandLine) {
+  if (-not $commandLine) { return '' }
+  $cl = $commandLine.Trim()
+  if ($cl.StartsWith('"')) {
+    $q = $cl.IndexOf('"', 1)
+    if ($q -gt 0) { return $cl.Substring($q + 1).Trim() }
+    return ''
+  }
+  $i = $cl.IndexOf(' ')
+  if ($i -gt 0) { return $cl.Substring($i + 1).Trim() }
+  return ''
+}
+
 function Start-Client {
   # 1. anything already up is adopted, never killed: the launcher may be mid-patch.
   $up = Get-GameWindowAny
@@ -264,7 +299,37 @@ function Start-Client {
 
   Stop-GameProcesses
 
-  # 2. The launcher, and only the launcher. A direct start of SRO_Client_VTX.exe has now
+  # 2. If the launcher's own handover has been watched once, try the client directly with
+  # exactly what the launcher used. This is the goal he asked for; the launcher stays behind
+  # it as the working path until the direct start proves it can reach the server.
+  $obs = Get-ObservedLaunch
+  if ($obs -and $obs.directOk -ne $false -and $obs.exe -and (Test-Path $obs.exe)) {
+    Write-Action 'launch' ('trying the client directly with what the launcher itself used: ' + $obs.exe + ' ' + $obs.args)
+    $dp = $null
+    try { $dp = Start-Process -FilePath $obs.exe -ArgumentList $obs.args -WorkingDirectory $obs.workDir -PassThru }
+    catch { Write-Action 'launch' ('that would not start: ' + $_.Exception.Message) }
+    if ($dp) {
+      Write-Action 'launch' ('the direct start is pid ' + $dp.Id)
+      for ($t = 0; $t -lt 30; $t++) {
+        Start-Sleep -Seconds 2
+        Write-WindowPoll ($t + 1) ('a window from the direct start')
+        $up = Get-GameWindowAny $dp.Id
+        if ($up) {
+          $script:LaunchPath = 'the client started directly with the launcher''s own command line'
+          Write-Action 'launch' ('the window came up from the direct start; ' + $script:LaunchPath)
+          Use-GameWindow $up.Win $up.Proc
+          return $true
+        }
+        try { if ($dp.HasExited) { Write-Action 'launch' 'the direct start exited without a window'; break } } catch { }
+      }
+      Write-Action 'launch' 'the direct start brought no window up; using the launcher'
+      try { if (-not $dp.HasExited) { $dp.Kill() } } catch { }
+    }
+  } elseif ($obs -and $obs.directOk -eq $false) {
+    Write-Action 'launch' 'the direct start was already tried with the launcher''s own command line and could not reach the server, so it is not tried again'
+  }
+
+  # 3. The launcher, which is the path proven to reach the server. A direct start of SRO_Client_VTX.exe has now
   # produced "Failed to connect to server (C8)" twice on this machine, once typed by hand and
   # once by the bot, while every run that reached the world went through Silkroad.exe. So
   # the direct path is gone rather than kept as a hopeful first try.
@@ -304,6 +369,36 @@ function Start-Client {
       Write-WindowPoll ($t + 1) ('a window from ' + $exe)
       $up = Get-GameWindowAny $p.Id
       if ($up) { $got = $true; break }
+
+      # what did the launcher start, and with what?
+      if ($p -and -not $script:HandoverSeen) {
+        foreach ($k in @(Get-LauncherChildren $p.Id)) {
+          if (-not ($k.Name -match '(?i)sro|client|vtx')) { continue }
+          $script:HandoverSeen = $true
+          $alive = 'no'
+          try { if (-not $p.HasExited) { $alive = 'yes' } } catch { }
+          $exePath = [string]$k.ExecutablePath
+          $args2 = Split-CommandLine ([string]$k.CommandLine)
+          Write-Action 'launch' ('the launcher started ' + $k.Name + ' (pid ' + $k.ProcessId + ')')
+          Write-Action 'launch' ('its command line was: ' + $(if ($k.CommandLine) { $k.CommandLine } else { '(empty)' }))
+          Write-Action 'launch' ('its executable is ' + $exePath + ', so the folder it expects is ' + (Split-Path -Parent $exePath))
+          Write-Action 'launch' ('the launcher was still running when it appeared: ' + $alive)
+          $obs2 = @{
+            exe = $exePath
+            args = $args2
+            workDir = (Split-Path -Parent $exePath)
+            launcher = $config.client.launcher
+            launcherPid = [int]$p.Id
+            launcherAlive = $alive
+            observedAt = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+            directOk = $null
+          }
+          Save-ObservedLaunch $obs2
+          Write-Detail ('observed handover ' + ($obs2 | ConvertTo-Json -Compress))
+          break
+        }
+      }
+
       if ($t -eq 4 -or $t -eq 14 -or $t -eq 29) { Dump-Windows ('while waiting for ' + $exe + ' at ' + ($t * 2) + 's') }
       if ($exe -eq $config.client.launcher -and ($t % 15) -eq 0) {
         $lw = @(Get-ClientWindows $p.Id | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
@@ -1003,7 +1098,16 @@ function Enter-World {
     if (-not (Invoke-Login)) {
       if ($script:ConnectionFailed -and $connRetries -lt 1) {
         $connRetries = $connRetries + 1
-        Write-Action 'login' 'the launcher brought the client up but it could not reach the server (C8); closing it and starting it once more through Silkroad.exe'
+        if ($script:LaunchPath -and $script:LaunchPath -like 'the client started directly*') {
+          $o3 = Get-ObservedLaunch
+          if ($o3) {
+            $o3.directOk = $false
+            Save-ObservedLaunch $o3
+          }
+          Write-Action 'login' 'the direct start with the launcher''s own command line still could not reach the server; recording that and using the launcher from now on'
+        } else {
+          Write-Action 'login' 'the launcher brought the client up but it could not reach the server (C8); closing it and starting it once more through Silkroad.exe'
+        }
         Close-Session
         Start-Sleep -Seconds 10
         continue
@@ -1051,7 +1155,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Test-LoginFormDead','Enter-World','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {

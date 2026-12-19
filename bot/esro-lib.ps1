@@ -209,7 +209,7 @@ function Test-Engine {
   foreach ($m in @('TypeText','TypeTextScan','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Compare-Integrity','Get-ClientPoint','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Compare-Integrity','Get-ClientPoint','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-WindowBitmap','Get-BlackFraction','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -217,7 +217,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.3.5'
+$script:BotVersion = '0.3.7'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -524,41 +524,81 @@ function Get-GameWindow($processId) {
   return ($cand | Select-Object -First 1)
 }
 
-function Save-Shot($handle, $path) {
+# How much of an image is black, sampled on a grid. Used to tell a real capture from the
+# black rectangle PrintWindow hands back for some DirectX windows.
+function Get-BlackFraction($bmp) {
+  $w = $bmp.Width; $h = $bmp.Height
+  if ($w -le 0 -or $h -le 0) { return 1.0 }
+  $black = 0; $n = 0
+  for ($x = 0; $x -lt $w; $x += 12) {
+    for ($y = 0; $y -lt $h; $y += 12) {
+      $c = $bmp.GetPixel($x, $y)
+      if ((($c.R + $c.G + $c.B) / 3) -lt 10) { $black++ }
+      $n++
+    }
+  }
+  if ($n -eq 0) { return 1.0 }
+  return ($black / $n)
+}
+
+# One capture routine for the whole bot, and it does not accept a black rectangle as an
+# answer. Three methods in order: PrintWindow with PW_RENDERFULLCONTENT (2), which renders
+# DirectX content even when the window is covered; plain PrintWindow (0); and a copy of the
+# screen, which only works while the window is visible and uncovered. Every caller gets the
+# same bitmap plus which method produced it, so "can the bot see" is never a guess.
+function Get-WindowBitmap($handle) {
   $r = New-Object W+RECT
   [void][W]::GetWindowRect($handle, [ref]$r)
   $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
-  $bmp = New-Object System.Drawing.Bitmap $w, $h
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $hdc = $g.GetHdc()
-  [void][W]::PrintWindow($handle, $hdc, 2)
-  $g.ReleaseHdc($hdc); $g.Dispose()
-  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-  $bmp.Dispose()
-  Write-Detail ('shot ' + $path + ' ' + $w + 'x' + $h)
+  $chosen = $null
+  $method = ''
+  foreach ($m in @(@('PrintWindow with PW_RENDERFULLCONTENT', 2), @('plain PrintWindow', 0))) {
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    try { [void][W]::PrintWindow($handle, $hdc, [uint32]$m[1]) } catch { }
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    if ((Get-BlackFraction $bmp) -lt 0.97) { $chosen = $bmp; $method = $m[0]; break }
+    $bmp.Dispose()
+  }
+  if (-not $chosen) {
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen($r.L, $r.T, 0, 0, (New-Object System.Drawing.Size $w, $h)) } catch { }
+    $g.Dispose()
+    $chosen = $bmp
+    $method = 'a copy of the screen (the window has to stay visible for this one)'
+  }
+  $nonBlack = [int]((1.0 - (Get-BlackFraction $chosen)) * 100)
+  $script:LastCapture = $method
+  $script:LastCaptureNonBlack = $nonBlack
+  return @{ Bitmap = $chosen; Method = $method; Width = $w; Height = $h; NonBlack = $nonBlack }
+}
+
+function Save-Shot($handle, $path) {
+  $shot = Get-WindowBitmap $handle
+  try { $shot.Bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png) }
+  finally { $shot.Bitmap.Dispose() }
+  Write-Action 'screen' ('captured ' + $shot.Width + 'x' + $shot.Height + ' with ' + $shot.Method + '; ' + $shot.NonBlack + '% of the image is not black')
+  Write-Detail ('shot ' + $path + ' ' + $shot.Width + 'x' + $shot.Height + ' via ' + $shot.Method)
 }
 
 function Get-RegionSig($handle, $rx, $ry, $rw, $rh) {
   try {
-    $r = New-Object W+RECT
-    [void][W]::GetWindowRect($handle, [ref]$r)
-    $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
-    $bmp = New-Object System.Drawing.Bitmap $w, $h
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $hdc = $g.GetHdc()
-    [void][W]::PrintWindow($handle, $hdc, 2)
-    $g.ReleaseHdc($hdc); $g.Dispose()
-    $sum = [int64]0
-    $x0 = [Math]::Max([int]$rx, 0); $y0 = [Math]::Max([int]$ry, 0)
-    $x1 = [Math]::Min([int]($rx + $rw), $w - 1); $y1 = [Math]::Min([int]($ry + $rh), $h - 1)
-    for ($y = $y0; $y -lt $y1; $y += 2) {
-      for ($x = $x0; $x -lt $x1; $x += 2) {
-        $px = $bmp.GetPixel($x, $y)
-        $sum += ($px.R + 2 * $px.G + 3 * $px.B)
+    $shot = Get-WindowBitmap $handle
+    $bmp = $shot.Bitmap
+    try {
+      $sum = [int64]0
+      $x0 = [Math]::Max([int]$rx, 0); $y0 = [Math]::Max([int]$ry, 0)
+      $x1 = [Math]::Min([int]($rx + $rw), $bmp.Width - 1); $y1 = [Math]::Min([int]($ry + $rh), $bmp.Height - 1)
+      for ($y = $y0; $y -lt $y1; $y += 2) {
+        for ($x = $x0; $x -lt $x1; $x += 2) {
+          $px = $bmp.GetPixel($x, $y)
+          $sum += ($px.R + 2 * $px.G + 3 * $px.B)
+        }
       }
-    }
-    $bmp.Dispose()
-    return $sum
+      return $sum
+    } finally { $bmp.Dispose() }
   } catch { return [int64]0 }
 }
 
@@ -587,23 +627,21 @@ function Save-SessionShotJpeg($handle, [string]$name) {
 }
 
 function Get-ShotSignature($handle) {
-  $r = New-Object W+RECT
-  [void][W]::GetWindowRect($handle, [ref]$r)
-  $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
-  $bmp = New-Object System.Drawing.Bitmap $w, $h
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $hdc = $g.GetHdc()
-  [void][W]::PrintWindow($handle, $hdc, 2)
-  $g.ReleaseHdc($hdc); $g.Dispose()
-  $sum = [int64]0
-  $sx = [Math]::Max([int]($w / 64), 1); $sy = [Math]::Max([int]($h / 64), 1)
-  for ($y = 0; $y -lt $h; $y += $sy) { for ($x = 0; $x -lt $w; $x += $sx) { $px = $bmp.GetPixel($x, $y); $sum += ($px.R + 2 * $px.G + 3 * $px.B) } }
-  $bmp.Dispose()
-  return $sum
+  $shot = Get-WindowBitmap $handle
+  $bmp = $shot.Bitmap
+  try {
+    $sum = [int64]0
+    $sx = [Math]::Max([int]($bmp.Width / 64), 1); $sy = [Math]::Max([int]($bmp.Height / 64), 1)
+    for ($y = 0; $y -lt $bmp.Height; $y += $sy) {
+      for ($x = 0; $x -lt $bmp.Width; $x += $sx) {
+        $px = $bmp.GetPixel($x, $y)
+        $sum += ($px.R + 2 * $px.G + 3 * $px.B)
+      }
+    }
+    return $sum
+  } finally { $bmp.Dispose() }
 }
 
-# The client's own "You have been disconnected from the server" box draws a light
-# Confirm button at client (405,365). Read in window-relative pixels.
 function Test-DisconnectBox($handle) {
   try {
     $r = New-Object W+RECT
