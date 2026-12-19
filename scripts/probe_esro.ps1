@@ -100,9 +100,9 @@ function Click-Rel($rr,[int]$x,[int]$y,[int]$settleMs=500) {
   [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
 }
 
-function Dump-Packets([string]$name, [double]$t0, [double]$t1, [int]$maxLines = 6000) {
+function Dump-Packets([string]$name, [double]$t0, [double]$t1, [int]$maxLines = 6000, [string]$pcapPath = 'C:\evidence\login.pcap') {
   try {
-    $pcap = 'C:\evidence\login.pcap'
+    $pcap = $pcapPath
     if (-not (Test-Path $pcap)) { Write-Output ("no pcap for " + $name); return }
     $out = Join-Path $docs ("packets_" + $name + ".txt")
     $exe = $null
@@ -141,6 +141,39 @@ function Test-Dialog($handle) {
 }
 
 function Now-Epoch { return [double]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0) }
+
+function Measure-SliderRow($handle, [int]$rowY, [int]$xFrom, [int]$xTo) {
+  try {
+    $r = New-Object W+RECT
+    [W]::GetWindowRect($handle,[ref]$r) | Out-Null
+    $w = [Math]::Max($r.R-$r.L,1); $h = [Math]::Max($r.B-$r.T,1)
+    $bmp = New-Object System.Drawing.Bitmap $w,$h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [W]::PrintWindow($handle,$hdc,2) | Out-Null
+    $g.ReleaseHdc($hdc)
+    $g.Dispose()
+    $xs = New-Object System.Collections.ArrayList
+    if ($rowY -lt $h) {
+      for ($x = $xFrom; $x -lt [Math]::Min($xTo, $w); $x++) {
+        $c = $bmp.GetPixel($x, $rowY)
+        if ($c.R -gt 150 -and $c.G -gt 130 -and $c.B -lt 180) { [void]$xs.Add($x) }
+      }
+    }
+    $bmp.Dispose()
+    if ($xs.Count -lt 10) { return ('row=' + $rowY + ' no-track bright=' + $xs.Count) }
+    $start = $xs[0]; $end = $xs[$xs.Count - 1]
+    $gapStart = -1; $gapEnd = -1; $best = 0
+    for ($i = 1; $i -lt $xs.Count; $i++) {
+      $d = $xs[$i] - $xs[$i-1]
+      if ($d -gt $best -and $d -ge 5) { $best = $d; $gapStart = $xs[$i-1]; $gapEnd = $xs[$i] }
+    }
+    if ($best -eq 0) { return ('row=' + $rowY + ' start=' + $start + ' end=' + $end + ' no-handle-gap') }
+    $handleX = [int](($gapStart + $gapEnd) / 2)
+    $pct = [Math]::Round((($handleX - $start) / [double]($end - $start)) * 100, 1)
+    return ('row=' + $rowY + ' start=' + $start + ' end=' + $end + ' handle=' + $handleX + ' pct=' + $pct + ' gap=' + $gapStart + '-' + $gapEnd)
+  } catch { return ('row=' + $rowY + ' ERR ' + $_) }
+}
 
 function Save-Shot($handle, $path) {
   $r = New-Object W+RECT
@@ -448,7 +481,7 @@ pktmon stop 2>&1 | Select-Object -Last 1
 pktmon etl2txt C:\evidence\launcher.etl -o C:\evidence\launcher.txt 2>&1 | Select-Object -Last 1
 if (Test-Path 'C:\evidence\launcher.txt') {
   Write-Output ("launcher capture bytes=" + (Get-Item 'C:\evidence\launcher.txt').Length)
-  Copy-Item 'C:\evidence\launcher.txt' (Join-Path $docs 'launcher_capture.txt') -Force
+  Write-Output 'launcher text capture stays in C:\evidence only, not committed'
 } else { Write-Output 'launcher capture missing' }
 
 Step 'procmon'
@@ -587,6 +620,10 @@ if ($proc -and -not $proc.HasExited) {
 Step 'macro'
 $macro = Join-Path $client 'MacroAutoLogin.exe'
 if (Test-Path $macro) {
+  pktmon filter remove 2>&1 | Select-Object -Last 1
+  pktmon filter add ESRO -p 18017 2>&1 | Select-Object -Last 1
+  pktmon filter add LAUNCH -p 11101 2>&1 | Select-Object -Last 1
+  pktmon filter list 2>&1 | Select-Object -Last 6
   pktmon start --capture --pkt-size 0 --file C:\evidence\login.etl 2>&1 | Select-Object -Last 2
   Write-Output 'pktmon capture started'
   $mp = Start-Process -FilePath $macro -WorkingDirectory $client -PassThru
@@ -984,25 +1021,23 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     }
     Save-Evidence 'gold-idle'
     if ($script:died -eq 0) {
-      Log 'STAGE Q3: Auto-Potion, HP aim 70 then MP aim 55'
+      Log 'STAGE Q3: Auto-Potion, read the configured thresholds, change nothing'
       Click-Rel $rr 778 313 300
       Start-Sleep -Milliseconds 1200
       Click-Rel $rr 492 256 300
       Start-Sleep -Milliseconds 1500
       Save-Shot $main.H (Join-Path $docs 'q3_potion_open.png')
       Log ('capture q3_potion_open dialog=' + (Test-Dialog $main.H))
-      Click-Rel $rr 449 246 250
-      Start-Sleep -Milliseconds 900
-      Save-Shot $main.H (Join-Path $docs 'q3_potion_hp.png')
-      Log ('capture q3_potion_hp dialog=' + (Test-Dialog $main.H))
-      Click-Rel $rr 408 319 250
-      Start-Sleep -Milliseconds 900
-      Save-Shot $main.H (Join-Path $docs 'q3_potion_mp.png')
-      Log ('capture q3_potion_mp dialog=' + (Test-Dialog $main.H))
-      Click-Rel $rr 357 621 300
-      Start-Sleep -Milliseconds 1200
-      Save-Shot $main.H (Join-Path $docs 'q3_potion_confirmed.png')
-      Log ('capture q3_potion_confirmed dialog=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 300
+      $hpLine = Measure-SliderRow $main.H 244 240 570
+      $mpLine = Measure-SliderRow $main.H 319 240 570
+      Log ('potion readback HP ' + $hpLine)
+      Log ('potion readback MP ' + $mpLine)
+      Save-Shot $main.H (Join-Path $docs 'q3_potion_measured.png')
+      Click-Rel $rr 382 621 300
+      Start-Sleep -Milliseconds 1000
+      Save-Shot $main.H (Join-Path $docs 'q3_potion_cancelled.png')
+      Log ('capture q3_potion_cancelled dialog=' + (Test-Dialog $main.H))
       Save-Evidence 'potions'
       Log 'STAGE Q4: Auto-Hunt on'
       Click-Rel $rr 418 373 250
@@ -1012,6 +1047,13 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Evidence 'hunt-on'
     } else { Log 'STAGE Q3/Q4 skipped: already disconnected' }
     Log 'STAGE Q5: long watch, five minutes, dialog polled every 250 ms'
+    try {
+      pktmon stop 2>&1 | Select-Object -Last 1
+      pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 1
+      pktmon start --capture --pkt-size 0 --file C:\evidence\watch.etl 2>&1 | Select-Object -Last 1
+      Write-Output ('watch capture started at ' + (Now-Epoch))
+    } catch { Write-Output ('ERR watch capture ' + $_) }
+    $script:tWatch0 = Now-Epoch
     $w = 0
     while ($w -lt 300000 -and $script:died -eq 0) {
       Wait-Check 30000
@@ -1089,14 +1131,30 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     } else { Write-Output 'dialog up before the macro, skipping' }
     Write-Output 'stopping the packet capture now so the session can be dumped'
     pktmon stop 2>&1 | Select-Object -Last 1
+    pktmon etl2pcap C:\evidence\watch.etl -o C:\evidence\watch.pcap 2>&1 | Select-Object -Last 1
+    if (Test-Path 'C:\evidence\watch.pcap') { Write-Output ('watch.pcap bytes=' + (Get-Item 'C:\evidence\watch.pcap').Length) }
     pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 1
     if (Test-Path 'C:\evidence\login.pcap') { Write-Output ('login.pcap bytes=' + (Get-Item 'C:\evidence\login.pcap').Length) }
     Dump-Packets 'session' $script:tSession0 (Now-Epoch)
     if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
     if ($script:tMove0) { Dump-Packets 'move' $script:tMove0 $script:tMove1 }
     Dump-Packets 'cal' ($script:tSession0 - 30) ((Now-Epoch) + 5) 30000
-    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 60) ($script:tDeath + 3) 20000 }
-    Save-Evidence 'packets'
+    if ($script:tWatch0) { Dump-Packets 'watch' $script:tWatch0 ((Now-Epoch) + 3) 20000 'C:\evidence\watch.pcap' }
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 60) ($script:tDeath + 3) 20000 'C:\evidence\watch.pcap' }
+    pktmon etl2txt C:\evidence\login.etl -o C:\evidence\login.txt 2>&1 | Select-Object -Last 1
+    try {
+      if (Test-Path 'C:\evidence\login.txt') {
+        $tailf = Join-Path $docs 'login_tail.txt'
+        Get-Content 'C:\evidence\login.txt' -Tail 120 | Set-Content -Path $tailf -Encoding utf8
+        Write-Output ('login tail written: ' + (Get-Item $tailf).Length + ' bytes')
+      }
+    } catch { Write-Output ('ERR login tail ' + $_) }
+    try {
+    Get-ChildItem $docs -File -Include *.pcap,*.etl,*_capture.txt -ErrorAction SilentlyContinue | ForEach-Object {
+      if ($_.Length -gt 500000) { Write-Output ('dropping heavy artefact ' + $_.Name + ' ' + $_.Length); Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
+    }
+  } catch { Write-Output ('ERR sweep ' + $_) }
+  Save-Evidence 'packets'
     Write-Output 'packet stage done, finishing the run here'
     try { Stop-Transcript | Out-Null } catch { }
     exit 0
@@ -1257,7 +1315,7 @@ try {
   pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 2
   if (Test-Path 'C:\evidence\login.pcap') {
     Write-Output ("login.pcap bytes=" + (Get-Item 'C:\evidence\login.pcap').Length)
-    Copy-Item 'C:\evidence\login.pcap' (Join-Path $docs 'login.pcap') -Force -ErrorAction SilentlyContinue
+    Write-Output 'pcap stays in C:\evidence only, not committed'
   }
   if (Test-Path 'C:\evidence\login.txt') { Write-Output ("login.txt bytes=" + (Get-Item 'C:\evidence\login.txt').Length) }
   Write-Output '===== labelled packet dumps ====='
@@ -1272,7 +1330,7 @@ try {
     }
   } catch { Write-Output ('ERR control packets ' + $_) }
   Save-Evidence 'packets'
-  Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
+  Write-Output 'login text capture stays in C:\evidence only, not committed'
 } catch { Write-Output ("ERR capture " + $_) }
 
 Step 'evidence'
