@@ -58,3 +58,19 @@ if (Test-Path $xml) {
     Write-Output $text.Substring($start, [Math]::Min(1400, $text.Length - $start))
   }
 }
+
+  Write-Output '--- the full blob that carries the marker'
+  $mk = '4554574d41524b45523939'
+  $hit = $null
+  foreach ($b in $blobs) { if ($b.Groups[1].Value.ToLower().Contains($mk)) { $hit = $b; break } }
+  if ($hit) {
+    $v = $hit.Groups[1].Value
+    Write-Output ('blob length ' + $v.Length + ' (bytes ' + ($v.Length / 2) + ')')
+    Write-Output $v
+    $idx = $v.ToLower().IndexOf($mk)
+    Write-Output ('marker at hex offset ' + $idx + ', which is ' + ($idx / 2) + ' bytes into the blob')
+    $from = [Math]::Max(0, $idx - 160)
+    Write-Output ('context before the marker: ' + $v.Substring($from, [Math]::Min($idx - $from, 200)))
+  } else { Write-Output 'the marker blob was not found among the long blobs' }
+
+}

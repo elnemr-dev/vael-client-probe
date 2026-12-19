@@ -7,7 +7,7 @@ $docs = Join-Path $env:GITHUB_WORKSPACE 'docs'
 New-Item -ItemType Directory -Force $docs | Out-Null
 try { Start-Transcript -Path (Join-Path $docs 'transcript.txt') -Force | Out-Null } catch { }
 
-# TEMPORARY etw format probe v2, remove after reading the result
+# TEMPORARY etw format probe v3, remove after reading the result
 & (Join-Path $PSScriptRoot 'etw_format_probe.ps1')
 exit 0
 
