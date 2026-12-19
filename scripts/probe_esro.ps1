@@ -502,14 +502,39 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Step 'login input'
   [W]::ShowWindow($main.H, 9) | Out-Null
   [W]::SetForegroundWindow($main.H) | Out-Null
-  Start-Sleep -Milliseconds 1000
+  Start-Sleep -Milliseconds 1200
   Write-Output ("foreground match: " + ([W]::GetForegroundWindow() -eq $main.H))
-  [W]::TypeText($u); Start-Sleep -Milliseconds 500
-  [W]::Key(0x09); Start-Sleep -Milliseconds 400
-  [W]::TypeText($pw); Start-Sleep -Milliseconds 500
-  [W]::Key(0x0D)
-  Write-Output 'credentials submitted'
-  Start-Sleep -Seconds 8
+  $sigForm = Get-ShotSig $main.H
+  Write-Output ("login form signature " + $sigForm)
+  for ($attempt = 1; $attempt -le 2; $attempt++) {
+    Write-Output ("login attempt " + $attempt)
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 432), ([int]$rr.T + 368))
+    Start-Sleep -Milliseconds 300
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Milliseconds 700
+    [W]::TypeText($u)
+    Start-Sleep -Milliseconds 600
+    Save-Shot $main.H (Join-Path $docs ("login_id_" + $attempt + ".png"))
+    $sigId = Get-ShotSig $main.H
+    Write-Output ("id field delta=" + [Math]::Abs($sigId - $sigForm))
+    [W]::Key(0x09)
+    Start-Sleep -Milliseconds 400
+    [W]::TypeText($pw)
+    Start-Sleep -Milliseconds 600
+    Save-Shot $main.H (Join-Path $docs ("login_typed_" + $attempt + ".png"))
+    [W]::Key(0x0D)
+    Write-Output 'credentials submitted'
+    Start-Sleep -Seconds 9
+    Save-Shot $main.H (Join-Path $docs ("login_result_" + $attempt + ".png"))
+    Save-Desktop (Join-Path $docs ("login_result_" + $attempt + "_screen.png"))
+    $sigR = Get-ShotSig $main.H
+    $dl = [Math]::Abs($sigR - $sigForm)
+    Write-Output ("after submit delta_vs_form=" + $dl)
+    if ($dl -gt 100000) { Write-Output 'screen changed after login, going on'; break }
+    Write-Output 'screen still looks like the login form, trying once more'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 500
+  }
   Save-Shot $main.H (Join-Path $docs 'login_typed.png')
   Save-Desktop (Join-Path $docs 'login_typed_screen.png')
   Write-Output 'CREATE PIN: clicking the button seen at 537,588, then fallbacks'
