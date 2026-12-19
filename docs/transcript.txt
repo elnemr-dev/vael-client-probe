@@ -482,3 +482,29 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 13783a9] stage world-quiet
+ 2 files changed, 111 insertions(+)
+   c1d2e44..13783a9  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+arrow direction test starts at once, 3s per arrow, capture after each
+saved D:\a\vael-client-probe\vael-client-probe\docs\w_UP.png 806x629
+arrow UP done dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w_LEFT.png 806x629
+arrow LEFT done dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w_DOWN.png 806x629
+arrow DOWN done dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w_RIGHT.png 806x629
+arrow RIGHT done dialog=False
+keeping the session alive with a small ground click every 5s
+saved D:\a\vael-client-probe\vael-client-probe\docs\alive_1.png 806x629
+alive t+5 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\alive_2.png 806x629
+alive t+10 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\alive_3.png 806x629
+alive t+15 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\alive_4.png 806x629
+alive t+20 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\alive_5.png 806x629
+alive t+25 dialog=False
