@@ -501,3 +501,89 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 341d1cb] stage world-quiet
+ 2 files changed, 22 insertions(+)
+   c89690f..341d1cb  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T16:30:36.013Z LOG world appears dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T16:30:36.313Z LOG capture w0 written dialog=False
+2026-12-19T16:30:36.328Z LOG STAGE P0: photograph the world as it appears
+saved D:\a\vael-client-probe\vael-client-probe\docs\p0_world.png 806x629
+2026-12-19T16:30:36.583Z LOG capture p0_world dialog=False
+2026-12-19T16:30:36.583Z LOG STAGE P1: bag before the hunt
+saved D:\a\vael-client-probe\vael-client-probe\docs\bag_before.png 806x629
+2026-12-19T16:30:38.644Z LOG capture bag_before dialog=False
+2026-12-19T16:30:39.701Z LOG STAGE P2: open the macro panel
+saved D:\a\vael-client-probe\vael-client-probe\docs\p2_macro.png 806x629
+2026-12-19T16:30:41.736Z LOG capture p2_macro dialog=False
+2026-12-19T16:30:41.761Z LOG STAGE P3: Auto-Potion options, capture, set HP 70 and MP 55 from the keyboard, capture, confirm
+saved D:\a\vael-client-probe\vael-client-probe\docs\potion_1_open.png 806x629
+2026-12-19T16:30:44.036Z LOG capture potion_1_open dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\potion_2_typed.png 806x629
+2026-12-19T16:30:46.588Z LOG capture potion_2_typed dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\potion_3_confirmed.png 806x629
+2026-12-19T16:30:48.568Z LOG capture potion_3_confirmed dialog=False
+2026-12-19T16:30:48.586Z LOG STAGE P4: Auto-Skills options, capture the dialog only
+saved D:\a\vael-client-probe\vael-client-probe\docs\skills_1_open.png 806x629
+2026-12-19T16:30:50.932Z LOG capture skills_1_open dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\skills_2_closed.png 806x629
+2026-12-19T16:30:52.407Z LOG capture skills_2_closed dialog=False
+2026-12-19T16:30:52.426Z LOG STAGE P5: switch Auto-Hunt on
+saved D:\a\vael-client-probe\vael-client-probe\docs\p5_autohunt.png 806x629
+2026-12-19T16:30:54.564Z LOG capture p5_autohunt dialog=False
+2026-12-19T16:30:54.574Z LOG STAGE P6: hunt, capturing every fifteen seconds
+saved D:\a\vael-client-probe\vael-client-probe\docs\p6_hunt_1.png 806x629
+2026-12-19T16:31:15.271Z LOG capture p6_hunt_1 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\p6_hunt_2.png 806x629
+2026-12-19T16:31:36.692Z LOG capture p6_hunt_2 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\p6_hunt_3.png 806x629
+2026-12-19T16:31:57.713Z LOG capture p6_hunt_3 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\p6_hunt_4.png 806x629
+2026-12-19T16:32:19.851Z LOG capture p6_hunt_4 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\p6_hunt_5.png 806x629
+2026-12-19T16:32:40.522Z LOG capture p6_hunt_5 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\p6_hunt_6.png 806x629
+2026-12-19T16:33:00.827Z LOG capture p6_hunt_6 dialog=False
+2026-12-19T16:33:00.837Z LOG STAGE P7: close the macro panel and photograph the bag after the hunt
+saved D:\a\vael-client-probe\vael-client-probe\docs\bag_after.png 806x629
+2026-12-19T16:33:04.013Z LOG capture bag_after dialog=False
+2026-12-19T16:33:04.959Z LOG STAGE P8: end of run
+
+===== setting folder dump =====
+== SET chop.dat bytes=5
+ASCII: .....
+== SET ExtraMenu.dat bytes=5
+ASCII: .....
+== SET FPSPingPos.dat bytes=8
+ASCII: :.......
+== SET GameStatus.dat bytes=20
+ASCII: ?.<.................
+== SET gmwpfort.dat bytes=1336
+ASCII: *.......Frozen_Temple.?......{?+A............boss.?..??rD?~.??.}D........garden?}...`?D.??C?.?D........gmroom.?..??.?s?<?..??........arabiancoast_P...??D&x.D??RD........route2?f....JC.....??D........test1.?......{?+A............Const_PVP_IN?W....?D#!?B../D........Sky_Fire?c...??D?.?@.`?D........Sky_Ice?c...??D???@.@?D........Team1?y..../C?:.D.??D........baghdadZX..???D??l?.??C........crash?z....HD???C..?B........forsaken?T?...pD?'?C.??D........route1?Y.../\C????b??D........survival1?c..??dD0.?:1.MD........tougi?~...??D?!-D.??D........Purple_Temple.?...?VD|?.?.?uD........sky?c...`?D???@..?D........surv2?c..?.?D??.D?.?C........LoL?O...?RD..4C.??D........Sky_Poison?Y...??D???@.`?D........clonesT...?8D??.E??.D........petraMS...H?D?Wc?lC?D........surv3?c..???D?IaB?.?C........Fire_Temple.?......{?+A............Team2?y....?B?:.D.??D........muhan2?i..$."C z?C??zD........prison.?..??.D?/?A(???........square?W....?D???B../D........survivaltest?c...?tD???:??9De.......Sky_Purble?V...??D8qn?..?D........jupiter.?....qD?~.???xD........lab_new?B..?_?D?.?:???D........muhan1?i...?RD??.D..vD........thiefboss.?..%.???c?A..?B........arena_flag_vtx?y...??C?.?D.??D........jupiternew.?....??????..?@........Const_PVP_OUT?W....?C..?B..?C........Poison_Temple.?...?VD??.?.?uD........const]=..?Y?C....???D........defendtower?~..??oD.?ZC.`?D>...
+== SET settingsv2.json bytes=307
+ASCII: {..    "disableItemEffects": false,..    "disableSkillEffects": false,..    "enableBackgroundRender": false,..    "enableFpsPing": false,..    "hideAttackPets": false,..    "hideGrabPets": false,..    "hitAlert": true,..    "infiniteZoom": true,..    "keepUniqueSelected": false,..    "uniqueSound": true..}
+== SET SilkStallOption.dat bytes=1
+ASCII: .
+== SET SRChattingBlockingList.dat bytes=8
+ASCII: ........
+== SET SRExtQSOption.dat bytes=10
+ASCII: ..........
+== SET SRExtQSOption2.dat bytes=24
+ASCII: b...?...................
+== SET SRExtQSOption3.dat bytes=10
+ASCII: s?@$?h?b?.
+== SET SROptionSet.dat bytes=681
+ASCII: .....'.............................................................................................?....?....?... ...?...X...e.....f.....g.....h.....i.....j.....k.....l.....m.....n.....o.....p.....q.....r...oos.....Y....Z....[... ...\...X...?...3...?...3...?...3...?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?....?...C...?...I...?...S...?...A...?...P...?...Q...?...U...?...M...?.......?...H...?...Z...?...X...?...N...?...G...?...-...?...$...?...!...?.......?...#...?..."...?...R...?...T...?...W...?...E...?...Y...?.......?.......?.......?.......?...L...?.......?............
+== SET uniqueinrange.dat bytes=0
+ASCII:
+== SET wndpos.dat bytes=104
+ASCII: ........ ...X...S.......................?...?...d...d...d...d...d...d...d...d...d...d...d...d...d...d...
+
+===== settings dump =====
+== SROptionSet.dat bytes=681
+0D-00-00-00-0F-27-00-00-00-01-00-00-00-02-02-02-00-00-00-04-04-03-00-00-00-04-04-04-00-00-00-01-01-05-00-00-00-02-02-06-00-00-00-01-01-07-00-00-00-01-01-08-00-00-00-01-01-09-00-00-00-02-02-0A-00-00-00-01-01-0B-00-00-00-00-00-0C-00-00-00-01-01-0D-00-00-00-02-02-0E-00-00-00-12-12-0F-00-00-00-00-00-F5-01-00-00-04-F6-01-00-00-02-F7-01-00-00-20-03-00-00-F8-01-00-00-58-02-00-00-65-00-00-00-02-01-66-00-00-00-04-02-67-00-00-00-04-02-68-00-00-00-01-00-69-00-00-00-02-01-6A-00-00-00-01-01-6B-00-00-00-01-01-6C-00-00-00-01-01-6D-00-00-00-02-01-6E-00-00-00-01-01-6F-00-00-00-01-01-70-00-00-00-01-01-71-00-00-00-02-02-72-00-00-00-6F-6F-73-00-00-00-00-00-59-02-00-00-02-5A-02-00-00-02-5B-02-00-00-20-03-00-00-5C-02-00-00-58-02-00-00-E9-03-00-00-33-00-00-00-EA-03-00-00-33-00-00-00-EB-03-00-00-33-00-00-00-EC-03-00-00-00-ED-03-00-00-00-EE-03-00-00-00-D1-07-00-00-01-D2-07-00-00-01-D3-07-00-00-01-D4-07-00-00-01-D5-07-00-00-01-D6-07-00-00-01-D7-07-00-00-01-D8-07-00-00-01-D9-07-00-00-01-DA-07-00-00-01-DB-07-00-00-01-DC-07-00-00-01-DD-07-00-00-01-DE-07-00-00-01-DF-07-00-00-01-E0-07-00-00-01-E1-07-00-00-01-E2-07-00-00-00-E3-07-00-00-01-E4-07-00-00-01-E5-07-00-00-01-E6-07-00-00-01-E7-07-00-00-01-E8-07-00-00-01-E9-07-00-00-01-EA-07-00-00-01-EB-07-00-00-01-EC-07-00-00-00-B9-0B-00-00-43-00-00-00-BA-0B-00-00-49-00-00-00-BB-0B-00-00-53-00-00-00-BC-0B-00-00-41-00-00-00-BD-0B-00-00-50-00-00-00-BE-0B-00-00-51-00-00-00-BF-0B-00-00-55-00-00-00-C0-0B-00-00-4D-00-00-00-C1-0B-00-00-09-00-00-00-C3-0B-00-00-48-00-00-00-C4-0B-00-00-5A-00-00-00-C5-0B-00-00-58-00-00-00-C6-0B-00-00-4E-00-00-00-C7-0B-00-00-47-00-00-00-C8-0B-00-00-2D-00-00-00-C9-0B-00-00-24-00-00-00-CA-0B-00-00-21-00-00-00-CB-0B-00-00-2E-00-00-00-CC-0B-00-00-23-00-00-00-CD-0B-00-00-22-00-00-00-CF-0B-00-00-52-00-00-00-D0-0B-00-00-54-00-00-00-D1-0B-00-00-57-00-00-00-D2-0B-00-00-45-00-00-00-D3-0B-00-00-59-00-00-00-D5-0B-00-00-00-00-00-00-D6-0B-00-00-00-00-00-00-D7-0B-00-00-00-00-00-00-D8-0B-00-00-00-00-00-00-D9-0B-00-00-4C-00-00-00-DA-0B-00-00-00-00-00-00-DB-0B-00-00-00-00-00-00-1D-0C-00-00-00
+== settingsv2.json bytes=307
+7B-0D-0A-20-20-20-20-22-64-69-73-61-62-6C-65-49-74-65-6D-45-66-66-65-63-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-64-69-73-61-62-6C-65-53-6B-69-6C-6C-45-66-66-65-63-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-65-6E-61-62-6C-65-42-61-63-6B-67-72-6F-75-6E-64-52-65-6E-64-65-72-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-65-6E-61-62-6C-65-46-70-73-50-69-6E-67-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-64-65-41-74-74-61-63-6B-50-65-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-64-65-47-72-61-62-50-65-74-73-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-68-69-74-41-6C-65-72-74-22-3A-20-74-72-75-65-2C-0D-0A-20-20-20-20-22-69-6E-66-69-6E-69-74-65-5A-6F-6F-6D-22-3A-20-74-72-75-65-2C-0D-0A-20-20-20-20-22-6B-65-65-70-55-6E-69-71-75-65-53-65-6C-65-63-74-65-64-22-3A-20-66-61-6C-73-65-2C-0D-0A-20-20-20-20-22-75-6E-69-71-75-65-53-6F-75-6E-64-22-3A-20-74-72-75-65-0D-0A-7D
+2026-12-19T16:33:09.089Z LOG keyboard section over dialog=False
