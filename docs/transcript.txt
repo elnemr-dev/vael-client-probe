@@ -605,3 +605,35 @@ ASCII: ........ ...X...S.......................?...?...d...d...d...d...d...d...d
 2026-12-19T19:22:44.079Z LOG keyboard section over dialog=True
 [main e3d7f84] stage walk
  1 file changed, 14 insertions(+)
+
+   ec1ef2a..e3d7f84  main -> main
+evidence pushed: walk
+dialog up before the macro, skipping
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\watch.etl (No events lost)
+Formatted file:      C:\evidence\watch.pcap
+watch.pcap bytes=188
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=498476
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=552 flows=4
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt lines=492 flows=4
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_cal.txt lines=896 flows=4
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_cal.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_watch.txt lines=0 flows=0
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_watch.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt lines=0 flows=0
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt
+Formatted file:      C:\evidence\login.txt
+login tail written: 18163 bytes
+ create mode 100644 docs/login_tail.txt
+ create mode 100644 docs/packets_watch.txt
+
+   e3d7f84..79eb09e  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219192252
+**********************
