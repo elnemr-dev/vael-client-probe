@@ -525,3 +525,16 @@ after 8s dialog=False helper=False
 2026-12-19T19:21:49.544Z LOG world appears dialog=False
 [main 688aba2] stage world-entry-drop-check
  1 file changed, 7 insertions(+)
+
+   95262e9..688aba2  main -> main
+evidence pushed: world-entry-drop-check
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T19:21:52.080Z LOG capture w0 written dialog=False
+2026-12-19T19:21:52.088Z LOG STAGE Q0: photograph the world
+saved D:\a\vael-client-probe\vael-client-probe\docs\q0_world.png 806x629
+2026-12-19T19:21:52.223Z LOG capture q0_world dialog=False
+2026-12-19T19:21:52.224Z LOG STAGE Q1: bag before, gold read
+saved D:\a\vael-client-probe\vael-client-probe\docs\q1_bag_before.png 806x629
+2026-12-19T19:21:54.273Z LOG capture q1_bag_before dialog=False
+[main 245f703] stage gold-before
+ 4 files changed, 7 insertions(+)
