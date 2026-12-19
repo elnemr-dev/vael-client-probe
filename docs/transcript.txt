@@ -456,3 +456,36 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quiet capture, then walk out before touching the macro
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main e76f957] stage world-quiet
+ 3 files changed, 454 insertions(+)
+   d1259a7..e76f957  main -> main
+evidence pushed: world-quiet
+walking south out of Jangan: ground clicks, captures every 10 steps, no teleport
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_10.png 806x629
+walk step 10
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_20.png 806x629
+walk step 20
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_30.png 806x629
+walk step 30
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_40.png 806x629
+walk step 40
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_50.png 806x629
+walk step 50
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_60.png 806x629
+walk step 60
+ create mode 100644 docs/walk_out_50.png
+ create mode 100644 docs/walk_out_60.png
+   e76f957..134e83a  main -> main
+evidence pushed: walk-out-1
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_70.png 806x629
+walk step 70
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_80.png 806x629
+walk step 80
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_90.png 806x629
+walk step 90
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_100.png 806x629
+walk step 100
+PS>TerminatingError(): "The pipeline has been stopped."
+>> TerminatingError(): "The pipeline has been stopped."
+>> $global:?
+True
