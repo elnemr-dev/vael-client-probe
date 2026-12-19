@@ -72,11 +72,11 @@ function Save-Evidence([string]$stage) {
     $repo = $env:GITHUB_WORKSPACE
     git -C $repo add -A docs 2>&1 | Out-Null
     git -C $repo -c user.email=actions@github.com -c user.name=probe commit -m ("stage " + $stage) 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Output $_ }
-    for ($i = 1; $i -le 3; $i++) {
+    for ($i = 1; $i -le 6; $i++) {
       git -C $repo pull --rebase --autostash origin main 2>&1 | Out-Null
       git -C $repo push 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Output $_ }
       if ($LASTEXITCODE -eq 0) { Write-Output ("evidence pushed: " + $stage); return }
-      Start-Sleep -Seconds 5
+      Start-Sleep -Seconds 8
     }
     Write-Output ("evidence push failed after 3 tries: " + $stage)
   } catch { Write-Output ("ERR evidence " + $stage + " " + $_) }
@@ -852,7 +852,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: settle 10 seconds, then one ground click at a time with a 15 second check after each'
+    Write-Output 'in game: settle 10 seconds, then one ground click at a time until the link dies'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
@@ -860,35 +860,31 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Evidence 'world-quiet'
     Start-Sleep -Seconds 10
     Write-Output ('alive after 10s settle: ' + (Test-Alive $proc.Id))
-    Save-Shot $main.H (Join-Path $docs 'alive_10.png')
     $script:tDeath = 0
     $pts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530),@(700,470),@(480,520),@(620,540))
     for ($i = 0; $i -lt 8; $i++) {
       $p = $pts[$i]
       [W]::SetForegroundWindow($main.H) | Out-Null
       Click-Rel $rr $p[0] $p[1] (Get-Random -Minimum 80 -Maximum 200)
-      Write-Output ('click ' + ($i + 1) + ' sent at ' + $p[0] + ',' + $p[1])
-      Start-Sleep -Seconds 15
+      Write-Output ('click ' + ($i + 1) + ' sent at ' + $p[0] + ',' + $p[1] + ' epoch=' + (Now-Epoch))
+      Start-Sleep -Seconds 12
       $a = Test-Alive $proc.Id
       Save-Shot $main.H (Join-Path $docs ('oneclick_' + ($i + 1) + '.png'))
       Write-Output ('after click ' + ($i + 1) + ' alive=' + $a)
       if (-not $a) { $script:tDeath = Now-Epoch; Write-Output ('LINK DIED after click ' + ($i + 1)); break }
     }
     Save-Evidence 'oneclick'
-    if ($script:tDeath -gt 0) {
-      Write-Output 'clicking Confirm on the disconnect dialog to see which screen comes back'
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 300
-      Click-Rel $rr 405 365 300
-      Start-Sleep -Seconds 3
-      Save-Shot $main.H (Join-Path $docs 'after_confirm_1.png')
-      Save-Desktop (Join-Path $docs 'after_confirm_1_screen.png')
-      Start-Sleep -Seconds 3
-      Save-Shot $main.H (Join-Path $docs 'after_confirm_2.png')
-      Save-Evidence 'after-confirm'
-    } else {
-      Write-Output 'survived all eight single clicks'
-    }
+    Write-Output 'stopping the packet capture now so the pre-death window can be dumped'
+    pktmon stop 2>&1 | Select-Object -Last 1
+    pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 1
+    if (Test-Path 'C:\evidence\login.pcap') { Write-Output ('login.pcap bytes=' + (Get-Item 'C:\evidence\login.pcap').Length) }
+    Dump-Packets 'session' $script:tSession0 (Now-Epoch)
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 45) ($script:tDeath + 5) }
+    Save-Evidence 'packets'
+    Write-Output 'packet stage done, finishing the run here'
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 0
+
 
 
 
