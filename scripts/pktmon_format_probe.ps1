@@ -1,51 +1,112 @@
-# Temporary: what does pktmon real-time actually print, and does it include payload bytes?
-# Answers one question: can the bot read game packets live from pktmon's console output,
-# or does it have to rotate short ETL captures instead?
+# Temporary: can a raw socket (SIO_RCVALL, admin, no driver) give us live TCP payloads
+# in BOTH directions? pktmon real-time only prints one-line summaries with no payload,
+# so this decides the transport for the bot's packet reader.
 $ErrorActionPreference = 'Continue'
-New-Item -ItemType Directory -Force C:\evidence | Out-Null
-$out = 'C:\evidence\pktmon_rt.txt'
-$err = 'C:\evidence\pktmon_rt_err.txt'
-Remove-Item $out, $err -ErrorAction SilentlyContinue
 
-Write-Output ('pktmon present: ' + [bool](Get-Command pktmon -ErrorAction SilentlyContinue))
-pktmon filter remove 2>&1 | Out-Null
-pktmon filter add -p 80 -m tcp 2>&1 | Out-Null
-Write-Output '--- filters'
-pktmon filter list 2>&1 | Write-Output
+$cs = @'
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
 
-$proc = Start-Process pktmon -ArgumentList @('start', '--capture', '--pkt-size', '0', '--log-mode', 'real-time') `
-  -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -PassThru
-Start-Sleep -Seconds 2
+public class RawSniff {
+  Socket s; Thread t; volatile bool run;
+  public IPAddress local;
+  public int outPkts, inPkts, tcpPkts;
+  public List<string> outPayloads = new List<string>();
+  public List<string> inPayloads = new List<string>();
+  public string err = "";
 
+  public void Start(string localIp) {
+    local = IPAddress.Parse(localIp);
+    s = new Socket(AddressFamily.InterNetwork, SocketType.Raw, ProtocolType.IP);
+    s.Bind(new IPEndPoint(local, 0));
+    s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.HeaderIncluded, true);
+    byte[] inVal = BitConverter.GetBytes(1);
+    byte[] outVal = new byte[4];
+    s.IOControl(unchecked((int)0x98000001), inVal, outVal);
+    run = true;
+    t = new Thread(Loop); t.IsBackground = true; t.Start();
+  }
+  public void Stop() {
+    run = false;
+    try { if (s != null) s.Close(); } catch { }
+  }
+  void Loop() {
+    byte[] buf = new byte[65575];
+    while (run) {
+      try {
+        int n = s.Receive(buf);
+        Parse(buf, n);
+      } catch (Exception e) {
+        if (!run) break;
+        err = e.Message;
+        Thread.Sleep(10);
+      }
+    }
+  }
+  void Parse(byte[] b, int n) {
+    if (n < 20) return;
+    int ihl = (b[0] & 0x0f) * 4;
+    if (ihl < 20 || n < ihl + 20) return;
+    if (b[9] != 6) return;
+    tcpPkts++;
+    string src = b[12] + "." + b[13] + "." + b[14] + "." + b[15];
+    string dst = b[16] + "." + b[17] + "." + b[18] + "." + b[19];
+    int sport = (b[ihl] << 8) | b[ihl + 1];
+    int dport = (b[ihl + 2] << 8) | b[ihl + 3];
+    int doff = (b[ihl + 12] >> 4) * 4;
+    int poff = ihl + doff;
+    int plen = n - poff;
+    bool outbound = src == local.ToString();
+    if (outbound) outPkts++; else inPkts++;
+    if (plen <= 0) return;
+    string text = Encoding.ASCII.GetString(b, poff, Math.Min(plen, 200));
+    if (outbound) { if (outPayloads.Count < 20) outPayloads.Add(sport + ">" + dport + " " + text.Replace("\r", " ").Replace("\n", " ")); }
+    else { if (inPayloads.Count < 20) inPayloads.Add(sport + ">" + dport + " " + text.Replace("\r", " ").Replace("\n", " ")); }
+  }
+}
+'@
+Add-Type -TypeDefinition $cs
+
+# primary IPv4 address, the one with the default route
+$ip = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null } | Select-Object -First 1).IPv4Address.IPAddress
+Write-Output ("local ip: " + $ip)
+
+$sn = New-Object RawSniff
 try {
-  $r = Invoke-WebRequest -Uri 'http://example.com/' -UseBasicParsing -TimeoutSec 15
-  Write-Output ('http status ' + $r.StatusCode)
-} catch { Write-Output ('http failed: ' + $_.Exception.Message) }
+  $sn.Start($ip)
+  Write-Output 'raw socket open'
+} catch {
+  Write-Output ('raw socket failed: ' + $_.Exception.Message)
+  exit 0
+}
+Start-Sleep -Milliseconds 300
 
+$marker = 'RAWSOCKMARKER12345'
 try {
   $c = New-Object System.Net.Sockets.TcpClient
   $c.Connect('example.com', 80)
-  $s = $c.GetStream()
-  $msg = [Text.Encoding]::ASCII.GetBytes("GET /MARKERX HTTP/1.0`r`nHost: example.com`r`n`r`n")
-  $s.Write($msg, 0, $msg.Length); $s.Flush()
-  Start-Sleep -Milliseconds 500
+  $st = $c.GetStream()
+  $msg = [Text.Encoding]::ASCII.GetBytes("GET /$marker HTTP/1.0`r`nHost: example.com`r`n`r`n")
+  $st.Write($msg, 0, $msg.Length); $st.Flush()
+  $buf = New-Object byte[] 1024
+  $read = $st.Read($buf, 0, $buf.Length)
+  Write-Output ('read ' + $read + ' bytes back: ' + [Text.Encoding]::ASCII.GetString($buf, 0, [Math]::Min(40, $read)).Replace("`r", " ").Replace("`n", " "))
   $c.Close()
-  Write-Output 'raw tcp sent'
-} catch { Write-Output ('raw tcp failed: ' + $_.Exception.Message) }
+} catch { Write-Output ('tcp test failed: ' + $_.Exception.Message) }
 
-Start-Sleep -Seconds 3
-pktmon stop 2>&1 | Write-Output
-Start-Sleep -Seconds 1
-try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { }
+Start-Sleep -Milliseconds 800
+$sn.Stop()
+Start-Sleep -Milliseconds 200
 
-$lines = @(Get-Content $out -ErrorAction SilentlyContinue)
-Write-Output ('real-time lines: ' + $lines.Count)
-Write-Output '--- first 30 lines'
-$lines | Select-Object -First 30 | Write-Output
-Write-Output '--- lines containing MARKERX in hex (4d41524b455258) or GET (47455420)'
-$lines | Select-String -SimpleMatch '4d41524b455258' | Select-Object -First 3 | ForEach-Object { $_.Line }
-$lines | Select-String -SimpleMatch '47455420' | Select-Object -First 3 | ForEach-Object { $_.Line }
-Write-Output '--- last 15 lines'
-$lines | Select-Object -Last 15 | Write-Output
-Write-Output '--- stderr'
-Get-Content $err -ErrorAction SilentlyContinue | Select-Object -First 20 | Write-Output
+Write-Output ('tcp packets seen: ' + $sn.tcpPkts + ', outbound ' + $sn.outPkts + ', inbound ' + $sn.inPkts)
+Write-Output ('socket error: ' + $sn.err)
+Write-Output '--- outbound payloads (first 10)'
+$sn.outPayloads | Select-Object -First 10 | ForEach-Object { Write-Output ('  ' + $_) }
+Write-Output '--- inbound payloads (first 10)'
+$sn.inPayloads | Select-Object -First 10 | ForEach-Object { Write-Output ('  ' + $_) }
+Write-Output ('marker found outbound: ' + [bool]($sn.outPayloads | Where-Object { $_ -like "*$marker*" }))
+Write-Output ('http answer found inbound: ' + [bool]($sn.inPayloads | Where-Object { $_ -like '*HTTP/1*' }))
