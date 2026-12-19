@@ -763,6 +763,17 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'cs_1_screen.png')
     Start-Sleep -Seconds 4
     Save-Shot $main.H (Join-Path $docs 'cs_2.png')
+    Write-Output 'leaving the creation screen with Cancel to reach the character list'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 745), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 600
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'cs_list_1.png')
+    Save-Desktop (Join-Path $docs 'cs_list_1_screen.png')
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'cs_list_2.png')
     Write-Output 'selecting Capo080 then trying a double click and Enter to enter the world'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
