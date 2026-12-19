@@ -951,67 +951,55 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Shot $main.H (Join-Path $docs ('s_' + $tag + '.png'))
       Log ('capture s_' + $tag + ' dialog=' + (Test-Dialog $main.H))
     }
+    Log 'STAGE I: open the bag and photograph it. nothing is used, nothing is dragged, no blind clicks in the bag'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    Log ('INV key I down dialog-before=' + (Test-Dialog $main.H))
+    [W]::KeyDown([uint16]0x49)
+    Start-Sleep -Milliseconds 130
+    [W]::KeyUp([uint16]0x49)
+    Start-Sleep -Milliseconds 1300
+    Save-Shot $main.H (Join-Path $docs 'inv_1.png')
+    Log ('capture inv_1 dialog=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 500
+    Log 'INV closing the bag with the same key'
+    [W]::KeyDown([uint16]0x49)
+    Start-Sleep -Milliseconds 130
+    [W]::KeyUp([uint16]0x49)
+    Start-Sleep -Milliseconds 900
+    Save-Shot $main.H (Join-Path $docs 'inv_closed.png')
+    Log ('capture inv_closed dialog=' + (Test-Dialog $main.H))
     Save-Shot $main.H (Join-Path $docs 's0_spawn.png')
     Log ('capture s0_spawn dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE 0: click-to-move out of the spawn corner, eight clicks across open ground'
-    $script:moved0 = 0
+    Log 'STAGE A: rotate the camera right by 400 px, the direction that has worked twice'
     $sigA = Get-ShotSig $main.H
-    $pts = @(@(250,420),@(250,420),@(200,380),@(200,380),@(320,450),@(320,450),@(380,470),@(380,470))
-    $ci = 0
-    foreach ($p in $pts) {
-      $ci++
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('CLICKTO ' + $ci + ' at ' + $p[0] + ',' + $p[1] + ' dialog-before=' + (Test-Dialog $main.H))
-      Click-Rel $rr $p[0] $p[1] 200
-      Wait-Check 1400
-      $sigB = Get-ShotSig $main.H
-      $d = [Math]::Abs($sigB - $sigA)
-      Log ('CLICKTO ' + $ci + ' sigdelta=' + $d)
-      Save-Shot $main.H (Join-Path $docs ('s0_click_' + $ci + '.png'))
-      if ($d -gt 120000) { $script:moved0 = 1; Log ('STAGE 0 MOVED at click ' + $ci) ; break }
-      $sigA = $sigB
-    }
-    Save-Shot $main.H (Join-Path $docs 's0_done.png')
-    Log ('capture s0_done dialog=' + (Test-Dialog $main.H))
-    if ($script:moved0 -eq 0) {
-      Log 'STAGE 0 FAILED - no view change from eight clicks, stopping the movement test here so the result is not confounded'
-    } else {
-      Log 'STAGE 1: turn about 180 degrees with one large slow jittered right-drag, no arrow pressed'
-      $sigR0 = Get-ShotSig $main.H
-      Save-Shot $main.H (Join-Path $docs 's1_before.png')
-      Log ('capture s1_before dialog=' + (Test-Dialog $main.H))
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('RIGHTDRAG s1 dx=-700 steps=28 slow dialog-before=' + (Test-Dialog $main.H))
-      RightDragSlow -700 0 28
-      Log ('RIGHTDRAG s1 done dialog=' + (Test-Dialog $main.H))
-      Start-Sleep -Milliseconds 600
-      $sigR1 = Get-ShotSig $main.H
-      Log ('ROTATION s1 sigdelta=' + ([Math]::Abs($sigR1 - $sigR0)))
-      Save-Shot $main.H (Join-Path $docs 's1_after_drag.png')
-      Log ('capture s1_after_drag dialog=' + (Test-Dialog $main.H))
-      Log 'STAGE 2: one UP press with the facing from stage 1'
-      PressUp 'stage2_step' 900
-      Log 'STAGE 3: turn the other way with one large slow drag, then one UP press'
-      Save-Shot $main.H (Join-Path $docs 's3_before.png')
-      Log ('capture s3_before dialog=' + (Test-Dialog $main.H))
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('RIGHTDRAG s3 dx=+700 steps=28 slow dialog-before=' + (Test-Dialog $main.H))
-      RightDragSlow 700 0 28
-      Log ('RIGHTDRAG s3 done dialog=' + (Test-Dialog $main.H))
-      Start-Sleep -Milliseconds 600
-      Save-Shot $main.H (Join-Path $docs 's3_after_drag.png')
-      Log ('capture s3_after_drag dialog=' + (Test-Dialog $main.H))
-      PressUp 'stage3_step' 900
-      Log 'STAGE 4: click-to-move to a far point up-screen, which should turn him and walk him'
-      Save-Shot $main.H (Join-Path $docs 's4_before.png')
-      Log ('capture s4_before dialog=' + (Test-Dialog $main.H))
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('CLICKFAR at 400,150 dialog-before=' + (Test-Dialog $main.H))
-      Click-Rel $rr 400 150 200
-      Wait-Check 2500
-      Save-Shot $main.H (Join-Path $docs 's4_after.png')
-      Log ('capture s4_after dialog=' + (Test-Dialog $main.H))
-    }
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('RIGHTDRAG A dx=+400 steps=16 dialog-before=' + (Test-Dialog $main.H))
+    RightDragSlow 400 0 16
+    Start-Sleep -Milliseconds 600
+    $sigB = Get-ShotSig $main.H
+    Log ('ROTATION A sigdelta=' + ([Math]::Abs($sigB - $sigA)))
+    Save-Shot $main.H (Join-Path $docs 'a_after_drag.png')
+    Log ('capture a_after_drag dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE B: one click on open ground ahead in the new view'
+    $sigC = Get-ShotSig $main.H
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('CLICKTO B at 300,220 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 300 220 200
+    Wait-Check 2600
+    $sigD = Get-ShotSig $main.H
+    Log ('CLICKTO B sigdelta=' + ([Math]::Abs($sigD - $sigC)))
+    Save-Shot $main.H (Join-Path $docs 'b_after_click.png')
+    Log ('capture b_after_click dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE C: one more click further left, in case the first landed on scenery'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('CLICKTO C at 170,300 dialog-before=' + (Test-Dialog $main.H))
+    Click-Rel $rr 170 300 200
+    Wait-Check 2600
+    Save-Shot $main.H (Join-Path $docs 'c_after_click.png')
+    Log ('capture c_after_click dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE D: one UP press from wherever the clicks left him'
+    PressUp 'd_step' 900
     Step 'settings dump'
     foreach ($sf in @('SROptionSet.dat','settingsv2.json')) {
       $sp = Join-Path 'D:\esro\client\ESRO\setting' $sf
