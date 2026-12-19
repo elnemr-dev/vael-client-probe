@@ -552,3 +552,12 @@ key S 2.5s done dialog=False
 hold D fg=True
 saved D:\a\vael-client-probe\vael-client-probe\docs\key_D_1.png 806x629
 key D 2.5s done dialog=False
+ 7 files changed, 6 insertions(+)
+ create mode 100644 docs/key_before.png
+   551aa65..40d6169  main -> main
+evidence pushed: keys
+long holds: W 6s then S 6s, capture after each
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_W_long.png 806x629
+long W done dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_S_long.png 806x629
+long S done dialog=True
