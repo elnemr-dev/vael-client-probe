@@ -442,3 +442,7 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
 world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 [main 8c7f7c3] stage world-entry
  69 files changed, 524 deletions(-)
+   3988c98..8c7f7c3  main -> main
+evidence pushed: world-entry
+in game: settle 10 seconds, then one ground click at a time with a 15 second check after each
+saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
