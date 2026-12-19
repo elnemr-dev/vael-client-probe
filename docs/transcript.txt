@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219055330
+Start time: 20261219061157
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 5984
+Process ID: 6408
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -201,17 +201,17 @@ CPSQuickStart.ini not present before patch
 --- strings in silkroad.exe
 https://enigmaprotector.com/taggant/user.crl0
 https://enigmaprotector.com/taggant/spv.crl0
-launcher pid=6464
+launcher pid=7344
 launcher window at 2s: Silkroad Online Launcher 1000x501
 saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_2s.png 1000x501
 launcher window at 6s: Silkroad Online Launcher 1000x501
 saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_6s.png 1000x501
 launcher window at 10s: Silkroad Online Launcher 1000x501
 saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_10s.png 1000x501
-launcher window at 20s: Silkroad Online Launcher 1000x501
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_20s.png 1000x501
-launcher window at 30s: Silkroad Online Launcher 1000x501
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_30s.png 1000x501
+launcher has no visible window at 20s
+launcher exited at 20s code=0
+launcher has no visible window at 30s
+launcher exited at 30s code=0
 --- waiting for patch to finish (no Replacer, no writes for 20s)
 patch watch t+5s replacer=False writes=0 quiet=5
 patch watch t+10s replacer=False writes=0 quiet=10
@@ -219,23 +219,30 @@ patch watch t+15s replacer=False writes=0 quiet=15
 patch watch t+20s replacer=False writes=0 quiet=20
 patch finished: no patch process and no writes for 20s
 --- files touched by the patch
+
+Name                   Length LastWriteTime
+----                   ------ -------------
+Media.pk2          1300320256 12/19/2026 6:15:11 AM
+SRO_Client_VTX.exe   11485184 12/19/2026 6:15:09 AM
+Vortex.dll             704512 12/19/2026 6:15:10 AM
+
 CPSQuickStart.ini not present after patch
 --- launch strings in Silkroad.exe
 ShellExecuteA
 --- launch strings in Replacer.exe
 ShellExecuteA
---- second launcher start, expecting START
-second launcher pid=3812
-second launcher window: Silkroad Online Launcher 1000x501
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_second.png 1000x501
-clicked launcher button on second start at 485,475
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_after_click.png 1x1
-no client appeared after the launcher click
+--- launcher starts, expecting START; up to 3 attempts
+attempt 1: launcher pid=7472
+attempt 1: launcher window Silkroad Online Launcher 1000x501
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1.png 1000x501
+attempt 1: clicked at 485,475
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1_after.png 1000x501
+attempt 1: client spawned pid=2628
 
 ===== launcher capture =====
 Log file: C:\evidence\launcher.etl (No events lost)
 Formatted file:      C:\evidence\launcher.txt
-launcher capture bytes=98677968
+launcher capture bytes=53902444
 
 ===== procmon =====
 
@@ -247,8 +254,563 @@ Characteristics=0x0123 LARGE_ADDRESS_AWARE=True
 ===== launch =====
 pre-launch check ok: D:\esro\client\ESRO\SRO_Client_VTX.exe 11485184 bytes
 procmon started
-ABORT: launcher did not start a client, and we no longer start it directly
+using launcher-spawned client pid=2628
+pid=2628
+
+  Id ProcessName    Responding MainWindowTitle
+  -- -----------    ---------- ---------------
+2628 SRO_Client_VTX       True ESRO 110
+
+--- loaded modules
+
+ModuleName
+----------
+SRO_Client_VTX.exe
+msvcrt.dll
+d3d9.dll
+MaxiGuard.dll
+d3dx9_43.dll
+GFXFileManager.dll
+d3d10warp.dll
+D3DREF9.DLL
+
+
+===== procmon export =====
+trace.csv bytes=218805002
+"6:16:24.8513338 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 2,524,942,336, Length: 4,096"
+"6:16:24.8513800 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,685,824, Length: 4,096"
+"6:16:24.8516242 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,493,520,384, Length: 4,096"
+"6:16:24.8516726 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,300,389,888, Length: 4,096"
+"6:16:24.8516914 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,300,393,984, Length: 4,096"
+"6:16:24.8517173 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,300,393,984, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+"6:16:24.8518796 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,300,398,080, Length: 4,096"
+"6:16:24.8519015 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,300,398,080, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+"6:16:24.8538995 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,493,524,480, Length: 4,096"
+"6:16:24.8539255 AM","SRO_Client_VTX.exe","2628","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 1,493,524,480, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+
+===== client windows =====
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\before.png 806x629
+clicked centre of client window
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_form.png 806x629
+pressed Enter to select the server
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_server_select.png 806x629
+clicked the server row
+saved D:\a\vael-client-probe\vael-client-probe\docs\server_row_click.png 806x629
+clicked Select on the server list
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_select_click.png 806x629
+screen size before=998118 after=1015285
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+clicked the ID field on the login form
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_form_focus.png 806x629
+
+===== macro =====
+Packet Filters:
+    None
+pktmon capture started
+macro pid=4820
+
+Title                                       Class                                          W  Hh   Vis
+-----                                       -----                                          -  --   ---
+Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466 False
+                                            WindowsForms10.Window.0.app.0.141b42a_r7_ad1 136  39 False
+.NET-BroadcastEventWindow.4.0.0.0.141b42a.0 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0    0   0 False
+GDI+ Window (MacroAutoLogin.exe)            GDI+ Hook Window Class                         1   1 False
+Default IME                                 IME                                            0   0 False
+Default IME                                 IME                                            0   0 False
+
+macro window not found
+macro alive=True
+
+===== login input =====
+foreground match: False
+login form signature 1561762
+login attempt 1
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_id_1.png 806x629
+id field delta=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed_1.png 806x629
+credentials submitted
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_result_1.png 806x629
+after submit delta_vs_form=0
+screen still looks like the login form, trying once more
+login attempt 2
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_id_2.png 806x629
+id field delta=266
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed_2.png 806x629
+credentials submitted
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_result_2.png 806x629
+after submit delta_vs_form=393294
+screen changed after login, going on
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed.png 806x629
+CREATE PIN: clicking the button seen at 537,588, then fallbacks
+baseline signature 1955998
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_1.png 806x629
+try 1 at 537,588 delta=479 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_2.png 806x629
+try 2 at 537,595 delta=769 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_3.png 806x629
+try 3 at 537,580 delta=779 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_4.png 806x629
+try 4 at 539,615 delta=930 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_5.png 806x629
+try 5 at 539,625 delta=1158 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_6.png 806x629
+try 6 at 539,635 delta=3736 other_windows=0
+no dialog yet; pressing Tab up to six times
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_1.png 806x629
+tab 1 delta=1477 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_2.png 806x629
+tab 2 delta=1563 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_3.png 806x629
+tab 3 delta=1302 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_4.png 806x629
+tab 4 delta=1628 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_5.png 806x629
+tab 5 delta=1784 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_6.png 806x629
+tab 6 delta=2015 other_windows=0
+no dialog or field yet; coarse grid over the bottom strip
+grid 470,580 delta=2403 other_windows=0
+grid 505,580 delta=2540 other_windows=0
+grid 537,580 delta=2787 other_windows=0
+grid 570,580 delta=2765 other_windows=0
+grid 610,580 delta=45611 other_windows=0
+grid 470,590 delta=35240 other_windows=0
+grid 505,590 delta=46528 other_windows=0
+grid 537,590 delta=402924 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_grid_hit.png 806x629
+dialog detected at grid 537,590
+pin dialog opened=True
+pin dialog wording is recorded in create_pin.png
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+entering the secondary PIN on the keypad, long gap for a repeated key
+pin digit count 4
+box baseline 75763
+position 1 press 1 box delta=2688
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_1.png 806x629
+position 1 registered, box now shows 1 of 4
+position 2 press 1 box delta=4038
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_2.png 806x629
+position 2 registered, box now shows 2 of 4
+position 3 press 1 box delta=4038
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_3.png 806x629
+position 3 registered, box now shows 3 of 4
+position 4 press 1 box delta=2778
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_4.png 806x629
+position 4 registered, box now shows 4 of 4
+digits registered 4 of 4
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_remember.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_1.png 806x629
+lock try 1 delta_vs_charselect=351387
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_2.png 806x629
+lock try 2 delta_vs_charselect=352955
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_3.png 806x629
+lock try 3 delta_vs_charselect=352812
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_done.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\charselect_after_pin.png 806x629
+after the PIN: waiting for the character screen to settle
+saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_3.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_8.png 806x629
+wait deltas: 3->8 4210
+opening the Western (European) character creation with the horse piece
+saved D:\a\vael-client-probe\vael-client-probe\docs\euro_create.png 806x629
+typing the character name into the European creation screen
+saved D:\a\vael-client-probe\vael-client-probe\docs\euro_name_typed.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\euro_unique_check.png 806x629
+stepping the Weapon row to the Staff and capturing each step
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_1.png 806x629
+weapon step 1
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_2.png 806x629
+weapon step 2
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_3.png 806x629
+weapon step 3
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_4.png 806x629
+weapon step 4
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_5.png 806x629
+weapon step 5
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_6.png 806x629
+weapon step 6
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_step_7.png 806x629
+weapon step 7
+saved D:\a\vael-client-probe\vael-client-probe\docs\weapon_staff_selected.png 806x629
+stepping the Cloth row from the row centre at y=439 to reach Protector
+saved D:\a\vael-client-probe\vael-client-probe\docs\cloth_a_1.png 806x629
+cloth click 1
+saved D:\a\vael-client-probe\vael-client-probe\docs\cloth_a_2.png 806x629
+cloth click 2
+saved D:\a\vael-client-probe\vael-client-probe\docs\cloth_a_3.png 806x629
+cloth click 3
+pressing Confirm and watching for a Protector screen
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_a.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_b.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_c.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_d.png 806x629
+pressing Confirm a second time in case the first press only armed the step
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_e.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_f.png 806x629
+backing out with Cancel to see whether the character was created anyway
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_cancel_a.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_cancel_b.png 806x629
+confirm sequence done: after_confirm_a..f and after_cancel_a..b captured
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\after.png 806x629
+diagnostics after Connect
+t+1s 51.254.3.210:18017=Established
+t+2s 51.254.3.210:18017=Established
+t+3s 51.254.3.210:18017=Established
+t+4s 51.254.3.210:18017=Established
+t+5s 51.254.3.210:18017=Established
+t+6s 51.254.3.210:18017=Established
+t+7s 51.254.3.210:18017=Established
+t+8s 51.254.3.210:18017=Established
+probe port 13006 tcp_ok=True ms=307
+probe port 11101 tcp_ok=True ms=182
+retry 1: clicking Connect again with the same fields
+saved D:\a\vael-client-probe\vael-client-probe\docs\retry1_connect.png 806x629
+retry 2: LIST, server row, Select, clear fields, retype, Connect
+saved D:\a\vael-client-probe\vael-client-probe\docs\retry2_list.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\retry2_connect.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\after.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+RemoteAddress RemotePort       State
+------------- ----------       -----
+0.0.0.0                0       Bound
+0.0.0.0                0       Bound
+51.254.3.210       18017 Established
+
+
+===== capture stop =====
+Merging metadata...
+Log file: C:\evidence\login.etl (No events lost)
+Events formatted:    7685
+Formatted file:      C:\evidence\login.txt
+Packets formatted:   7248
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=2206380
+login.txt bytes=6038402
+
+===== evidence =====
+silkcfg.dat text:          X    
+silkcfg.dat hex: 03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 02 02 00 01 00 02 01
+--- first packets touching 11101 in login capture
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779865:3048779871, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779865:3048779871, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779865:3048779871, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779865:3048779871, ack 1917775272, win 254, length 6
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779871, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779871, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779871, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779871, win 501, length 0
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779871:3048779877, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779871:3048779877, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779871:3048779877, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779871:3048779877, ack 1917775272, win 254, length 6
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779877, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779877, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779877, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779877, win 501, length 0
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779877:3048779883, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779877:3048779883, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779877:3048779883, ack 1917775272, win 254, length 6
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779877:3048779883, ack 1917775272, win 254, length 6
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779883, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779883, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779883, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-C1-08-1D, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.38.56134: Flags [.], ack 3048779883, win 501, length 0
+	60-45-BD-C1-08-1D > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.38.56134 > 51.254.3.210.11101: Flags [P.], seq 3048779883:3048779889, ack 1917775272, win 254, length 6
+--- files written in the last 3 minutes under client root and TEMP
+--- tails of any guard or client logs
+
+===== done =====
+
+Name                               Length
+----                               ------
+after_cancel_a.png                 718458
+after_cancel_b_screen.png          933690
+after_cancel_b.png                 733169
+after_confirm_a.png                899834
+after_confirm_b.png                739006
+after_confirm_c_screen.png         938228
+after_confirm_c.png                736436
+after_confirm_d_screen.png         930049
+after_confirm_d.png                728216
+after_confirm_e.png                725850
+after_confirm_f_screen.png         934263
+after_confirm_f.png                733315
+after_create_confirm_screen.png   1264762
+after_create_confirm.png          1062124
+after_create_confirm2_screen.png  1275138
+after_create_confirm2.png         1071906
+after_patch_screen.png             989539
+after_screen.png                  1190299
+after_select_click_screen.png     1219368
+after_select_click.png            1015285
+after_server_select_screen.png    1205412
+after_server_select.png            998118
+after.png                          989102
+before_screen.png                 1205311
+before.png                         998137
+charselect_after_pin_screen.png   1401090
+charselect_after_pin.png          1193541
+cloth_a_1.png                      999797
+cloth_a_2.png                     1005287
+cloth_a_3.png                      993724
+cloth_step_1.png                  1054147
+cloth_step_2.png                  1048834
+cloth_step_3.png                  1037081
+cloth_step_4.png                  1026556
+cloth_step_5.png                  1036131
+cloth_step_6.png                  1058757
+create_char_1_screen.png          1400467
+create_char_1.png                 1193467
+create_char_2_screen.png          1399432
+create_char_2.png                 1192636
+create_pin_a_screen.png           1259290
+create_pin_a.png                  1050573
+create_pin_b_screen.png           1259076
+create_pin_b.png                  1050030
+create_pin_c_screen.png            255161
+create_pin_c.png                  1049989
+create_pin_grid_hit.png           1005583
+create_pin_screen.png             1261844
+create_pin_try_1.png               932555
+create_pin_try_2.png               932714
+create_pin_try_3.png               932317
+create_pin_try_4.png               932555
+create_pin_try_5.png               932081
+create_pin_try_6.png               932857
+create_pin.png                    1056081
+euro_create_screen.png            1205838
+euro_create.png                   1000608
+euro_name_typed_screen.png        1183792
+euro_name_typed.png                980575
+euro_unique_check.png              976825
+explore_1_screen.png              1214425
+explore_1.png                     1009904
+explore_2_screen.png              1218909
+explore_2.png                     1012689
+explore_final_screen.png          1236006
+explore_final.png                 1031964
+launcher_after_click.png              118
+launcher_at_10s.png                874936
+launcher_at_20s.png                827410
+launcher_at_2s.png                 827410
+launcher_at_30s.png                827410
+launcher_at_6s.png                 865994
+launcher_capture.txt             53902444
+launcher_screen.png                261401
+launcher_second.png                861195
+launcher_try_1_after.png           827410
+launcher_try_1.png                 865190
+launcher_window_screen.png        1023748
+launcher_window.png                864110
+login_capture.txt                 6038402
+login_form_focus.png              1010709
+login_form_screen.png             1205095
+login_form.png                     997809
+login_id_1.png                    1010738
+login_id_2.png                    1010617
+login_result_1_screen.png          630843
+login_result_1.png                1010738
+login_result_2_screen.png         1050071
+login_result_2.png                 844584
+login_typed_1.png                 1010738
+login_typed_2.png                 1010486
+login_typed_screen.png            1139337
+login_typed.png                    932405
+login.pcap                        2206380
+macro_screen.png                  1214331
+macro.png                           17726
+nav_0.png                         1246562
+nav_1_screen.png                  1295530
+nav_1.png                         1094530
+nav_2_screen.png                  1300811
+nav_2.png                         1103026
+nav_3_screen.png                  1312497
+nav_3.png                         1115143
+nav_4_screen.png                  1297268
+nav_4.png                         1098914
+nav_5_screen.png                  1310461
+nav_5.png                         1110318
+nav_final_screen.png              1323038
+nav_final.png                     1124660
+nav_wait_15_screen.png            1451714
+nav_wait_15.png                   1246850
+nav_wait_3.png                    1193872
+nav_wait_8.png                    1194274
+no_client_screen.png               257298
+pin_box_focus.png                 1013101
+pin_cleared.png                   1056688
+pin_confirm.png                   1145037
+pin_digit_1.png                   1072383
+pin_digit_2.png                   1076393
+pin_digit_3.png                   1072719
+pin_digit_4.png                   1113075
+pin_done_screen.png               1401123
+pin_done.png                      1193419
+pin_entered.png                   1135210
+pin_kb_digit_1.png                1012857
+pin_kp_digit_1.png                1013270
+pin_kp_digit_2.png                1013884
+pin_kp_digit_3.png                1013004
+pin_lock_1_screen.png             1402222
+pin_lock_1.png                    1194579
+pin_lock_2_screen.png             1401046
+pin_lock_2.png                    1193718
+pin_lock_3_screen.png             1399942
+pin_lock_3.png                    1192687
+pin_pos_1.png                     1075137
+pin_pos_2.png                     1074501
+pin_pos_3.png                     1051138
+pin_pos_4.png                     1074147
+pin_remember.png                  1072795
+pin_stopped.png                   1012828
+protector_probe_1_screen.png      1283277
+protector_probe_1.png             1080272
+protector_probe_2_screen.png      1282324
+protector_probe_2.png             1077825
+protector_probe_3_screen.png      1277571
+protector_probe_3.png             1076102
+protector_probe_4_screen.png      1262546
+protector_probe_4.png             1063508
+protector_probe_5_screen.png      1255823
+protector_probe_5.png             1054175
+retry1_connect.png                 753691
+retry2_connect_screen.png         1195433
+retry2_connect.png                 994856
+retry2_list.png                    756030
+screen.png                         281823
+server_row_click.png               996765
+tab_1.png                          932058
+tab_2.png                          932042
+tab_3.png                          931440
+tab_4.png                          932089
+tab_5.png                          932019
+tab_6.png                          932101
+transcript.txt                          0
+weapon_1_screen.png               1221094
+weapon_1.png                      1017891
+weapon_2_screen.png               1222765
+weapon_2.png                      1018662
+weapon_3_screen.png               1209173
+weapon_3.png                      1004788
+weapon_4_screen.png               1217337
+weapon_4.png                      1013779
+weapon_5_screen.png               1232386
+weapon_5.png                      1029825
+weapon_6_screen.png               1213777
+weapon_6.png                      1010254
+weapon_7_screen.png               1221435
+weapon_7.png                      1015683
+weapon_8_screen.png               1227227
+weapon_8.png                      1023742
+weapon_staff_selected_screen.png  1201017
+weapon_staff_selected.png          997627
+weapon_step_1.png                  983420
+weapon_step_2.png                  998434
+weapon_step_3.png                 1003476
+weapon_step_4.png                 1009891
+weapon_step_5.png                 1011774
+weapon_step_6.png                 1009397
+weapon_step_7.png                  998138
+window0.png                        145073
+
 **********************
 PowerShell transcript end
-End time: 20261219055716
+End time: 20261219062230
 **********************
