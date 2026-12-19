@@ -16,7 +16,9 @@ $local = $c.Client.LocalEndPoint
 $remote = $c.Client.RemoteEndPoint
 Write-Output ('connection ' + $local + ' -> ' + $remote)
 
-$e = New-Object EsroEtw('EsroNetProbe', $local.Address.ToString(), $local.Port, $remote.Address.ToString(), $remote.Port)
+$lip = $local.Address.ToString(); if ($lip.StartsWith('::ffff:')) { $lip = $lip.Substring(7) }
+$rip = $remote.Address.ToString(); if ($rip.StartsWith('::ffff:')) { $rip = $rip.Substring(7) }
+$e = New-Object EsroEtw -ArgumentList 'EsroNetProbe', $lip, $local.Port, $rip, $remote.Port
 $e.Start()
 Write-Output ('after start: running=' + $e.Running + ' error=' + $e.Error)
 Start-Sleep -Milliseconds 700

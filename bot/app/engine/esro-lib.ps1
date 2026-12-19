@@ -242,7 +242,10 @@ $script:Problems = New-Object System.Collections.ArrayList
 
 function Start-Logging([string]$logsRoot) {
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-  $script:SessionDir = Join-Path $logsRoot ('esro-session-' + $stamp)
+  # the version goes in the name so two runs are told apart at a glance, not only by time
+  $ver = $script:AppVersion
+  if (-not $ver) { $ver = 'x' }
+  $script:SessionDir = Join-Path $logsRoot ('esro-session-v' + $ver + '-' + $stamp)
   New-Item -ItemType Directory -Force $script:SessionDir | Out-Null
   $script:ShotDir = Join-Path $script:SessionDir 'screenshots'
   New-Item -ItemType Directory -Force $script:ShotDir | Out-Null

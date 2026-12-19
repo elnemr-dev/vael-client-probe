@@ -140,7 +140,15 @@ public class EsroEtw {
 
   public EsroEtw(string name, string lip, int lport, string rip, int rport) {
     sessionName = name;
-    localIp = lip; localPort = lport; remoteIp = rip; remotePort = rport;
+    localIp = Plain(lip); localPort = lport; remoteIp = Plain(rip); remotePort = rport;
+  }
+
+  // A socket may report an IPv4 address in its IPv6-mapped form; the packet headers carry
+  // plain IPv4, so both sides have to be compared in the same shape.
+  static string Plain(string ip) {
+    if (ip == null) return "";
+    if (ip.StartsWith("::ffff:")) return ip.Substring(7);
+    return ip;
   }
 
   public void Start() {

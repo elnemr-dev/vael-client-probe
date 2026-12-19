@@ -318,7 +318,7 @@ namespace EsroBot
             logPanel.Controls.Add(log);
             var bar = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Theme.Bg };
             lblPath = new Label { Text = "No session yet.", Font = Theme.Sub, ForeColor = Theme.Muted, AutoSize = false, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Location = new Point(2, 6), Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, Width = ClientSize.Width - 420 };
-            btnReveal = new FlatButton { Text = "Send log", Size = new Size(140, 28), Location = new Point(ClientSize.Width - 400, 4), Anchor = AnchorStyles.Right | AnchorStyles.Top };
+            btnReveal = new FlatButton { Text = "Save log bundle", Size = new Size(140, 28), Location = new Point(ClientSize.Width - 400, 4), Anchor = AnchorStyles.Right | AnchorStyles.Top };
             btnReveal.Click += delegate { RevealLog(); };
             bar.Controls.Add(lblPath); bar.Controls.Add(btnReveal);
             bottom.Controls.Add(logPanel);
