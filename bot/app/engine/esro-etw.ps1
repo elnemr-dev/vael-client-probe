@@ -64,9 +64,11 @@ public class EsroEtw {
     public uint BufferSize;
     public uint Filled;
     public uint EventsLost;
+    public uint Align;                 // the pointer after EventsLost is 8-aligned
     public IntPtr EventTraceProperties;
     public IntPtr Context;
-    public IntPtr EventRecordCallback;
+    public IntPtr EventCallback;       // this field was missing, which put the record callback
+    public IntPtr EventRecordCallback; // in the wrong slot and crashed OpenTrace
   }
 
   [StructLayout(LayoutKind.Sequential)]
