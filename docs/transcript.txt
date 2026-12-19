@@ -398,3 +398,88 @@ screen changed after login, going on
 saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed.png 806x629
 [main 0fd5f8e] stage login-submitted
  7 files changed, 382 insertions(+)
+
+   82fd73f..0fd5f8e  main -> main
+evidence pushed: login-submitted
+CREATE PIN: clicking the button seen at 537,588, then fallbacks
+baseline signature 1956344
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_1.png 806x629
+try 1 at 537,588 delta=497 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_2.png 806x629
+try 2 at 537,595 delta=167 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_3.png 806x629
+try 3 at 537,580 delta=75 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_4.png 806x629
+try 4 at 539,615 delta=74 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_5.png 806x629
+try 5 at 539,625 delta=325 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_6.png 806x629
+try 6 at 539,635 delta=2427 other_windows=0
+no dialog yet; pressing Tab up to six times
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_1.png 806x629
+tab 1 delta=72 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_2.png 806x629
+tab 2 delta=38 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_3.png 806x629
+tab 3 delta=209 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_4.png 806x629
+tab 4 delta=139 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_5.png 806x629
+tab 5 delta=34 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_6.png 806x629
+tab 6 delta=70 other_windows=0
+no dialog or field yet; coarse grid over the bottom strip
+grid 470,580 delta=73 other_windows=0
+grid 505,580 delta=353 other_windows=0
+grid 537,580 delta=235 other_windows=0
+grid 570,580 delta=189 other_windows=0
+grid 610,580 delta=38805 other_windows=0
+grid 470,590 delta=70275 other_windows=0
+grid 505,590 delta=3502 other_windows=0
+grid 537,590 delta=387842 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_grid_hit.png 806x629
+dialog detected at grid 537,590
+pin dialog opened=True
+pin dialog wording is recorded in create_pin.png
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+entering the secondary PIN on the keypad, long gap for a repeated key
+pin digit count 4
+box baseline 75763
+position 1 press 1 box delta=2688
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_1.png 806x629
+position 1 registered, box now shows 1 of 4
+position 2 press 1 box delta=4038
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_2.png 806x629
+position 2 registered, box now shows 2 of 4
+position 3 press 1 box delta=4038
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_3.png 806x629
+position 3 registered, box now shows 3 of 4
+position 4 press 1 box delta=2778
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_4.png 806x629
+position 4 registered, box now shows 4 of 4
+digits registered 4 of 4
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_remember.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_1.png 806x629
+lock try 1 delta_vs_charselect=355101
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_2.png 806x629
+lock try 2 delta_vs_charselect=355289
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_3.png 806x629
+lock try 3 delta_vs_charselect=353515
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_done.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\charselect_after_pin.png 806x629
+[main 464bc33] stage pin-done
+ 30 files changed, 18 insertions(+)
