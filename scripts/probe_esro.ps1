@@ -102,7 +102,7 @@ function Dump-Packets([string]$name, [double]$t0, [double]$t1) {
     if (-not $exe) { Write-Output 'python not found on the runner'; return }
     $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\parse_pcap.py'
     if (-not (Test-Path $script)) { Write-Output ('parser missing: ' + $script); return }
-    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max 4000 2>&1 | ForEach-Object { Write-Output $_ }
+    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max 6000 2>&1 | ForEach-Object { Write-Output $_ }
     if (Test-Path $out) { Write-Output ("packets written: " + $out) } else { Write-Output ("packets missing: " + $name) }
   } catch { Write-Output ("ERR packets " + $name + " " + $_) }
 }
