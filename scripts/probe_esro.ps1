@@ -673,6 +673,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   }
   Save-Shot $main.H (Join-Path $docs 'login_typed.png')
   Save-Desktop (Join-Path $docs 'login_typed_screen.png')
+  Save-Evidence 'login-submitted'
   Write-Output 'CREATE PIN: clicking the button seen at 537,588, then fallbacks'
   $sig0 = Get-ShotSig $main.H
   Write-Output ("baseline signature " + $sig0)
@@ -842,6 +843,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'pin_done_screen.png')
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Save-Shot $main.H (Join-Path $docs 'charselect_after_pin.png')
+    Save-Evidence 'pin-done'
     Save-Desktop (Join-Path $docs 'charselect_after_pin_screen.png')
     Write-Output 'after the PIN: waiting for the character screen to settle'
     Start-Sleep -Seconds 3
