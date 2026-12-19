@@ -484,3 +484,9 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\enter_2.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\enter_3.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
 world-entry sequence done: cs_list, sel_1, enter_1..4 captured
+[main 2abe09c] stage world-entry
+ 20 files changed, 82 insertions(+)
+   8f5da3c..2abe09c  main -> main
+evidence pushed: world-entry
+in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
+saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
