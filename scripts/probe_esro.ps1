@@ -759,7 +759,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     $wn = 0
     for ($wstep = 1; $wstep -le 8; $wstep++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 285), ([int]$rr.T + 403))
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 403))
       Start-Sleep -Milliseconds 400
       [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
       Start-Sleep -Milliseconds 1400
