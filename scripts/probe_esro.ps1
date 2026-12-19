@@ -607,7 +607,8 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       if ($opened) { break }
     }
   }
-  Write-Output ("create pin dialog opened=" + $opened)
+  Write-Output ("pin dialog opened=" + $opened)
+  Write-Output 'pin dialog wording is recorded in create_pin.png'
   Save-Shot $main.H (Join-Path $docs 'create_pin.png')
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
@@ -722,27 +723,46 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Save-Shot $main.H (Join-Path $docs 'charselect_after_pin.png')
     Save-Desktop (Join-Path $docs 'charselect_after_pin_screen.png')
-    Write-Output 'region select: clicking the Western label'
-    Save-Shot $main.H (Join-Path $docs 'nav_0.png')
-    $navSig = Get-ShotSig $main.H
-    $navPoints = @(@(383,420),@(375,412),@(395,428),@(665,330),@(300,270),@(565,265))
-    $navNo = 0
-    foreach ($np in $navPoints) {
-      $navNo = $navNo + 1
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 300
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $np[0]), ([int]$rr.T + $np[1]))
-      Start-Sleep -Milliseconds 500
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Milliseconds 180
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Seconds 3
-      Save-Shot $main.H (Join-Path $docs ("nav_" + $navNo + ".png"))
-      Save-Desktop (Join-Path $docs ("nav_" + $navNo + "_screen.png"))
-      $navNow = Get-ShotSig $main.H
-      $navDl = [Math]::Abs($navNow - $navSig)
-      Write-Output ("nav click " + $np[0] + "," + $np[1] + " delta=" + $navDl)
-      if ($navDl -gt 200000) { Write-Output ("screen changed after nav click " + $navNo); break }
+    Write-Output 'after the PIN: waiting for the character slots to draw before clicking anything'
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'nav_wait_3.png')
+    $sig3 = Get-ShotSig $main.H
+    Start-Sleep -Seconds 5
+    Save-Shot $main.H (Join-Path $docs 'nav_wait_8.png')
+    $sig8 = Get-ShotSig $main.H
+    Start-Sleep -Seconds 7
+    Save-Shot $main.H (Join-Path $docs 'nav_wait_15.png')
+    Save-Desktop (Join-Path $docs 'nav_wait_15_screen.png')
+    $sig15 = Get-ShotSig $main.H
+    Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3) + " 8->15 " + [Math]::Abs($sig15 - $sig8))
+    $settled = ([Math]::Abs($sig8 - $sig3) -lt 60000 -and [Math]::Abs($sig15 - $sig8) -lt 60000)
+    Write-Output ("screen settled=" + $settled)
+    if (-not $settled) {
+      Write-Output 'the screen was still changing while we waited; capturing once more instead of clicking'
+      Start-Sleep -Seconds 5
+      Save-Shot $main.H (Join-Path $docs 'nav_wait_20.png')
+    } else {
+      Write-Output 'screen static; trying the dial first, then the map labels and pieces'
+      $navSig = $sig15
+      $navPoints = @(@(540,215),@(383,420),@(665,330),@(300,270),@(565,265))
+      $navNo = 0
+      foreach ($np in $navPoints) {
+        $navNo = $navNo + 1
+        [W]::SetForegroundWindow($main.H) | Out-Null
+        Start-Sleep -Milliseconds 300
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $np[0]), ([int]$rr.T + $np[1]))
+        Start-Sleep -Milliseconds 500
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Milliseconds 180
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Seconds 3
+        Save-Shot $main.H (Join-Path $docs ("nav_" + $navNo + ".png"))
+        Save-Desktop (Join-Path $docs ("nav_" + $navNo + "_screen.png"))
+        $navNow = Get-ShotSig $main.H
+        $navDl = [Math]::Abs($navNow - $navSig)
+        Write-Output ("nav click " + $np[0] + "," + $np[1] + " delta=" + $navDl)
+        if ($navDl -gt 200000) { Write-Output ("screen changed after nav click " + $navNo); break }
+      }
     }
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'nav_final.png')
