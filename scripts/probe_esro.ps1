@@ -951,44 +951,86 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Save-Shot $main.H (Join-Path $docs ('s_' + $tag + '.png'))
       Log ('capture s_' + $tag + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'STAGE C0: photograph the world as it appears'
-    Save-Shot $main.H (Join-Path $docs 'c0_world.png')
-    Log ('capture c0_world dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE C1: open the macro panel'
+    Log 'STAGE P0: photograph the world as it appears'
+    Save-Shot $main.H (Join-Path $docs 'p0_world.png')
+    Log ('capture p0_world dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE P1: bag before the hunt'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
-    Log ('MACRO open click 778,313 dialog-before=' + (Test-Dialog $main.H))
+    [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+    Start-Sleep -Milliseconds 1300
+    Save-Shot $main.H (Join-Path $docs 'bag_before.png')
+    Log ('capture bag_before dialog=' + (Test-Dialog $main.H))
+    [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+    Start-Sleep -Milliseconds 900
+    Log 'STAGE P2: open the macro panel'
+    [W]::SetForegroundWindow($main.H) | Out-Null
     Click-Rel $rr 778 313 300
     Start-Sleep -Milliseconds 1200
-    Save-Shot $main.H (Join-Path $docs 'c1_macro_panel.png')
-    Log ('capture c1_macro_panel dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE C2: switch Auto-Hunt on'
+    Save-Shot $main.H (Join-Path $docs 'p2_macro.png')
+    Log ('capture p2_macro dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE P3: Auto-Potion options, capture, set HP 70 and MP 55 from the keyboard, capture, confirm'
+    Click-Rel $rr 492 256 300
+    Start-Sleep -Milliseconds 1500
+    Save-Shot $main.H (Join-Path $docs 'potion_1_open.png')
+    Log ('capture potion_1_open dialog=' + (Test-Dialog $main.H))
     [W]::SetForegroundWindow($main.H) | Out-Null
-    Log ('AUTOHUNT toggle click 418,373 dialog-before=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 400
+    [W]::Key(0x11)
+    [W]::KeyDown([uint16]0x41); Start-Sleep -Milliseconds 80; [W]::KeyUp([uint16]0x41)
+    [W]::KeyUp([uint16]0x11)
+    Start-Sleep -Milliseconds 200
+    [W]::TypeText('70')
+    Start-Sleep -Milliseconds 400
+    [W]::Key(0x09)
+    Start-Sleep -Milliseconds 350
+    [W]::Key(0x11)
+    [W]::KeyDown([uint16]0x41); Start-Sleep -Milliseconds 80; [W]::KeyUp([uint16]0x41)
+    [W]::KeyUp([uint16]0x11)
+    Start-Sleep -Milliseconds 200
+    [W]::TypeText('55')
+    Start-Sleep -Milliseconds 500
+    Save-Shot $main.H (Join-Path $docs 'potion_2_typed.png')
+    Log ('capture potion_2_typed dialog=' + (Test-Dialog $main.H))
+    Click-Rel $rr 448 623 300
+    Start-Sleep -Milliseconds 1200
+    Save-Shot $main.H (Join-Path $docs 'potion_3_confirmed.png')
+    Log ('capture potion_3_confirmed dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE P4: Auto-Skills options, capture the dialog only'
+    Click-Rel $rr 492 314 300
+    Start-Sleep -Milliseconds 1500
+    Save-Shot $main.H (Join-Path $docs 'skills_1_open.png')
+    Log ('capture skills_1_open dialog=' + (Test-Dialog $main.H))
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 300
+    [W]::Key(0x1B)
+    Start-Sleep -Milliseconds 900
+    Save-Shot $main.H (Join-Path $docs 'skills_2_closed.png')
+    Log ('capture skills_2_closed dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE P5: switch Auto-Hunt on'
     Click-Rel $rr 418 373 250
     Start-Sleep -Milliseconds 1500
-    Save-Shot $main.H (Join-Path $docs 'c2_autohunt_on.png')
-    Log ('capture c2_autohunt_on dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE C3: let the fight happen, capturing every twelve seconds'
+    Save-Shot $main.H (Join-Path $docs 'p5_autohunt.png')
+    Log ('capture p5_autohunt dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE P6: hunt, capturing every fifteen seconds'
     $n = 0
-    foreach ($w in @(12,12,12,12,12)) {
+    foreach ($w in @(15,15,15,15,15,15)) {
       $n++
       Wait-Check ($w * 1000)
-      Save-Shot $main.H (Join-Path $docs ('c3_fight_' + $n + '.png'))
-      Log ('capture c3_fight_' + $n + ' dialog=' + (Test-Dialog $main.H))
+      Save-Shot $main.H (Join-Path $docs ('p6_hunt_' + $n + '.png'))
+      Log ('capture p6_hunt_' + $n + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'STAGE C4: press skill key 1 twice, then 2 twice'
+    Log 'STAGE P7: close the macro panel and photograph the bag after the hunt'
+    Click-Rel $rr 539 195 250
+    Start-Sleep -Milliseconds 900
     [W]::SetForegroundWindow($main.H) | Out-Null
-    foreach ($k in @(0x31,0x31,0x32,0x32)) {
-      [W]::KeyDown([uint16]$k)
-      Start-Sleep -Milliseconds 120
-      [W]::KeyUp([uint16]$k)
-      Log ('SKILLKEY ' + $k + ' sent dialog=' + (Test-Dialog $main.H))
-      Start-Sleep -Milliseconds 1400
-    }
-    Save-Shot $main.H (Join-Path $docs 'c4_after_skills.png')
-    Log ('capture c4_after_skills dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE C5: end of combat run'
+    [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+    Start-Sleep -Milliseconds 1400
+    Save-Shot $main.H (Join-Path $docs 'bag_after.png')
+    Log ('capture bag_after dialog=' + (Test-Dialog $main.H))
+    [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
+    Start-Sleep -Milliseconds 800
+    Log 'STAGE P8: end of run'
     Step 'setting folder dump'
     $setDir = 'D:\esro\client\ESRO\setting'
     if (Test-Path $setDir) {
