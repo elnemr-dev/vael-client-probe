@@ -612,59 +612,90 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   if ($env:ESRO_PIN -and $opened) {
-    Write-Output 'entering the secondary PIN by clicking the on-screen keypad'
+    Write-Output 'entering the secondary PIN: keyboard first, keypad as fallback'
     $keypad = @{ '1'=@(399,249); '2'=@(465,249); '3'=@(531,249); '4'=@(399,297); '5'=@(465,297); '6'=@(531,297); '7'=@(399,345); '8'=@(465,345); '9'=@(531,345); '0'=@(465,393) }
     $pinText = [string]$env:ESRO_PIN
     Write-Output ("pin digit count " + $pinText.Length)
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 800
-    Write-Output 'clearing the box before typing'
-    for ($c = 1; $c -le 2; $c++) {
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 399), ([int]$rr.T + 393))
-      Start-Sleep -Milliseconds 400
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Milliseconds 900
-    }
-    Save-Shot $main.H (Join-Path $docs 'pin_cleared.png')
+    Write-Output 'clicking the pin box to put the caret in it'
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 320), ([int]$rr.T + 250))
+    Start-Sleep -Milliseconds 500
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Milliseconds 900
+    Save-Shot $main.H (Join-Path $docs 'pin_box_focus.png')
     $boxSig = Get-RegionSig $main.H 288 232 68 36
-    Write-Output ("box baseline after clear " + $boxSig)
+    Write-Output ("box baseline " + $boxSig)
     $good = 0
     $digitNo = 0
     foreach ($ch in $pinText.ToCharArray()) {
       $digitNo = $digitNo + 1
-      $key = [string]$ch
-      if (-not $keypad.ContainsKey($key)) { Write-Output ("digit " + $digitNo + " is not on the keypad, stopping"); break }
-      $pt = $keypad[$key]
       $done = $false
-      for ($try = 1; $try -le 5; $try++) {
+      for ($try = 1; $try -le 3; $try++) {
         [W]::SetForegroundWindow($main.H) | Out-Null
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0] - 6), ([int]$rr.T + $pt[1] - 6))
-        Start-Sleep -Milliseconds 350
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
-        Start-Sleep -Milliseconds 700
-        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 300; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-        Start-Sleep -Milliseconds 1300
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 320), ([int]$rr.T + 250))
+        Start-Sleep -Milliseconds 250
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 120; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Milliseconds 400
+        $vk = 0x30 + ([int][char]$ch - 48)
+        [W]::Key([uint16]$vk)
+        Start-Sleep -Milliseconds 900
         $now = Get-RegionSig $main.H 288 232 68 36
         $dl = [Math]::Abs($now - $boxSig)
-        Write-Output ("digit " + $digitNo + " try " + $try + " box delta=" + $dl)
+        Write-Output ("keyboard digit " + $digitNo + " try " + $try + " box delta=" + $dl)
         if ($dl -gt 40) { $done = $true; $boxSig = $now; $good = $good + 1; break }
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 420), ([int]$rr.T + 200))
-        Start-Sleep -Milliseconds 600
       }
-      Save-Shot $main.H (Join-Path $docs ("pin_digit_" + $digitNo + ".png"))
-      if (-not $done) { Write-Output ("digit " + $digitNo + " did not register after five clicks, stopping"); break }
+      Save-Shot $main.H (Join-Path $docs ("pin_kb_digit_" + $digitNo + ".png"))
+      if (-not $done) { Write-Output ("keyboard digit " + $digitNo + " did not register"); break }
     }
-    Write-Output ("digits registered " + $good + " of " + $pinText.Length)
+    Write-Output ("keyboard digits registered " + $good + " of " + $pinText.Length)
+    if ($good -ne $pinText.Length) {
+      Write-Output 'falling back to the keypad for the whole PIN'
+      for ($c = 1; $c -le 2; $c++) {
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 399), ([int]$rr.T + 393))
+        Start-Sleep -Milliseconds 400
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Milliseconds 900
+      }
+      $boxSig = Get-RegionSig $main.H 288 232 68 36
+      Write-Output ("keypad box baseline " + $boxSig)
+      $good = 0
+      $digitNo = 0
+      foreach ($ch in $pinText.ToCharArray()) {
+        $digitNo = $digitNo + 1
+        $key = [string]$ch
+        if (-not $keypad.ContainsKey($key)) { break }
+        $pt = $keypad[$key]
+        $done = $false
+        for ($try = 1; $try -le 3; $try++) {
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 320), ([int]$rr.T + 250))
+          Start-Sleep -Milliseconds 200
+          [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 120; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+          Start-Sleep -Milliseconds 250
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
+          Start-Sleep -Milliseconds 600
+          [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+          Start-Sleep -Milliseconds 1600
+          $now = Get-RegionSig $main.H 288 232 68 36
+          $dl = [Math]::Abs($now - $boxSig)
+          Write-Output ("keypad digit " + $digitNo + " try " + $try + " box delta=" + $dl)
+          if ($dl -gt 40) { $done = $true; $boxSig = $now; $good = $good + 1; break }
+        }
+        Save-Shot $main.H (Join-Path $docs ("pin_kp_digit_" + $digitNo + ".png"))
+        if (-not $done) { Write-Output ("keypad digit " + $digitNo + " did not register"); break }
+      }
+      Write-Output ("keypad digits registered " + $good + " of " + $pinText.Length)
+    }
     if ($good -eq $pinText.Length) {
       [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 293), ([int]$rr.T + 444))
-      Start-Sleep -Milliseconds 400
+      Start-Sleep -Milliseconds 500
       [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
       Start-Sleep -Milliseconds 900
       Save-Shot $main.H (Join-Path $docs 'pin_remember.png')
       for ($lt = 1; $lt -le 3; $lt++) {
         [W]::SetForegroundWindow($main.H) | Out-Null
         [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 330), ([int]$rr.T + 375))
-        Start-Sleep -Milliseconds 500
+        Start-Sleep -Milliseconds 600
         [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 300; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
         Start-Sleep -Seconds 3
         Save-Shot $main.H (Join-Path $docs ("pin_lock_" + $lt + ".png"))
