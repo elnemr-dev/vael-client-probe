@@ -730,46 +730,31 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Start-Sleep -Seconds 5
     Save-Shot $main.H (Join-Path $docs 'nav_wait_8.png')
     $sig8 = Get-ShotSig $main.H
-    Start-Sleep -Seconds 5
-    Save-Shot $main.H (Join-Path $docs 'nav_wait_13.png')
-    $sig13 = Get-ShotSig $main.H
-    Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3) + " 8->13 " + [Math]::Abs($sig13 - $sig8))
-    Write-Output 'clicking the Western piece first, then the round dial that opens character creation'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 300), ([int]$rr.T + 270))
-    Start-Sleep -Milliseconds 500
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'race_west.png')
-    Save-Desktop (Join-Path $docs 'race_west_screen.png')
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 540), ([int]$rr.T + 215))
-    Start-Sleep -Milliseconds 500
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 4
-    Save-Shot $main.H (Join-Path $docs 'create_open.png')
-    Save-Desktop (Join-Path $docs 'create_open_screen.png')
-    Write-Output 'typing the character name'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 270), ([int]$rr.T + 212))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Milliseconds 700
-    [W]::TypeText('Capo080')
-    Start-Sleep -Milliseconds 800
-    Save-Shot $main.H (Join-Path $docs 'name_typed.png')
-    Save-Desktop (Join-Path $docs 'name_typed_screen.png')
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 267), ([int]$rr.T + 237))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'unique_check.png')
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 5
-    Save-Shot $main.H (Join-Path $docs 'after_confirm.png')
-    Save-Desktop (Join-Path $docs 'after_confirm_screen.png')
+    Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3))
+    Write-Output 'exploring the Western half of the board: horse piece, then the parchment left of centre'
+    $baseSig = Get-ShotSig $main.H
+    $explore = @(@(210,250),@(300,330))
+    $exNo = 0
+    foreach ($ep in $explore) {
+      $exNo = $exNo + 1
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 400
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $ep[0]), ([int]$rr.T + $ep[1]))
+      Start-Sleep -Milliseconds 600
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Seconds 4
+      Save-Shot $main.H (Join-Path $docs ("explore_" + $exNo + ".png"))
+      Save-Desktop (Join-Path $docs ("explore_" + $exNo + "_screen.png"))
+      $nowSig = Get-ShotSig $main.H
+      $dl = [Math]::Abs($nowSig - $baseSig)
+      Write-Output ("explore click " + $ep[0] + "," + $ep[1] + " delta=" + $dl)
+      if ($dl -gt 200000) { Write-Output ("screen changed after explore click " + $exNo + ", stopping before any name or confirm"); break }
+    }
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'explore_final.png')
+    Save-Desktop (Join-Path $docs 'explore_final_screen.png')
+    Write-Output 'exploration only in this run: no name typed, no confirm pressed'
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   } else { Write-Output ('PIN entry skipped: ESRO_PIN set=' + [bool]$env:ESRO_PIN + ' dialog_opened=' + $opened) }
