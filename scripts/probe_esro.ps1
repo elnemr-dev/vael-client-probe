@@ -802,6 +802,48 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Shot $main.H (Join-Path $docs 'enter_4.png')
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
+    Write-Output 'in game: quiet state, a walk, then hunting the macro UI'
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
+    Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
+    Write-Output 'walking by clicking the ground ahead'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 380), ([int]$rr.T + 430))
+    Start-Sleep -Milliseconds 400
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Milliseconds 1200
+    Save-Shot $main.H (Join-Path $docs 'walk_1.png')
+    Start-Sleep -Milliseconds 1200
+    Save-Shot $main.H (Join-Path $docs 'walk_2.png')
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'walk_3.png')
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'world_quiet_2.png')
+    Write-Output 'opening the MENU button at the bottom right'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 717), ([int]$rr.T + 570))
+    Start-Sleep -Milliseconds 500
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'menu_1.png')
+    Save-Desktop (Join-Path $docs 'menu_1_screen.png')
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'menu_2.png')
+    Write-Output 'clicking the four icons under MENU one at a time'
+    $icons = @(@(675,592,'icon_1'),@(707,592,'icon_2'),@(740,592,'icon_3'),@(772,592,'icon_4'))
+    foreach ($ic in $icons) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 400
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $ic[0]), ([int]$rr.T + $ic[1]))
+      Start-Sleep -Milliseconds 500
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Seconds 2
+      Save-Shot $main.H (Join-Path $docs ($ic[2] + ".png"))
+      Save-Desktop (Join-Path $docs ($ic[2] + "_screen.png"))
+      Write-Output ("icon click " + $ic[2])
+    }
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
