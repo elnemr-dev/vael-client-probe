@@ -462,3 +462,12 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: settle 10 seconds, then one ground click at a time until the link dies
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 69ae6cf] stage world-quiet
+ 3 files changed, 460 insertions(+)
+   285b079..69ae6cf  main -> main
+evidence pushed: world-quiet
+alive after 10s settle: False
+click 1 sent at 600,505 epoch=1797674203.834
+saved D:\a\vael-client-probe\vael-client-probe\docs\oneclick_1.png 806x629
+after click 1 alive=False
+LINK DIED after click 1
