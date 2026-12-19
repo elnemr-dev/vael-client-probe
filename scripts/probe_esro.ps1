@@ -90,6 +90,32 @@ function Click-Rel($rr,[int]$x,[int]$y,[int]$settleMs=500) {
   [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
 }
 
+function Dump-Packets([string]$name, [double]$t0, [double]$t1) {
+  try {
+    $pcap = 'C:\evidence\login.pcap'
+    if (-not (Test-Path $pcap)) { Write-Output ("no pcap for " + $name); return }
+    $out = Join-Path $docs ("packets_" + $name + ".txt")
+    $exe = $null
+    $c1 = Get-Command python -ErrorAction SilentlyContinue
+    if ($c1) { $exe = $c1.Source }
+    if (-not $exe) { $c2 = Get-Command py -ErrorAction SilentlyContinue; if ($c2) { $exe = $c2.Source } }
+    if (-not $exe) { Write-Output 'python not found on the runner'; return }
+    $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\parse_pcap.py'
+    if (-not (Test-Path $script)) { Write-Output ('parser missing: ' + $script); return }
+    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 11101 --max 4000 2>&1 | ForEach-Object { Write-Output $_ }
+    if (Test-Path $out) { Write-Output ("packets written: " + $out) } else { Write-Output ("packets missing: " + $name) }
+  } catch { Write-Output ("ERR packets " + $name + " " + $_) }
+}
+
+function Test-Alive($procId) {
+  try {
+    $c = Get-NetTCPConnection -OwningProcess $procId -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Established' -and $_.RemoteAddress -notmatch '^(127\.|0\.0\.0\.0|::1)' }
+    return (@($c).Count -gt 0)
+  } catch { return $false }
+}
+
+function Now-Epoch { return [double]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0) }
+
 function Save-Shot($handle, $path) {
   $r = New-Object W+RECT
   [W]::GetWindowRect($handle,[ref]$r) | Out-Null
@@ -826,22 +852,38 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: quiet capture, then walk out before touching the macro'
+    Write-Output 'in game: quiet capture, then an idle watch with a connection check every 15 seconds'
     Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
+    $script:tSession0 = Now-Epoch
     Save-Evidence 'world-quiet'
-    Write-Output 'walking south out of Jangan: ground clicks, captures every 10 steps, no teleport'
+    Write-Output ('alive at start: ' + (Test-Alive $proc.Id))
+    for ($k = 1; $k -le 8; $k++) {
+      Start-Sleep -Seconds 15
+      $a = Test-Alive $proc.Id
+      Write-Output ('idle t+' + ($k * 15) + 's alive=' + $a)
+      if ($k -eq 4 -or $k -eq 8) { Save-Shot $main.H (Join-Path $docs ('idle_' + $k + '.png')) }
+      if (-not $a) { Write-Output 'connection lost during the idle watch'; break }
+    }
+    Save-Evidence 'idle-watch'
+    Write-Output 'walking south out of Jangan: ground clicks, captures every 10 steps, connection checked at each capture'
     $walkXs = @(600,500,700)
     $walkYs = @(505,520,480)
     for ($i = 1; $i -le 120; $i++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
       Click-Rel $rr $walkXs[$i % 3] $walkYs[$i % 3] 200
-      Start-Sleep -Milliseconds 1500
-      if ($i % 10 -eq 0) { Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png')); Write-Output ('walk step ' + $i) }
+      Start-Sleep -Milliseconds 1300
+      if ($i % 10 -eq 0) {
+        $a = Test-Alive $proc.Id
+        Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png'))
+        Write-Output ('walk step ' + $i + ' alive=' + $a)
+        if (-not $a) { Write-Output 'connection lost during the walk'; break }
+      }
       if ($i -eq 60) { Save-Evidence 'walk-out-1' }
     }
-    Save-Evidence 'walk-out-2'
+    Save-Evidence 'walk-out-1'
+
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'field_quiet_1.png')
     Save-Desktop (Join-Path $docs 'field_quiet_1_screen.png')
@@ -853,19 +895,52 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'macro_field_1.png')
     Save-Desktop (Join-Path $docs 'macro_field_1_screen.png')
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'macro_field_2.png')
     Save-Evidence 'macro-field'
-    Write-Output 'closing the macro panel and capturing the state after'
-    Click-Rel $rr 778 313 400
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'macro_field_closed.png')
-    Write-Output 'pressing skill key 1 and capturing'
+    Write-Output 'opening each Options dialog in the macro panel, one at a time'
+    $opts = @(@(491,256,'opt_potion'),@(491,314,'opt_skills'),@(491,372,'opt_hunt'),@(491,431,'opt_alchemy'))
+    foreach ($o in $opts) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 300
+      Click-Rel $rr $o[0] $o[1] 400
+      Start-Sleep -Seconds 2
+      Save-Shot $main.H (Join-Path $docs ($o[2] + '.png'))
+      Save-Desktop (Join-Path $docs ($o[2] + '_screen.png'))
+      Write-Output ('options dialog captured: ' + $o[2])
+    }
+    Save-Evidence 'macro-options'
+    Write-Output 'closing the macro panel and any dialog it opened'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 300
-    [System.Windows.Forms.SendKeys]::SendWait('1')
+    Click-Rel $rr 778 313 400
     Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'skill_1.png')
+    Save-Shot $main.H (Join-Path $docs 'panel_closed_1.png')
+    Write-Output 'reopening the macro panel cleanly'
+    Click-Rel $rr 778 313 400
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'panel_reopen_1.png')
+    Write-Output 'turning Auto-Hunt on'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 300
+    Click-Rel $rr 418 373 400
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'hunt_on_1.png')
+    Save-Desktop (Join-Path $docs 'hunt_on_1_screen.png')
+    $script:tHunt0 = Now-Epoch
+    Start-Sleep -Seconds 15
+    Save-Shot $main.H (Join-Path $docs 'hunt_on_2.png')
+    Start-Sleep -Seconds 15
+    Save-Shot $main.H (Join-Path $docs 'hunt_on_3.png')
+    Start-Sleep -Seconds 15
+    Save-Shot $main.H (Join-Path $docs 'hunt_on_4.png')
+    Start-Sleep -Seconds 15
+    Save-Shot $main.H (Join-Path $docs 'hunt_on_5.png')
+    Start-Sleep -Seconds 15
+    Save-Shot $main.H (Join-Path $docs 'hunt_on_6.png')
+    $script:tHunt1 = Now-Epoch
+    Save-Evidence 'hunt-on'
+    Write-Output 'capturing the state after the hunt window'
+    Save-Desktop (Join-Path $docs 'hunt_on_6_screen.png')
+    $script:tSession1 = Now-Epoch
     Save-Evidence 'field-state'
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
@@ -953,6 +1028,10 @@ try {
     Copy-Item 'C:\evidence\login.pcap' (Join-Path $docs 'login.pcap') -Force -ErrorAction SilentlyContinue
   }
   if (Test-Path 'C:\evidence\login.txt') { Write-Output ("login.txt bytes=" + (Get-Item 'C:\evidence\login.txt').Length) }
+  Write-Output '===== labelled packet dumps ====='
+  if ($script:tSession0) { Dump-Packets 'session' $script:tSession0 $script:tSession1 }
+  if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
+  Save-Evidence 'packets'
   Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
 } catch { Write-Output ("ERR capture " + $_) }
 
