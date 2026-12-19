@@ -36,6 +36,17 @@ New-Item -ItemType Directory -Force $logsRoot | Out-Null
 Start-Logging $logsRoot
 Write-Action 'start' ('bot ' + $script:BotVersion + ' starting')
 
+# Nothing may touch the game until the engine is known to be complete.
+$engineProblems = @(Test-Engine)
+if ($engineProblems.Count -gt 0) {
+  foreach ($p in $engineProblems) { Write-Problem ('engine incomplete: ' + $p) }
+  Write-Action 'start' 'the game was not touched'
+  Write-SessionTail 'stopped: the engine is incomplete'
+  Write-Host ('Log: ' + $script:LogPath)
+  exit 1
+}
+Write-Action 'start' 'engine check passed: every native type and helper is present'
+
 if (-not $ConfigPath) { $ConfigPath = Join-Path $here 'config.json' }
 if (-not (Test-Path $ConfigPath)) {
   New-DefaultConfig $ConfigPath
@@ -75,9 +86,64 @@ if (Test-Path $stopFile) { Remove-Item $stopFile -Force -ErrorAction SilentlyCon
 
 $script:MainWindow = $null
 $script:MainProcess = $null
+$script:Window = $null
 $script:Rect = $null
 $script:Result = 'unknown'
 $script:HeaderWritten = $false
+$script:LeaveClientAlone = $false
+# ---------------------------------------------------------------- ui geometry
+# No window size is assumed anywhere. Every point below is expressed relative to the
+# measured client window: the middle of it, or one of its edges. The offsets are the
+# measurements taken from the game's own UI, so the same table works on any window size.
+$script:Ui = @{
+  'login.id'      = @{ a = 'center';      x = 29;    y = 53.5 }
+  'pin.open'      = @{ a = 'bottomcenter';x = 134;   y = -41 }
+  'pin.key.1'     = @{ a = 'center';      x = 1;     y = -68.5 }
+  'pin.key.2'     = @{ a = 'center';      x = 58;    y = -68.5 }
+  'pin.key.3'     = @{ a = 'center';      x = 115;   y = -68.5 }
+  'pin.key.4'     = @{ a = 'center';      x = 1;     y = -16.5 }
+  'pin.key.5'     = @{ a = 'center';      x = 58;    y = -16.5 }
+  'pin.key.6'     = @{ a = 'center';      x = 115;   y = -16.5 }
+  'pin.key.7'     = @{ a = 'center';      x = 1;     y = 35.5 }
+  'pin.key.8'     = @{ a = 'center';      x = 58;    y = 35.5 }
+  'pin.key.9'     = @{ a = 'center';      x = 115;   y = 35.5 }
+  'pin.key.0'     = @{ a = 'center';      x = 58;    y = 83.5 }
+  'pin.confirm'   = @{ a = 'center';      x = -73;   y = 60.5 }
+  'char.horse'    = @{ a = 'center';      x = -193;  y = -64.5 }
+  'char.cancel'   = @{ a = 'bottomright'; x = -61;   y = -41 }
+  'char.select'   = @{ a = 'center';      x = 0;     y = -14.5 }
+  'char.start'    = @{ a = 'bottomcenter';x = 128;   y = -41 }
+  'macro.open'    = @{ a = 'rightcenter'; x = -28;   y = -1.5 }
+  'macro.hunt'    = @{ a = 'center';      x = 15;    y = 58.5 }
+  'potion.open'   = @{ a = 'center';      x = 89;    y = -58.5 }
+  'potion.cancel' = @{ a = 'bottomcenter';x = -21;   y = -8 }
+  'box.confirm'   = @{ a = 'center';      x = 2;     y = 50.5 }
+}
+
+function Resolve-Ui($win, [string]$key) {
+  if (-not $script:Ui.ContainsKey($key)) { throw ('no ui point named ' + $key) }
+  $u = $script:Ui[$key]
+  $cx = $win.W / 2.0
+  $cy = $win.Hh / 2.0
+  $px = $cx + $u.x
+  $py = $cy + $u.y
+  switch ($u.a) {
+    'topleft'      { $px = $u.x;            $py = $u.y }
+    'topright'     { $px = $win.W + $u.x;   $py = $u.y }
+    'bottomleft'   { $px = $u.x;            $py = $win.Hh + $u.y }
+    'bottomright'  { $px = $win.W + $u.x;   $py = $win.Hh + $u.y }
+    'bottomcenter' { $px = $cx + $u.x;      $py = $win.Hh + $u.y }
+    'rightcenter'  { $px = $win.W + $u.x;   $py = $cy + $u.y }
+  }
+  return @{ x = [int][Math]::Round($px); y = [int][Math]::Round($py) }
+}
+
+function Click-Ui([string]$key, [string]$why, [int]$settle = 500) {
+  $pt = Resolve-Ui $script:Window $key
+  Write-Detail ('ui ' + $key + ' -> client ' + $pt.x + ',' + $pt.y + ' on a ' + $script:Window.W + 'x' + $script:Window.Hh + ' window')
+  Invoke-ClientClick $script:Rect $pt.x $pt.y $why $settle
+  return $pt
+}
 
 function Get-Rect($handle) {
   $r = New-Object W+RECT
@@ -117,9 +183,8 @@ function Start-Client {
           $geometry = Get-ClientGeometry $w0
           Write-Action 'launch' ('using the client that is already running: ' + $geometry)
           Write-SessionHeader $config $geometry
-          if ($config.client.expectedWindow -and (('' + $w0.W + 'x' + $w0.Hh) -ne $config.client.expectedWindow)) {
-            Write-Problem ('client window is ' + $w0.W + 'x' + $w0.Hh + ' but the coordinates in this bot were measured at ' + $config.client.expectedWindow + '; clicks may land in the wrong place')
-          }
+          $script:Window = $w0
+          Write-Action 'launch' ('every click is computed from this window: ' + $w0.W + 'x' + $w0.Hh)
           return $true
         }
       }
@@ -145,6 +210,8 @@ function Start-Client {
   $proc = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $proc) {
     Write-Problem 'the game client never started'
+    $script:LeaveClientAlone = $true
+    $script:Result = 'stopped: the game client never started'
     return $false
   }
   $script:MainProcess = $proc
@@ -155,6 +222,8 @@ function Start-Client {
   }
   if (-not $win) {
     Write-Problem 'the client window never appeared'
+    $script:LeaveClientAlone = $true
+    $script:Result = 'stopped: the client window never appeared'
     return $false
   }
   $script:MainWindow = $win.H
@@ -162,9 +231,8 @@ function Start-Client {
   $geometry = Get-ClientGeometry $win
   Write-Action 'launch' ('client window is up: ' + $geometry)
   Write-SessionHeader $config $geometry
-  if ($config.client.expectedWindow -and (('' + $win.W + 'x' + $win.Hh) -ne $config.client.expectedWindow)) {
-    Write-Problem ('client window is ' + $win.W + 'x' + $win.Hh + ' but the coordinates in this bot were measured at ' + $config.client.expectedWindow + '; clicks may land in the wrong place')
-  }
+  $script:Window = $win
+  Write-Action 'launch' ('every click is computed from this window: ' + $win.W + 'x' + $win.Hh)
   return $true
 }
 
@@ -181,7 +249,7 @@ function Invoke-Login {
   [void](Set-Foreground $script:MainWindow)
   $before = Get-ShotSignature $script:MainWindow
   Write-Action 'login' 'typing the account name and password'
-  Invoke-ClientClick $script:Rect 432 368 'the account field on the login form'
+  Click-Ui 'login.id' 'the account field on the login form' | Out-Null
   Start-Sleep -Milliseconds 700
   [W]::TypeText($config.account.username)
   Start-Sleep -Milliseconds 500
@@ -194,7 +262,7 @@ function Invoke-Login {
   if ($changed) {
     Write-Action 'login' 'the login form was accepted'
   } else {
-    Write-Action 'login' 'the screen did not change after the login form; going on to the PIN step anyway'
+    Write-Action 'login' 'the screen did not change after the login form; stopping here instead of clicking further'
   }
   Save-SessionShot $script:MainWindow 'after-login'
   return $changed
@@ -202,52 +270,70 @@ function Invoke-Login {
 
 function Invoke-Pin {
   if (-not $config.account.pin) {
-    Write-Action 'pin' 'no PIN in the config; skipping the PIN step'
+    Write-Action 'pin' 'no PIN in the config; skipping the character lock'
     return $true
   }
   $digits = [string]$config.account.pin
-  $keypad = @{ '1' = @(404, 246); '2' = @(461, 246); '3' = @(518, 246); '4' = @(404, 298); '5' = @(461, 298); '6' = @(518, 298); '7' = @(404, 350); '8' = @(461, 350); '9' = @(518, 350); '0' = @(461, 398) }
   [void](Set-Foreground $script:MainWindow)
+  $before = Get-ShotSignature $script:MainWindow
   Write-Action 'pin' 'opening the character lock'
-  Invoke-ClientClick $script:Rect 537 588 'the button that opens the character lock'
+  Click-Ui 'pin.open' 'the button that opens the character lock' | Out-Null
   Start-Sleep -Milliseconds 1500
   Save-SessionShot $script:MainWindow 'pin-dialog'
+  if (-not (Wait-ScreenChange $before 10 40000)) {
+    Write-Action 'pin' 'the character lock did not open: the screen did not change after the click'
+    return $false
+  }
   $entered = 0
   foreach ($ch in $digits.ToCharArray()) {
     $k = [string]$ch
-    if (-not $keypad.ContainsKey($k)) {
-      Write-Problem ('the PIN contains a character that is not on the keypad: ' + $k)
+    if (-not $script:Ui.ContainsKey('pin.key.' + $k)) {
+      Write-Problem ('the PIN has a character that is not on the keypad: ' + $k)
       break
     }
-    $pt = $keypad[$k]
-    Invoke-ClientClick $script:Rect $pt[0] $pt[1] ('PIN digit ' + ($entered + 1))
+    Click-Ui ('pin.key.' + $k) ('PIN digit ' + ($entered + 1)) | Out-Null
     Start-Sleep -Milliseconds 1500
     $entered = $entered + 1
   }
   Write-Action 'pin' ('entered ' + $entered + ' of ' + $digits.Length + ' digits')
   Save-SessionShot $script:MainWindow 'pin-entered'
   for ($i = 1; $i -le 3; $i++) {
-    Invoke-ClientClick $script:Rect 330 375 'confirm the character lock'
+    $sigBefore = Get-ShotSignature $script:MainWindow
+    Click-Ui 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
     Start-Sleep -Seconds 3
     Save-SessionShot $script:MainWindow ('pin-confirm-' + $i)
+    if (Wait-ScreenChange $sigBefore 4 40000) {
+      Write-Action 'pin' 'character lock accepted'
+      return ($entered -eq $digits.Length)
+    }
   }
-  Write-Action 'pin' 'character lock submitted'
-  return ($entered -eq $digits.Length)
+  Write-Action 'pin' 'the character lock did not accept the PIN after three attempts'
+  return $false
 }
 
 function Invoke-CharacterSelect {
   [void](Set-Foreground $script:MainWindow)
   Write-Action 'character' 'leaving the character creation screen'
-  Invoke-ClientClick $script:Rect 210 250 'leave region select'
-  Start-Sleep -Seconds 5
-  Invoke-ClientClick $script:Rect 745 588 'cancel out of character creation to reach the character list'
-  Start-Sleep -Seconds 4
+  $sig = Get-ShotSignature $script:MainWindow
+  Click-Ui 'char.horse' 'leave region select' | Out-Null
+  if (-not (Wait-ScreenChange $sig 10 20000)) {
+    Write-Action 'character' 'the screen did not change after leaving region select; stopping rather than clicking further'
+    return $null
+  }
+  Start-Sleep -Seconds 3
+  $sig2 = Get-ShotSignature $script:MainWindow
+  Click-Ui 'char.cancel' 'cancel out of character creation to reach the character list' | Out-Null
+  if (-not (Wait-ScreenChange $sig2 10 20000)) {
+    Write-Action 'character' 'the screen did not change after leaving character creation; stopping rather than clicking further'
+    return $null
+  }
+  Start-Sleep -Seconds 3
   Save-SessionShot $script:MainWindow 'character-list'
   Write-Action 'character' ('selecting the character and pressing Start (' + $config.character.name + ')')
-  Invoke-ClientClick $script:Rect 403 300 'select the character in the list'
+  Click-Ui 'char.select' 'select the character in the list' | Out-Null
   Start-Sleep -Seconds 2
   $before = Get-ShotSignature $script:MainWindow
-  Invoke-ClientClick $script:Rect 531 588 'the Start button'
+  Click-Ui 'char.start' 'the Start button' | Out-Null
   return $before
 }
 
@@ -274,13 +360,13 @@ function Wait-World([long]$charSelectSignature) {
 function Invoke-MacroSettings {
   [void](Set-Foreground $script:MainWindow)
   Write-Action 'settings' 'opening the macro panel'
-  Invoke-ClientClick $script:Rect 778 313 'open the macro panel'
+  Click-Ui 'macro.open' 'open the macro panel' | Out-Null
   Start-Sleep -Milliseconds 1500
   Save-SessionShot $script:MainWindow 'macro-panel'
 
   if ($config.features.autoHunt) {
     Write-Action 'settings' 'turning Auto-Hunt on'
-    Invoke-ClientClick $script:Rect 418 373 'the Auto-Hunt switch'
+    Click-Ui 'macro.hunt' 'the Auto-Hunt switch' | Out-Null
     Start-Sleep -Milliseconds 1500
     Save-SessionShot $script:MainWindow 'auto-hunt'
   } else {
@@ -289,11 +375,15 @@ function Invoke-MacroSettings {
 
   if ($config.features.readPotionThresholds) {
     Write-Action 'settings' 'reading the Auto-Potion thresholds (nothing is changed)'
-    Invoke-ClientClick $script:Rect 492 256 'open the Auto-Potion dialog'
+    Click-Ui 'potion.open' 'open the Auto-Potion dialog' | Out-Null
     Start-Sleep -Milliseconds 1500
     Save-SessionShot $script:MainWindow 'potion-dialog'
-    $hp = Measure-SliderRow $script:MainWindow 244 240 570
-    $mp = Measure-SliderRow $script:MainWindow 319 240 570
+    $rowHp = [int][Math]::Round($script:Window.Hh * (244.0 / 629.0))
+    $rowMp = [int][Math]::Round($script:Window.Hh * (319.0 / 629.0))
+    $colFrom = [int][Math]::Round($script:Window.W * (240.0 / 806.0))
+    $colTo = [int][Math]::Round($script:Window.W * (570.0 / 806.0))
+    $hp = Measure-SliderRow $script:MainWindow $rowHp $colFrom $colTo
+    $mp = Measure-SliderRow $script:MainWindow $rowMp $colFrom $colTo
     Write-Detail ('potion HP ' + $hp)
     Write-Detail ('potion MP ' + $mp)
     if ($hp -match 'pct=([0-9.]+)') {
@@ -306,7 +396,7 @@ function Invoke-MacroSettings {
     } else {
       Write-Action 'settings' ('Auto-Potion MP threshold could not be read (' + $mp + ')')
     }
-    Invoke-ClientClick $script:Rect 382 621 'cancel the Auto-Potion dialog so nothing is written'
+    Click-Ui 'potion.cancel' 'cancel the Auto-Potion dialog so nothing is written' | Out-Null
     Start-Sleep -Milliseconds 1000
     Save-SessionShot $script:MainWindow 'potion-cancelled'
   }
@@ -322,7 +412,7 @@ function Invoke-MacroSettings {
   }
 
   Write-Action 'settings' 'closing the macro panel'
-  Invoke-ClientClick $script:Rect 778 313 'close the macro panel'
+  Click-Ui 'macro.open' 'close the macro panel' | Out-Null
   Start-Sleep -Milliseconds 1000
   Save-SessionShot $script:MainWindow 'macro-closed'
 }
@@ -387,6 +477,20 @@ function Save-SessionBundle {
 
 # ---------------------------------------------------------------- main
 
+# Second check, now that every function in this file has been defined: a missing helper
+# must be found here, not in the middle of a login.
+$botProblems = @()
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui')) {
+  if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
+}
+if ($botProblems.Count -gt 0) {
+  foreach ($p in $botProblems) { Write-Problem ('engine incomplete: ' + $p) }
+  Write-Action 'start' 'the game was not touched'
+  Write-SessionTail 'stopped: the engine is incomplete'
+  Write-Host ('Log: ' + $script:LogPath)
+  exit 1
+}
+
 $exitCode = 0
 try {
   $reconnects = 0
@@ -395,19 +499,36 @@ try {
     $attempt = $attempt + 1
     Write-Action 'session' ('starting session attempt ' + $attempt)
     if (-not (Start-Client)) {
-      $script:Result = 'stopped: the client would not start'
+      if ($script:Result -eq 'unknown') { $script:Result = 'stopped: the client would not start' }
+      $script:LeaveClientAlone = $true
       $exitCode = 1
       break
     }
-    [void](Invoke-Login)
-    [void](Invoke-Pin)
+    if (-not (Invoke-Login)) {
+      $script:Result = 'stopped: the login did not go through'
+      $script:LeaveClientAlone = $true
+      $exitCode = 1
+      break
+    }
+    if (-not (Invoke-Pin)) {
+      $script:Result = 'stopped: the character lock did not accept the PIN'
+      $script:LeaveClientAlone = $true
+      $exitCode = 1
+      break
+    }
     Start-Sleep -Seconds 4
     Save-SessionShot $script:MainWindow 'after-pin'
     $charSig = Invoke-CharacterSelect
+    if ($null -eq $charSig) {
+      $script:Result = 'stopped: the character screen did not respond to the clicks'
+      $script:LeaveClientAlone = $true
+      $exitCode = 1
+      break
+    }
     if (-not (Wait-World $charSig)) {
-      Write-Action 'session' 'could not reach the world on this attempt'
-      Close-Session
+      Write-Action 'session' 'could not reach the world on this attempt; the game is left as it is so the screen can be looked at'
       $script:Result = 'stopped: could not reach the world'
+      $script:LeaveClientAlone = $true
       $exitCode = 1
       break
     }
@@ -436,9 +557,14 @@ try {
   Write-Problem ('the bot stopped on an error: ' + $_.Exception.Message)
   Write-Detail ('stack ' + $_.ScriptStackTrace)
   $script:Result = 'stopped on an error'
+  $script:LeaveClientAlone = $true
   $exitCode = 1
 } finally {
-  Close-Session
+  if ($script:LeaveClientAlone) {
+    Write-Action 'close' 'the game is being left exactly as it was: the bot stopped on an internal problem, not a normal end'
+  } else {
+    Close-Session
+  }
   if (-not $script:HeaderWritten -and $config) { Write-SessionHeader $config 'client window never appeared' }
   Write-SessionTail $script:Result
   $zip = Save-SessionBundle

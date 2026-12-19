@@ -34,6 +34,7 @@ public class W {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] i, int s);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, uint e);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
   [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx,dy; public uint mouseData,dwFlags,time; public IntPtr dwExtraInfo; }
   [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk,wScan; public uint dwFlags,time; public IntPtr dwExtraInfo; }
@@ -65,15 +66,22 @@ public class W {
 }
 "@
 
-Add-Type -TypeDefinition @"
-using System;
-using System.Runtime.InteropServices;
-public class Native {
-  public class Mouse {
-    [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, uint e);
+# Checks that everything this engine needs actually exists before it touches the game.
+# Returns a list of problems; an empty list means the engine is complete.
+function Test-Engine {
+  $problems = @()
+  if (-not ('W' -as [type])) { return @('the native window type W did not compile') }
+  foreach ($m in @('mouse_event','PrintWindow','SetForegroundWindow','PostMessage','ShowWindow','GetForegroundWindow','EnumWindows','GetWindowRect','GetWindowText','GetClassName','IsWindowVisible','GetWindowThreadProcessId')) {
+    if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
+  foreach ($m in @('TypeText','Key','KeyDown','KeyUp')) {
+    if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
+  }
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock')) {
+    if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
+  }
+  return $problems
 }
-"@
 
 # ---------------------------------------------------------------- logging
 
@@ -217,6 +225,25 @@ function Save-SessionShot($handle, [string]$name) {
   Save-Shot $handle (Join-Path $script:ShotDir ($name + '.png'))
 }
 
+# Smaller picture for calibration runs, so a session zip stays sendable.
+function Save-SessionShotJpeg($handle, [string]$name) {
+  if (-not $script:ShotDir) { return }
+  try {
+    $r = New-Object W+RECT
+    [void][W]::GetWindowRect($handle, [ref]$r)
+    $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [void][W]::PrintWindow($handle, $hdc, 2)
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $path = Join-Path $script:ShotDir ($name + '.jpg')
+    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+    $bmp.Dispose()
+    Write-Detail ('jpeg ' + $path + ' ' + $w + 'x' + $h)
+  } catch { Write-Detail ('jpeg failed ' + $_) }
+}
+
 function Get-ShotSignature($handle) {
   $r = New-Object W+RECT
   [void][W]::GetWindowRect($handle, [ref]$r)
@@ -246,7 +273,13 @@ function Test-DisconnectBox($handle) {
     $hdc = $g.GetHdc()
     [void][W]::PrintWindow($handle, $hdc, 2)
     $g.ReleaseHdc($hdc); $g.Dispose()
-    $px = $bmp.GetPixel(405, 365)
+    $bx = 405; $by = 365
+    if ($script:Window -and (Get-Command Resolve-Ui -ErrorAction SilentlyContinue)) {
+      $pt = Resolve-Ui $script:Window 'box.confirm'
+      $bx = $pt.x; $by = $pt.y
+    }
+    if ($bx -ge $w -or $by -ge $h) { $bmp.Dispose(); return $false }
+    $px = $bmp.GetPixel($bx, $by)
     $bmp.Dispose()
     $isBox = ($px.R -gt 200 -and $px.G -gt 190 -and $px.B -gt 140)
     if ($isBox) { Write-Detail ('disconnect box pixel ' + $px.R + ',' + $px.G + ',' + $px.B) }
@@ -266,9 +299,9 @@ function Set-Foreground($handle) {
 function Invoke-ClientClick($rect, [int]$x, [int]$y, [string]$why, [int]$settleMs = 500) {
   [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rect.L + $x), ([int]$rect.T + $y))
   Start-Sleep -Milliseconds $settleMs
-  [Native.Mouse]::mouse_event(0x0002, 0, 0, 0, 0)
+  [W]::mouse_event(0x0002, 0, 0, 0, 0)
   Start-Sleep -Milliseconds 150
-  [Native.Mouse]::mouse_event(0x0004, 0, 0, 0, 0)
+  [W]::mouse_event(0x0004, 0, 0, 0, 0)
   Write-Detail ('click client ' + $x + ',' + $y + ' because ' + $why)
 }
 
@@ -322,6 +355,9 @@ function Get-GameSocket($processId) {
     return ((@($c) | ForEach-Object { '' + $_.RemoteAddress + ':' + $_.RemotePort + '=' + $_.State }) -join ',')
   } catch { return 'unknown' }
 }
+
+# The bot calls this name; keep it as the short form of the socket state helper.
+function Get-Sock($processId) { return (Get-GameSocket $processId) }
 
 function Get-ClientGeometry($win) {
   return ('' + $win.W + 'x' + $win.Hh + ' class=' + $win.Class + ' title=' + $win.Title)

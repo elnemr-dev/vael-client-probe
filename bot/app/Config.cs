@@ -75,8 +75,7 @@ namespace EsroBot
             sb.AppendLine("  \"client\": {");
             sb.AppendLine("    \"root\": " + Json.Str(ClientRoot) + ",");
             sb.AppendLine("    \"launcher\": \"Silkroad.exe\",");
-            sb.AppendLine("    \"process\": \"SRO_Client_VTX\",");
-            sb.AppendLine("    \"expectedWindow\": \"806x629\"");
+            sb.AppendLine("    \"process\": \"SRO_Client_VTX\"");
             sb.AppendLine("  },");
             sb.AppendLine("  \"session\": {");
             sb.AppendLine("    \"reconnectOnDrop\": " + Json.Bool(ReconnectOnDrop) + ",");
@@ -120,8 +119,7 @@ namespace EsroBot
             sb.AppendLine("  \"client\": {");
             sb.AppendLine("    \"root\": " + Json.Str(ClientRoot) + ",");
             sb.AppendLine("    \"launcher\": \"Silkroad.exe\",");
-            sb.AppendLine("    \"process\": \"SRO_Client_VTX\",");
-            sb.AppendLine("    \"expectedWindow\": \"806x629\"");
+            sb.AppendLine("    \"process\": \"SRO_Client_VTX\"");
             sb.AppendLine("  },");
             sb.AppendLine("  \"session\": {");
             sb.AppendLine("    \"reconnectOnDrop\": " + Json.Bool(ReconnectOnDrop) + ",");

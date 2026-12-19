@@ -10,8 +10,7 @@
   "client": {
     "root": "D:\\esro\\client",
     "launcher": "Silkroad.exe",
-    "process": "SRO_Client_VTX",
-    "expectedWindow": "806x629"
+    "process": "SRO_Client_VTX"
   },
   "session": {
     "reconnectOnDrop": true,
