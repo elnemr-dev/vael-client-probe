@@ -12,7 +12,8 @@
 # The Auto-Potion thresholds are read from the client and never written.
 
 param(
-  [string]$ConfigPath = ''
+  [string]$ConfigPath = '',
+  [string]$LogsRoot = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -30,7 +31,7 @@ function New-DefaultConfig([string]$path) {
   }
 }
 
-$logsRoot = Join-Path $here 'logs'
+$logsRoot = if ($LogsRoot) { $LogsRoot } else { Join-Path $here 'logs' }
 New-Item -ItemType Directory -Force $logsRoot | Out-Null
 Start-Logging $logsRoot
 Write-Action 'start' ('bot ' + $script:BotVersion + ' starting')
@@ -98,6 +99,19 @@ function Start-Client {
   if (-not (Test-Path $launcher)) {
     Write-Problem ('launcher not found at ' + $launcher)
     return $false
+  }
+  $running = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($running) {
+    $runningWin = Get-GameWindow $running.Id
+    if ($runningWin) {
+      $script:MainProcess = $running
+      $script:MainWindow = $runningWin.H
+      $script:Rect = Get-Rect $runningWin.H
+      $geometry = Get-ClientGeometry $runningWin
+      Write-Action 'launch' ('using the client that is already running: ' + $geometry)
+      Write-SessionHeader $config $geometry
+      return $true
+    }
   }
   Stop-GameProcesses
   for ($attempt = 1; $attempt -le 3; $attempt++) {

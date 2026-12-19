@@ -1,0 +1,686 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+
+namespace EsroBot
+{
+    static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            try { Application.Run(new MainForm()); }
+            catch (Exception ex) { MessageBox.Show(ex.ToString(), "EsroBot"); }
+        }
+    }
+
+    static class Theme
+    {
+        public static readonly Color Bg = Color.FromArgb(14, 17, 22);
+        public static readonly Color Panel = Color.FromArgb(21, 26, 33);
+        public static readonly Color PanelEdge = Color.FromArgb(38, 46, 58);
+        public static readonly Color Field = Color.FromArgb(28, 34, 43);
+        public static readonly Color Text = Color.FromArgb(230, 237, 243);
+        public static readonly Color Muted = Color.FromArgb(139, 152, 165);
+        public static readonly Color Accent = Color.FromArgb(59, 165, 93);
+        public static readonly Color AccentDark = Color.FromArgb(43, 126, 70);
+        public static readonly Color Danger = Color.FromArgb(229, 83, 75);
+        public static readonly Color Info = Color.FromArgb(86, 156, 255);
+        public static readonly Color Warn = Color.FromArgb(230, 175, 80);
+        public static readonly Font Title = new Font("Segoe UI Semibold", 12.5f);
+        public static readonly Font Sub = new Font("Segoe UI", 8.75f);
+        public static readonly Font Body = new Font("Segoe UI", 9.5f);
+        public static readonly Font Mono = new Font("Consolas", 9f);
+    }
+
+    class GlassPanel : Panel
+    {
+        public int Radius = 10;
+        public GlassPanel()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Bg;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (var path = Rounded(rect, Radius))
+            using (var fill = new LinearGradientBrush(rect, Color.FromArgb(26, 32, 40), Theme.Panel, LinearGradientMode.Vertical))
+            using (var pen = new Pen(Theme.PanelEdge))
+            {
+                e.Graphics.FillPath(fill, path);
+                e.Graphics.DrawPath(pen, path);
+            }
+        }
+        public static GraphicsPath Rounded(Rectangle r, int radius)
+        {
+            var p = new GraphicsPath();
+            int d = radius * 2;
+            if (d <= 0 || r.Width <= d || r.Height <= d) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+    }
+
+    class FlatButton : Button
+    {
+        public Color Fill = Theme.Field;
+        public Color FillHover = Color.FromArgb(38, 46, 58);
+        public Color Edge = Theme.PanelEdge;
+        public Color TextColor = Theme.Text;
+        bool hover;
+        public FlatButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            FlatStyle = FlatStyle.Flat;
+            FlatAppearance.BorderSize = 0;
+            BackColor = Theme.Bg;
+            Cursor = Cursors.Hand;
+            Font = Theme.Body;
+        }
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            var rect = new Rectangle(0, 0, Width - 1, Height - 1);
+            var fill = Enabled ? (hover ? FillHover : Fill) : Color.FromArgb(24, 28, 35);
+            using (var path = GlassPanel.Rounded(rect, 7))
+            using (var brush = new SolidBrush(fill))
+            using (var pen = new Pen(Enabled ? Edge : Color.FromArgb(32, 38, 47)))
+            {
+                e.Graphics.FillPath(brush, path);
+                e.Graphics.DrawPath(pen, path);
+            }
+            TextRenderer.DrawText(e.Graphics, Text, Font, rect, Enabled ? TextColor : Color.FromArgb(95, 105, 118),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        }
+    }
+
+    class MainForm : Form
+    {
+        BotConfig cfg = new BotConfig();
+        ListBox lstChars;
+        TextBox txtName, txtUser, txtPass, txtPin, txtFolder;
+        NumericUpDown numReconnects, numDelay;
+        CheckBox chkHunt, chkPotion, chkReconnect;
+        FlatButton btnStartClient, btnStartBot, btnStop, btnBrowse, btnAdd, btnRemove, btnReveal;
+        RichTextBox log;
+        Label lblStatus, lblPath;
+        TabControl tabs;
+        Process engine;
+        Timer tick;
+        DateTime stopAt = DateTime.MinValue;
+        bool loading;
+
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+        [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+        delegate bool EnumProc(IntPtr h, IntPtr l);
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+
+        public MainForm()
+        {
+            Text = "ESRO Bot 0.2";
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Text;
+            Font = Theme.Body;
+            ClientSize = new Size(1080, 760);
+            MinimumSize = new Size(960, 680);
+            StartPosition = FormStartPosition.CenterScreen;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            BuildUi();
+            LoadSettings();
+
+            tick = new Timer();
+            tick.Interval = 700;
+            tick.Tick += Tick;
+            tick.Start();
+        }
+
+        // ------------------------------------------------------------------ layout
+
+        void BuildUi()
+        {
+            // top toolbar
+            var top = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Theme.Bg };
+            var title = new Label { Text = "ESRO BOT", Font = Theme.Title, ForeColor = Theme.Accent, AutoSize = true, Location = new Point(18, 8) };
+            btnStartClient = ToolButton(top, "Start Client", 18, 34);
+            btnStartBot = ToolButton(top, "Start Bot", 132, 34);
+            btnStartBot.Fill = Theme.Accent; btnStartBot.FillHover = Theme.AccentDark; btnStartBot.Edge = Theme.AccentDark; btnStartBot.TextColor = Color.White;
+            btnStop = ToolButton(top, "Stop", 246, 34);
+            btnStop.TextColor = Theme.Danger;
+            lblStatus = new Label { Text = "Stopped", Font = Theme.Sub, ForeColor = Theme.Muted, AutoSize = false, TextAlign = ContentAlignment.MiddleRight, Size = new Size(220, 34), Location = new Point(ClientSize.Width - 240, 18), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            btnStartClient.Click += delegate { StartClient(); };
+            btnStartBot.Click += delegate { StartBot(); };
+            btnStop.Click += delegate { StopBot(); };
+            top.Controls.Add(title); top.Controls.Add(lblStatus);
+
+            // left character list
+            var left = new GlassPanel { Dock = DockStyle.Left, Width = 262, Padding = new Padding(14) };
+            left.Controls.Add(new Label { Text = "CHARACTERS", Font = Theme.Sub, ForeColor = Theme.Muted, Location = new Point(14, 12), AutoSize = true });
+            lstChars = new ListBox
+            {
+                Location = new Point(14, 34),
+                Size = new Size(234, 380),
+                BackColor = Color.FromArgb(12, 15, 19),
+                ForeColor = Theme.Text,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = Theme.Body,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+            };
+            lstChars.SelectedIndexChanged += delegate { if (!loading) LoadProfileIntoFields(); };
+            btnAdd = new FlatButton { Text = "Add", Location = new Point(14, 424), Size = new Size(112, 30), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
+            btnRemove = new FlatButton { Text = "Remove", Location = new Point(136, 424), Size = new Size(112, 30), Anchor = AnchorStyles.Left | AnchorStyles.Bottom };
+            btnAdd.Click += delegate { AddProfile(); };
+            btnRemove.Click += delegate { RemoveProfile(); };
+            left.Controls.Add(lstChars); left.Controls.Add(btnAdd); left.Controls.Add(btnRemove);
+
+            // middle tabs
+            tabs = new TabControl
+            {
+                Dock = DockStyle.Fill,
+                DrawMode = TabDrawMode.OwnerDrawFixed,
+                ItemSize = new Size(120, 30),
+                SizeMode = TabSizeMode.Fixed,
+                Font = Theme.Body,
+                Padding = new Point(12, 6)
+            };
+            tabs.DrawItem += DrawTab;
+            var tabAccount = new TabPage("Account") { BackColor = Theme.Panel };
+            var tabOptions = new TabPage("Bot options") { BackColor = Theme.Panel };
+            BuildAccountTab(tabAccount);
+            BuildOptionsTab(tabOptions);
+            tabs.TabPages.Add(tabAccount);
+            tabs.TabPages.Add(tabOptions);
+
+            var mid = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 8), BackColor = Theme.Bg };
+            mid.Controls.Add(tabs);
+
+            // bottom log
+            var bottom = new Panel { Dock = DockStyle.Bottom, Height = 268, Padding = new Padding(10, 0, 10, 8), BackColor = Theme.Bg };
+            var logPanel = new GlassPanel { Dock = DockStyle.Fill, Padding = new Padding(12) };
+            log = new RichTextBox
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(11, 14, 18),
+                ForeColor = Theme.Text,
+                Font = Theme.Mono,
+                BorderStyle = BorderStyle.None,
+                ReadOnly = true,
+                WordWrap = false,
+                DetectUrls = false,
+                ScrollBars = RichTextBoxScrollBars.Vertical
+            };
+            logPanel.Controls.Add(log);
+            var bar = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Theme.Bg };
+            lblPath = new Label { Text = "No session yet.", Font = Theme.Sub, ForeColor = Theme.Muted, AutoSize = false, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Location = new Point(2, 6), Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, Width = ClientSize.Width - 420 };
+            btnReveal = new FlatButton { Text = "Send log", Size = new Size(140, 28), Location = new Point(ClientSize.Width - 400, 4), Anchor = AnchorStyles.Right | AnchorStyles.Top };
+            btnReveal.Click += delegate { RevealLog(); };
+            bar.Controls.Add(lblPath); bar.Controls.Add(btnReveal);
+            bottom.Controls.Add(logPanel);
+            bottom.Controls.Add(bar);
+
+            Controls.Add(mid);
+            Controls.Add(left);
+            Controls.Add(bottom);
+            Controls.Add(top);
+        }
+
+        FlatButton ToolButton(Control parent, string text, int x, int y)
+        {
+            var b = new FlatButton { Text = text, Location = new Point(x, y), Size = new Size(110, 36) };
+            parent.Controls.Add(b);
+            return b;
+        }
+
+        void DrawTab(object sender, DrawItemEventArgs e)
+        {
+            var page = tabs.TabPages[e.Index];
+            var selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+            var rect = e.Bounds;
+            using (var b = new SolidBrush(selected ? Theme.Panel : Theme.Bg)) e.Graphics.FillRectangle(b, rect);
+            using (var p = new Pen(selected ? Theme.Accent : Theme.PanelEdge, selected ? 2f : 1f))
+                e.Graphics.DrawLine(p, rect.Left + 6, rect.Bottom - 1, rect.Right - 6, rect.Bottom - 1);
+            TextRenderer.DrawText(e.Graphics, page.Text, Theme.Body, rect, selected ? Theme.Text : Theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+
+        void BuildAccountTab(TabPage page)
+        {
+            int x = 24, y = 22, w = 380;
+            page.Controls.Add(new Label { Text = "Character name", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 20;
+            txtName = Field(page, x, y, w); y += 42;
+            page.Controls.Add(new Label { Text = "Account (username)", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 20;
+            txtUser = Field(page, x, y, w); y += 42;
+            page.Controls.Add(new Label { Text = "Password", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 20;
+            txtPass = Field(page, x, y, w); txtPass.UseSystemPasswordChar = true; y += 42;
+            page.Controls.Add(new Label { Text = "PIN (the character lock; leave empty if the account has none)", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 20;
+            txtPin = Field(page, x, y, 160); txtPin.UseSystemPasswordChar = true; y += 42;
+            page.Controls.Add(new Label { Text = "Game folder (the one with Silkroad.exe)", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 20;
+            txtFolder = Field(page, x, y, w - 96);
+            btnBrowse = new FlatButton { Text = "Browse", Location = new Point(x + w - 88, y - 2), Size = new Size(88, 28) };
+            btnBrowse.Click += delegate { BrowseFolder(); };
+            page.Controls.Add(btnBrowse);
+            y += 46;
+            page.Controls.Add(new Label { Text = "Settings are saved as you type and kept between runs.", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true });
+        }
+
+        void BuildOptionsTab(TabPage page)
+        {
+            int x = 24, y = 22;
+            page.Controls.Add(new Label { Text = "WHAT THE BOT DOES AFTER ENTERING THE WORLD", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 24;
+            chkHunt = Check(page, "Turn Auto-Hunt on", x, y); y += 28;
+            chkPotion = Check(page, "Read the Auto-Potion thresholds (never writes them)", x, y); y += 28;
+            chkReconnect = Check(page, "Reconnect when the server drops the session", x, y); y += 34;
+
+            page.Controls.Add(new Label { Text = "Max reconnects", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y + 4), AutoSize = true });
+            numReconnects = new NumericUpDown { Location = new Point(x + 130, y), Size = new Size(70, 26), Minimum = 0, Maximum = 200, Value = 10, BackColor = Theme.Field, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle };
+            page.Controls.Add(numReconnects);
+            page.Controls.Add(new Label { Text = "Delay (seconds)", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x + 220, y + 4), AutoSize = true });
+            numDelay = new NumericUpDown { Location = new Point(x + 320, y), Size = new Size(70, 26), Minimum = 5, Maximum = 3600, Value = 30, BackColor = Theme.Field, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle };
+            page.Controls.Add(numDelay);
+            y += 44;
+
+            page.Controls.Add(new Label { Text = "NOT IMPLEMENTED YET — SHOWN SO YOU KNOW WHAT IS MISSING", ForeColor = Theme.Warn, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 24;
+            Disabled(page, "Movement", x, y); y += 26;
+            Disabled(page, "Auto Store", x, y); y += 26;
+            Disabled(page, "Companion auto-loot switch", x, y); y += 30;
+            page.Controls.Add(new Label { Text = "If any of these is asked for, the bot writes a refusal in the log instead of pretending.", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true });
+        }
+
+        TextBox Field(Control parent, int x, int y, int w)
+        {
+            var tb = new TextBox { Location = new Point(x, y), Size = new Size(w, 26), BackColor = Theme.Field, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, Font = Theme.Body };
+            tb.TextChanged += delegate { if (!loading) SaveSettings(); };
+            parent.Controls.Add(tb);
+            return tb;
+        }
+
+        CheckBox Check(Control parent, string text, int x, int y)
+        {
+            var cb = new CheckBox { Text = text, Location = new Point(x, y), AutoSize = true, ForeColor = Theme.Text, Font = Theme.Body };
+            cb.CheckedChanged += delegate { if (!loading) SaveSettings(); };
+            parent.Controls.Add(cb);
+            return cb;
+        }
+
+        void Disabled(Control parent, string text, int x, int y)
+        {
+            parent.Controls.Add(new CheckBox { Text = text + "   —   not yet", Location = new Point(x, y), AutoSize = true, Enabled = false, ForeColor = Theme.Muted, Font = Theme.Body });
+        }
+
+        // ------------------------------------------------------------------ settings
+
+        void LoadSettings()
+        {
+            loading = true;
+            cfg = BotConfig.Load(BotConfig.SettingsPath);
+            RefreshList();
+            LoadProfileIntoFields();
+            loading = true;
+            txtFolder.Text = cfg.ClientRoot;
+            chkHunt.Checked = cfg.AutoHunt;
+            chkPotion.Checked = cfg.ReadPotionThresholds;
+            chkReconnect.Checked = cfg.ReconnectOnDrop;
+            numReconnects.Value = Math.Max(numReconnects.Minimum, Math.Min(numReconnects.Maximum, cfg.MaxReconnects));
+            numDelay.Value = Math.Max(numDelay.Minimum, Math.Min(numDelay.Maximum, cfg.ReconnectDelaySeconds));
+            loading = false;
+            Append("config", "settings loaded from " + BotConfig.SettingsPath);
+        }
+
+        void RefreshList()
+        {
+            lstChars.Items.Clear();
+            foreach (var p in cfg.Profiles) lstChars.Items.Add(p.Display);
+            if (cfg.Selected >= 0 && cfg.Selected < lstChars.Items.Count) lstChars.SelectedIndex = cfg.Selected;
+        }
+
+        void LoadProfileIntoFields()
+        {
+            var p = cfg.Active;
+            bool was = loading;
+            loading = true;
+            txtName.Text = p.Name;
+            txtUser.Text = p.Username;
+            txtPass.Text = p.Password;
+            txtPin.Text = p.Pin;
+            loading = was;
+        }
+
+        void Collect()
+        {
+            var p = cfg.Active;
+            p.Name = txtName.Text.Trim();
+            p.Username = txtUser.Text.Trim();
+            p.Password = txtPass.Text;
+            p.Pin = txtPin.Text.Trim();
+            cfg.ClientRoot = txtFolder.Text.Trim();
+            cfg.AutoHunt = chkHunt.Checked;
+            cfg.ReadPotionThresholds = chkPotion.Checked;
+            cfg.ReconnectOnDrop = chkReconnect.Checked;
+            cfg.MaxReconnects = (int)numReconnects.Value;
+            cfg.ReconnectDelaySeconds = (int)numDelay.Value;
+        }
+
+        void SaveSettings()
+        {
+            Collect();
+            try { cfg.Save(BotConfig.SettingsPath); }
+            catch (Exception ex) { Append("problem", "could not save settings: " + ex.Message); }
+            var idx = cfg.Selected;
+            if (idx >= 0 && idx < lstChars.Items.Count)
+            {
+                loading = true;
+                lstChars.Items[idx] = cfg.Active.Display;
+                loading = false;
+            }
+        }
+
+        void AddProfile()
+        {
+            cfg.Profiles.Add(new Profile { Name = "new character" });
+            cfg.Selected = cfg.Profiles.Count - 1;
+            RefreshList();
+            LoadProfileIntoFields();
+            SaveSettings();
+            Append("config", "added a character entry");
+        }
+
+        void RemoveProfile()
+        {
+            if (cfg.Profiles.Count <= 1) { Append("problem", "keep at least one character entry"); return; }
+            cfg.Profiles.RemoveAt(cfg.Selected);
+            if (cfg.Selected >= cfg.Profiles.Count) cfg.Selected = cfg.Profiles.Count - 1;
+            RefreshList();
+            LoadProfileIntoFields();
+            SaveSettings();
+            Append("config", "removed a character entry");
+        }
+
+        void BrowseFolder()
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = "Pick the ESRO game folder, the one with Silkroad.exe and SRO_Client_VTX.exe";
+                if (Directory.Exists(txtFolder.Text)) dlg.SelectedPath = txtFolder.Text;
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    txtFolder.Text = dlg.SelectedPath;
+                    SaveSettings();
+                    Append("config", "game folder set to " + dlg.SelectedPath);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ engine
+
+        void ExtractEngine()
+        {
+            Directory.CreateDirectory(BotConfig.EngineDir);
+            Directory.CreateDirectory(BotConfig.LogsDir);
+            var asm = typeof(MainForm).Assembly;
+            foreach (var name in asm.GetManifestResourceNames())
+            {
+                if (!name.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)) continue;
+                var file = Path.GetFileName(name);
+                using (var s = asm.GetManifestResourceStream(name))
+                using (var f = File.Create(Path.Combine(BotConfig.EngineDir, file)))
+                    s.CopyTo(f);
+            }
+        }
+
+        string EngineScript { get { return Path.Combine(BotConfig.EngineDir, "esro-bot.ps1"); } }
+        bool EngineRunning { get { return engine != null && !engine.HasExited; } }
+
+        void StartBot()
+        {
+            if (EngineRunning) { Append("problem", "the bot is already running"); return; }
+            Collect();
+            var problem = cfg.ValidationMessage(cfg.Active);
+            if (problem != "")
+            {
+                MessageBox.Show(this, problem, "EsroBot", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Append("problem", problem);
+                return;
+            }
+            SaveSettings();
+            try { ExtractEngine(); }
+            catch (Exception ex) { Append("problem", "could not unpack the engine: " + ex.Message); return; }
+
+            File.WriteAllText(BotConfig.RunConfigPath, cfg.ToEngineJson(cfg.Active), new UTF8Encoding(false));
+
+            if (FindGameWindow() == IntPtr.Zero)
+            {
+                Append("client", "the game is not running, launching it first");
+                StartClient();
+            }
+
+            var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\"";
+            var psi = new ProcessStartInfo("powershell.exe", args);
+            psi.UseShellExecute = false;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
+            psi.CreateNoWindow = true;
+            psi.WorkingDirectory = BotConfig.EngineDir;
+            psi.StandardOutputEncoding = Encoding.UTF8;
+            psi.StandardErrorEncoding = Encoding.UTF8;
+            try
+            {
+                engine = new Process();
+                engine.StartInfo = psi;
+                engine.OutputDataReceived += delegate (object s, DataReceivedEventArgs e) { if (e.Data != null) Post(e.Data); };
+                engine.ErrorDataReceived += delegate (object s, DataReceivedEventArgs e) { if (e.Data != null) Post("problem     " + e.Data); };
+                engine.EnableRaisingEvents = true;
+                engine.Exited += delegate { Post(null); };
+                engine.Start();
+                engine.BeginOutputReadLine();
+                engine.BeginErrorReadLine();
+            }
+            catch (Exception ex)
+            {
+                Append("problem", "could not start the bot: " + ex.Message);
+                return;
+            }
+            Append("start", "bot started for " + cfg.Active.Display);
+            SetStatus("Bot running", Theme.Accent);
+        }
+
+        void Post(string line)
+        {
+            if (IsDisposed) return;
+            try
+            {
+                BeginInvoke(new Action(delegate
+                {
+                    if (line == null) { OnEngineExit(); return; }
+                    AppendRaw(line);
+                }));
+            }
+            catch { }
+        }
+
+        void OnEngineExit()
+        {
+            Append("start", "the bot has stopped");
+            SetStatus("Stopped", Theme.Muted);
+            string zip = Sessions.NewestZip(BotConfig.LogsDir);
+            if (zip == "")
+            {
+                var dir = Sessions.NewestSessionDir(BotConfig.LogsDir);
+                if (dir != "") { try { zip = Sessions.Zip(dir); } catch { } }
+            }
+            if (zip != "") lblPath.Text = "Send this: " + zip;
+        }
+
+        void StopBot()
+        {
+            if (EngineRunning)
+            {
+                try { File.WriteAllText(Path.Combine(BotConfig.EngineDir, "STOP"), ""); } catch { }
+                stopAt = DateTime.Now;
+                Append("stop", "stop requested; the bot is closing the game properly");
+                SetStatus("Stopping", Theme.Warn);
+                return;
+            }
+            CloseGameWindow();
+            Append("stop", "nothing was running");
+        }
+
+        void StartClient()
+        {
+            Collect();
+            var problem = cfg.ValidationMessage(cfg.Active);
+            if (problem != "" && FindGameWindow() == IntPtr.Zero)
+            {
+                MessageBox.Show(this, problem, "EsroBot", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Append("problem", problem);
+                return;
+            }
+            SaveSettings();
+            if (FindGameWindow() != IntPtr.Zero)
+            {
+                Append("client", "the game is already running");
+                SetForegroundWindow(FindGameWindow());
+                return;
+            }
+            var exe = Path.Combine(cfg.ClientRoot, "Silkroad.exe");
+            try
+            {
+                var psi = new ProcessStartInfo(exe);
+                psi.WorkingDirectory = cfg.ClientRoot;
+                psi.UseShellExecute = true;
+                Process.Start(psi);
+                Append("client", "launched " + exe);
+                SetStatus("Client starting", Theme.Info);
+            }
+            catch (Exception ex) { Append("problem", "could not launch the game: " + ex.Message); }
+        }
+
+        void CloseGameWindow()
+        {
+            var h = FindGameWindow();
+            if (h != IntPtr.Zero)
+            {
+                PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                Append("client", "asked the game window to close");
+            }
+        }
+
+        void Tick(object sender, EventArgs e)
+        {
+            if (EngineRunning && stopAt != DateTime.MinValue && (DateTime.Now - stopAt).TotalSeconds > 25)
+            {
+                try { Append("problem", "the bot did not stop by itself; closing it now"); engine.Kill(); } catch { }
+                CloseGameWindow();
+                stopAt = DateTime.MinValue;
+            }
+            if (!EngineRunning && lblStatus.Text == "Client starting" && FindGameWindow() != IntPtr.Zero)
+                SetStatus("Client running", Theme.Info);
+            btnStartBot.Enabled = !EngineRunning;
+            btnStartClient.Enabled = !EngineRunning;
+        }
+
+        void SetStatus(string text, Color color)
+        {
+            lblStatus.Text = text;
+            lblStatus.ForeColor = color;
+        }
+
+        // ------------------------------------------------------------------ log
+
+        void Append(string area, string text)
+        {
+            AppendRaw(DateTime.Now.ToString("HH:mm:ss") + "  " + area.PadRight(10) + "  " + text);
+        }
+
+        void AppendRaw(string line)
+        {
+            if (log == null) return;
+            Color color = Theme.Text;
+            var l = line.ToLowerInvariant();
+            if (l.Contains("problem") || l.Contains("error") || l.Contains("could not")) color = Theme.Danger;
+            else if (l.Contains("reconnect") || l.Contains("disconnect") || l.Contains("not yet")) color = Theme.Warn;
+            else if (l.Contains("watch") || l.Contains("still in the world")) color = Theme.Info;
+            else if (l.Contains("start") || l.Contains("launch") || l.Contains("login")) color = Theme.Accent;
+
+            log.SelectionStart = log.TextLength;
+            log.SelectionLength = 0;
+            log.SelectionColor = color;
+            log.AppendText(line + Environment.NewLine);
+            log.ScrollToCaret();
+            if (line.StartsWith("Send this", StringComparison.OrdinalIgnoreCase)) lblPath.Text = line;
+        }
+
+        void RevealLog()
+        {
+            string zip = Sessions.NewestZip(BotConfig.LogsDir);
+            if (zip == "")
+            {
+                var dir = Sessions.NewestSessionDir(BotConfig.LogsDir);
+                if (dir != "") { try { zip = Sessions.Zip(dir); } catch { } }
+            }
+            if (zip == "" || !File.Exists(zip))
+            {
+                MessageBox.Show(this, "No session log yet. Run the bot once first.", "EsroBot", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            lblPath.Text = "Send this: " + zip;
+            try { Process.Start("explorer.exe", "/select,\"" + zip + "\""); }
+            catch (Exception ex) { Append("problem", "could not open the folder: " + ex.Message); }
+        }
+
+        // ------------------------------------------------------------------ window search
+
+        IntPtr FindGameWindow()
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumWindows(delegate (IntPtr h, IntPtr l)
+            {
+                if (!IsWindowVisible(h)) return true;
+                var sb = new StringBuilder(256);
+                GetClassName(h, sb, 256);
+                if (sb.ToString() == "MaxiGuard")
+                {
+                    RECT r;
+                    if (GetWindowRect(h, out r) && (r.R - r.L) > 400 && (r.B - r.T) > 300)
+                    {
+                        found = h;
+                        return false;
+                    }
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            SaveSettings();
+            if (EngineRunning)
+            {
+                try { File.WriteAllText(Path.Combine(BotConfig.EngineDir, "STOP"), ""); } catch { }
+                for (int i = 0; i < 40 && EngineRunning; i++) { System.Threading.Thread.Sleep(250); Application.DoEvents(); }
+                if (EngineRunning) { try { engine.Kill(); } catch { } }
+                CloseGameWindow();
+            }
+            base.OnFormClosing(e);
+        }
+    }
+}

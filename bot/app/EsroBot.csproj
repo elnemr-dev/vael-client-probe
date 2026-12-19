@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>EsroBot</AssemblyName>
+    <RootNamespace>EsroBot</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>esro.ico</ApplicationIcon>
+    <Version>0.2.0</Version>
+    <Company>EsroBot</Company>
+    <Product>ESRO Bot</Product>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="engine\esro-bot.ps1" LogicalName="esro-bot.ps1" />
+    <EmbeddedResource Include="engine\esro-lib.ps1" LogicalName="esro-lib.ps1" />
+  </ItemGroup>
+</Project>

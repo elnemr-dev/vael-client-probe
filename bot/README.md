@@ -1,5 +1,29 @@
 # ESRO bot
 
+## The application (what to run)
+
+`EsroBot.exe` is the bot: one file, double-clicked, no installer and nothing else to install.
+It needs .NET Framework 4.8, which ships with Windows 10 and 11.
+
+- a character list on the left, with Add and Remove
+- a toolbar with Start Client, Start Bot and Stop
+- two tabs in the middle: Account (character name, account, password, PIN, game folder with
+  Browse) and Bot options (Auto-Hunt, read potion thresholds, reconnect and its limits)
+- a log pane across the bottom showing the same action lines that go into the session file
+- a Send log button that zips the last session and opens the folder with the file selected
+
+Start Client launches the game from the folder you picked. Start Bot drives the running client:
+login, PIN, character select, world entry, the macro settings, then it watches the session and
+reconnects when the server drops it. Stop asks the bot to close the game properly.
+
+Settings are saved as you type and kept in `%APPDATA%\EsroBot\settings.json`, so the exe can
+be moved anywhere.
+
+Movement, Auto Store and the companion auto-loot switch are shown disabled and marked not yet.
+If they are asked for, the log records the refusal.
+
+The rest of this file describes the engine the application drives.
+
 A Windows bot for the ESRO client: it launches the game, logs in with the account, password
 and PIN from a config file, gets past the character lock, selects the character, enters the
 world, turns Auto-Hunt on, reads the Auto-Potion thresholds without changing them, keeps the
