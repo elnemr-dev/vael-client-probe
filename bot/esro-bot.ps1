@@ -93,6 +93,7 @@ $script:HeaderWritten = $false
 $script:LeaveClientAlone = $false
 $script:InputRefused = $false
 $script:IntegrityBlocked = $false
+$script:NoFocus = $false
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
 # measured client window: the middle of it, or one of its edges. The offsets are the
@@ -334,8 +335,12 @@ function Write-InputRefused([string]$what) {
 }
 
 function Invoke-Login {
-  [void](Set-Foreground $script:MainWindow)
-  $focused = ([W]::GetForegroundWindow() -eq $script:MainWindow)
+  if (-not (Assert-Foreground 'typing the login')) {
+    Write-Problem 'the game window did not come to the foreground, so every keystroke would land in another window. nothing was typed.'
+    Save-SessionShot $script:MainWindow 'no-focus'
+    $script:NoFocus = $true
+    return $false
+  }
   $il = Get-IntegrityLine $script:Window.Pid
   if ($il.Higher) {
     Write-Action 'login' $il.Line
@@ -345,11 +350,7 @@ function Invoke-Login {
     return $false
   }
   $before = Get-ShotSignature $script:MainWindow
-  if ($focused) {
-    Write-Action 'login' 'typing the account name and password'
-  } else {
-    Write-Action 'login' 'typing the account name and password, but the game window is not in the foreground; if the fields stay empty that is why'
-  }
+  Write-Action 'login' 'the game window has the focus; typing the account name and password'
 
   $pt = Resolve-Ui $script:Window 'login.id'
   Click-Ui 'login.id' 'the account field on the login form' | Out-Null
@@ -608,7 +609,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-IntegrityLine','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -641,7 +642,9 @@ try {
         Start-Sleep -Seconds 10
         continue
       }
-      if ($script:IntegrityBlocked) {
+      if ($script:NoFocus) {
+        $script:Result = 'stopped: the game window would not come to the foreground'
+      } elseif ($script:IntegrityBlocked) {
         $script:Result = 'stopped: the game and the bot run at different integrity levels'
       } elseif ($script:InputRefused) {
         $script:Result = 'stopped: the client did not accept the typed input'

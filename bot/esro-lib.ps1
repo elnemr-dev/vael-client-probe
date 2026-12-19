@@ -162,7 +162,7 @@ function Test-Engine {
   foreach ($m in @('TypeText','TypeTextScan','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Describe-Window','Test-GameWindow','Get-IntegrityLine','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Describe-Window','Test-GameWindow','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -170,7 +170,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.2.2'
+$script:BotVersion = '0.2.3'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -527,10 +527,32 @@ function Test-DisconnectBox($handle) {
 # ---------------------------------------------------------------- input
 
 function Set-Foreground($handle) {
-  [void][W]::ShowWindow($handle, 9)
-  [void][W]::SetForegroundWindow($handle)
-  Start-Sleep -Milliseconds 300
-  return ([W]::GetForegroundWindow() -eq $handle)
+  # Windows often refuses SetForegroundWindow to a background process on the first call,
+  # so this tries a few times and reports what actually happened.
+  for ($i = 0; $i -lt 3; $i++) {
+    [void][W]::ShowWindow($handle, 9)
+    [void][W]::SetForegroundWindow($handle)
+    Start-Sleep -Milliseconds 400
+    if ([W]::GetForegroundWindow() -eq $handle) { return $true }
+  }
+  return $false
+}
+
+# Names the window that really has the focus, so a refused foreground is not a mystery.
+function Describe-Foreground {
+  try {
+    $fg = [W]::GetForegroundWindow()
+    foreach ($w in @(Get-TopWindows)) { if ($w.H -eq $fg) { return (Describe-Window $w) } }
+    return ('hwnd ' + $fg.ToString() + ', which is not one of the top-level windows on screen')
+  } catch { return 'a window that could not be read' }
+}
+
+# Brings the game window forward and refuses to go on unless it really has the focus:
+# keystrokes go to whatever window is focused, not to a handle we name.
+function Assert-Foreground([string]$why) {
+  if (Set-Foreground $script:MainWindow) { return $true }
+  Write-Action 'focus' ('the game window would not take the focus before ' + $why + '; the window that has it is ' + (Describe-Foreground))
+  return $false
 }
 
 function Invoke-ClientClick($rect, [int]$x, [int]$y, [string]$why, [int]$settleMs = 500) {
