@@ -538,3 +538,13 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\q1_bag_before.png 806x629
 2026-12-19T19:21:54.273Z LOG capture q1_bag_before dialog=False
 [main 245f703] stage gold-before
  4 files changed, 7 insertions(+)
+
+   688aba2..245f703  main -> main
+evidence pushed: gold-before
+2026-12-19T19:21:58.647Z LOG STAGE Q2: idle sixty seconds with the dialog polled, then gold again
+2026-12-19T19:22:34.170Z LOG DISCONNECT-BOX-FIRST-SEEN during wait at +3250ms
+2026-12-19T19:22:35.976Z LOG idle done at +30s died=1
+saved D:\a\vael-client-probe\vael-client-probe\docs\q2_idle_end.png 806x629
+2026-12-19T19:22:36.107Z LOG capture q2_idle_end dialog=True
+ 2 files changed, 13 insertions(+)
+ create mode 100644 docs/q2_idle_end.png
