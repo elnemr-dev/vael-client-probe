@@ -755,18 +755,21 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
     Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'euro_unique_check.png')
-    Write-Output 'stepping the Weapon row once, then confirming'
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 285), ([int]$rr.T + 403))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'euro_weapon_step.png')
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
-    Start-Sleep -Milliseconds 400
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 6
-    Save-Shot $main.H (Join-Path $docs 'euro_after_confirm.png')
-    Save-Desktop (Join-Path $docs 'euro_after_confirm_screen.png')
+    Write-Output 'cycling the Weapon row and capturing every option; no confirm in this run'
+    $wn = 0
+    for ($wstep = 1; $wstep -le 8; $wstep++) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 285), ([int]$rr.T + 403))
+      Start-Sleep -Milliseconds 400
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 1400
+      $wn = $wn + 1
+      Save-Shot $main.H (Join-Path $docs ("weapon_" + $wn + ".png"))
+      Save-Desktop (Join-Path $docs ("weapon_" + $wn + "_screen.png"))
+      Write-Output ("weapon option " + $wn)
+    }
+    Write-Output 'weapon options captured; the choice is judged from the pictures before any confirm'
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
