@@ -494,3 +494,16 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\field_quiet_1.png 806x629
 evidence pushed: field-quiet
 opening the macro panel outside the city
 saved D:\a\vael-client-probe\vael-client-probe\docs\macro_field_1.png 806x629
+ create mode 100644 docs/macro_field_1.png
+ create mode 100644 docs/macro_field_1_screen.png
+   58f6eed..814a30d  main -> main
+evidence pushed: macro-field
+opening each Options dialog in the macro panel, one at a time
+saved D:\a\vael-client-probe\vael-client-probe\docs\opt_potion.png 806x629
+options dialog captured: opt_potion
+saved D:\a\vael-client-probe\vael-client-probe\docs\opt_skills.png 806x629
+options dialog captured: opt_skills
+saved D:\a\vael-client-probe\vael-client-probe\docs\opt_hunt.png 806x629
+options dialog captured: opt_hunt
+saved D:\a\vael-client-probe\vael-client-probe\docs\opt_alchemy.png 806x629
+options dialog captured: opt_alchemy
