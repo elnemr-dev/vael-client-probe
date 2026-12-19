@@ -1,0 +1,3 @@
+# pcap=C:\evidence\watch.pcap packets=0 linktype=1
+# flows (port>port count bytes):
+# columns: ts dir sport>dport len declen op first32bytes
