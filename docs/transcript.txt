@@ -471,3 +471,24 @@ click 1 sent at 600,505 epoch=1797674203.834
 saved D:\a\vael-client-probe\vael-client-probe\docs\oneclick_1.png 806x629
 after click 1 alive=False
 LINK DIED after click 1
+[main bfc9dec] stage oneclick
+ 2 files changed, 4 insertions(+)
+   69ae6cf..bfc9dec  main -> main
+evidence pushed: oneclick
+stopping the packet capture now so the pre-death window can be dumped
+Log file: C:\evidence\login.etl (No events lost)
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=296986236
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=0 flows=245
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt lines=32 flows=245
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt
+ create mode 100644 docs/packets_predeath.txt
+ create mode 100644 docs/packets_session.txt
+   bfc9dec..da9415c  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219095712
+**********************
