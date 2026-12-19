@@ -495,3 +495,60 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 551aa65] stage world-quiet
+ 2 files changed, 113 insertions(+)
+   eda1f3f..551aa65  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+zooming the camera out so a far click is a long stride
+MethodException: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:917
+Line |
+ 917 |  … -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start- …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "d", with value: "-120", for "mouse_event" to type "System.UInt32": "Cannot convert value "-120" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32.""
+MethodException: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:917
+Line |
+ 917 |  … -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start- …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "d", with value: "-120", for "mouse_event" to type "System.UInt32": "Cannot convert
+     | value "-120" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32.""
+
+MethodException: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:917
+Line |
+ 917 |  … -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start- …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "d", with value: "-120", for "mouse_event" to type "System.UInt32": "Cannot convert value "-120" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32.""
+MethodException: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:917
+Line |
+ 917 |  … -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start- …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "d", with value: "-120", for "mouse_event" to type "System.UInt32": "Cannot convert
+     | value "-120" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32.""
+
+MethodException: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:917
+Line |
+ 917 |  … -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start- …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "d", with value: "-120", for "mouse_event" to type "System.UInt32": "Cannot convert value "-120" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32.""
+MethodException: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:917
+Line |
+ 917 |  … -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start- …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "d", with value: "-120", for "mouse_event" to type "System.UInt32": "Cannot convert
+     | value "-120" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32.""
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\zoom_out_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_before.png 806x629
+keyboard walking test: hold each direction 2.5s, capture after each
+hold W fg=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_W_1.png 806x629
+key W 2.5s done dialog=False
+hold A fg=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_A_1.png 806x629
+key A 2.5s done dialog=False
+hold S fg=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_S_1.png 806x629
+key S 2.5s done dialog=False
+hold D fg=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_D_1.png 806x629
+key D 2.5s done dialog=False
