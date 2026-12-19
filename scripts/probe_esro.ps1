@@ -755,20 +755,30 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
     Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'euro_unique_check.png')
-    Write-Output 'cycling the Weapon row and capturing every option; no confirm in this run'
-    $wn = 0
-    for ($wstep = 1; $wstep -le 8; $wstep++) {
+    Write-Output 'stepping the Weapon row to the Staff and capturing each step'
+    for ($wstep = 1; $wstep -le 7; $wstep++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
       [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 403))
       Start-Sleep -Milliseconds 400
       [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
       Start-Sleep -Milliseconds 1400
-      $wn = $wn + 1
-      Save-Shot $main.H (Join-Path $docs ("weapon_" + $wn + ".png"))
-      Save-Desktop (Join-Path $docs ("weapon_" + $wn + "_screen.png"))
-      Write-Output ("weapon option " + $wn)
+      Save-Shot $main.H (Join-Path $docs ("weapon_step_" + $wstep + ".png"))
+      Write-Output ("weapon step " + $wstep)
     }
-    Write-Output 'weapon options captured; the choice is judged from the pictures before any confirm'
+    Save-Shot $main.H (Join-Path $docs 'weapon_staff_selected.png')
+    Save-Desktop (Join-Path $docs 'weapon_staff_selected_screen.png')
+    Write-Output 'confirming the character'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 500
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 6
+    Save-Shot $main.H (Join-Path $docs 'after_create_confirm.png')
+    Save-Desktop (Join-Path $docs 'after_create_confirm_screen.png')
+    Start-Sleep -Seconds 6
+    Save-Shot $main.H (Join-Path $docs 'after_create_confirm2.png')
+    Save-Desktop (Join-Path $docs 'after_create_confirm2_screen.png')
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
