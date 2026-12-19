@@ -14,6 +14,7 @@
 param(
   [string]$ConfigPath = '',
   [string]$LogsRoot = '',
+  [string]$AppVersion = '',
   # login: open the client, log in, get through the lock and the character screen, and stop
   #        with the character standing in the world.
   # full:  do all of that if it is not already done, then turn Auto-Hunt on and keep the
@@ -101,6 +102,7 @@ $script:IntegrityBlocked = $false
 $script:NoFocus = $false
 $script:LauncherPid = 0
 $script:ClickMode = 'post'
+$script:AppVersion = $AppVersion
 $script:StopRequested = $false
 $script:AutoHuntOn = $false
 $script:HandoverSeen = $false
@@ -427,9 +429,12 @@ function Start-Client {
   return $false
 }
 
+# Waits for the screen to change, and returns the moment it does. The seconds argument is a
+# ceiling, not a sleep: a stage that has already happened costs one poll, not the whole wait.
 function Wait-ScreenChange([long]$before, [int]$seconds, [long]$threshold) {
-  for ($i = 0; $i -lt ($seconds * 2); $i++) {
-    Start-Sleep -Milliseconds 500
+  $ticks = [int]($seconds * 1000 / 300)
+  for ($i = 0; $i -lt $ticks; $i++) {
+    Start-Sleep -Milliseconds 300
     $now = Get-ShotSignature $script:MainWindow
     if ([Math]::Abs($now - $before) -gt $threshold) { return $true }
   }
@@ -616,17 +621,15 @@ function Invoke-Pin {
   for ($i = 1; $i -le 3; $i++) {
     $sigBefore = Get-ShotSignature $script:MainWindow
     Click-Ui 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
-    Start-Sleep -Seconds 3
-    Save-SessionShot $script:MainWindow ('pin-confirm-' + $i)
-    if (Wait-ScreenChange $sigBefore 4 40000) {
+    if (Wait-ScreenChange $sigBefore 6 40000) {
+      Save-SessionShot $script:MainWindow ('pin-confirm-' + $i)
       Write-Action 'pin' 'character lock accepted'
       return ($entered -eq $digits.Length)
     }
     Write-Action 'pin' ('the posted confirm click did nothing on attempt ' + $i + '; trying once with the real cursor')
     Click-UiPhysical 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
-    Start-Sleep -Seconds 3
-    Save-SessionShot $script:MainWindow ('pin-confirm-physical-' + $i)
-    if (Wait-ScreenChange $sigBefore 4 40000) {
+    if (Wait-ScreenChange $sigBefore 6 40000) {
+      Save-SessionShot $script:MainWindow ('pin-confirm-physical-' + $i)
       Write-Action 'pin' 'character lock accepted after the physical click'
       return ($entered -eq $digits.Length)
     }
@@ -725,7 +728,7 @@ function Invoke-CharacterSelect {
   if (-not (Assert-Foreground 'selecting the character')) {
     Write-Action 'character' ('the game window would not take the focus; the window that has it is ' + (Describe-Foreground) + '. posted clicks may still land, so carrying on.')
   }
-  Start-Sleep -Seconds 2
+  Start-Sleep -Milliseconds 700
   Save-SessionShot $script:MainWindow 'character-screen'
   $measure = Measure-Screen 'character'
   Write-Action 'character' ('the character screen measures: ' + $measure)
@@ -761,7 +764,7 @@ function Invoke-CharacterSelect {
     $cp = Get-ClientPoint $script:MainWindow $startBtn.x $startBtn.y
     [W]::PostClick($script:MainWindow, $cp.x, $cp.y)
     Write-Action 'character' ('clicked the centre of the first rectangle, the Start button, at client ' + $cp.x + ',' + $cp.y + '; the cursor did not move')
-    if (Wait-ScreenChange $beforeBtn 10 40000) {
+    if (Wait-ScreenChange $beforeBtn 3 40000) {
       Write-Action 'character' 'the screen moved after clicking the button found in the screenshot'
       return $beforeBtn
     }
@@ -835,7 +838,9 @@ function Invoke-CharacterSelect {
       } else {
         Click-Ui $st.key $st.why | Out-Null
       }
-      $changed = Wait-ScreenChange $before 8 40000
+      # three seconds is plenty for a posted click to take effect; waiting the full limit
+      # here is what made this stage feel slow when the click was never going to work
+      $changed = Wait-ScreenChange $before 3 40000
       Write-Action 'character' ('candidate ' + $st.key + ' (' + $st.why + '), posted click: the screen changed: ' + $changed)
       if ($changed) {
         Write-Action 'character' ('this is the one that moved the screen: ' + $st.key)
@@ -853,7 +858,7 @@ function Invoke-CharacterSelect {
       $pt2 = Resolve-Ui $script:Window $st.key
       Invoke-ClientClick $script:Rect $pt2.x $pt2.y ($st.why + ', with the real cursor') 400
       Write-Action 'character' ('the posted click did not move the screen, so the cursor had to move for this one: ' + $st.key + ' at ' + $pt2.x + ',' + $pt2.y)
-      $changed2 = Wait-ScreenChange $before 8 40000
+      $changed2 = Wait-ScreenChange $before 6 40000
       Write-Action 'character' ('candidate ' + $st.key + ' (' + $st.why + '), real click: the screen changed: ' + $changed2)
       if ($changed2) {
         $script:ClickMode = 'physical'
@@ -1177,7 +1182,8 @@ try {
       if (-not (Enter-World)) { $exitCode = 1; break }
       Save-BotState 'in-world'
       if ($Mode -eq 'login') {
-        Write-Action 'session' 'the character is standing in the world; Start Client is done and the game is left running'
+        Write-Action 'session' ('the login completed and ' + $config.character.name + ' is standing in the world')
+        Write-Action 'session' 'Start Client is done and the game is left running'
         $script:LeaveClientAlone = $true
         $script:Result = 'ready: the character is standing in the world'
         break

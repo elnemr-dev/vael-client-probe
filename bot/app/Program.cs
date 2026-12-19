@@ -218,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.3.8";
+            Text = "ESRO Bot 0.3.9";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -611,7 +611,7 @@ namespace EsroBot
                 ReportIntegrity(gw);
             }
 
-            var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\" -Mode " + mode;
+            var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\" -Mode " + mode + " -AppVersion " + Application.ProductVersion;
             var psi = new ProcessStartInfo("powershell.exe", args);
             psi.UseShellExecute = false;
             psi.RedirectStandardOutput = true;

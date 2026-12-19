@@ -217,7 +217,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.3.8'
+$script:BotVersion = '0.3.9'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -266,7 +266,7 @@ function Write-SessionHeader($config, $geometry) {
   $lines = @()
   $lines += 'ESRO bot session log'
   $lines += '==================='
-  $lines += 'bot version   : ' + $script:BotVersion
+  $lines += 'bot version   : ' + $script:BotVersion + $(if ($script:AppVersion) { '  (EsroBot.exe ' + $script:AppVersion + ')' } else { '' })
   $lines += 'started       : ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
   $lines += 'computer      : ' + $env:COMPUTERNAME
   $lines += 'windows       : ' + $os
