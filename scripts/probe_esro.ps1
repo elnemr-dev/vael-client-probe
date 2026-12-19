@@ -82,6 +82,22 @@ function Save-Shot($handle, $path) {
   Write-Output ("saved " + $path + " " + $w + "x" + $h)
 }
 
+function Get-ShotSig($handle) {
+  $r = New-Object W+RECT
+  [W]::GetWindowRect($handle,[ref]$r) | Out-Null
+  $w = [Math]::Max($r.R-$r.L,1); $h = [Math]::Max($r.B-$r.T,1)
+  $bmp = New-Object System.Drawing.Bitmap $w,$h
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  [W]::PrintWindow($handle,$hdc,2) | Out-Null
+  $g.ReleaseHdc($hdc); $g.Dispose()
+  $sum = [int64]0
+  $sx = [Math]::Max([int]($w/64),1); $sy = [Math]::Max([int]($h/64),1)
+  for ($y=0; $y -lt $h; $y += $sy) { for ($x=0; $x -lt $w; $x += $sx) { $px = $bmp.GetPixel($x,$y); $sum += ($px.R + 2*$px.G + 3*$px.B) } }
+  $bmp.Dispose()
+  return $sum
+}
+
 function Save-Desktop($path) {
   $bmp = New-Object System.Drawing.Bitmap 1280,720
   $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -496,15 +512,65 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Start-Sleep -Seconds 8
   Save-Shot $main.H (Join-Path $docs 'login_typed.png')
   Save-Desktop (Join-Path $docs 'login_typed_screen.png')
-  Write-Output 'clicking CREATE PIN on the character select screen'
-  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 539), ([int]$rr.T + 628))
-  Start-Sleep -Milliseconds 300
-  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-  Start-Sleep -Seconds 3
+  Write-Output 'CREATE PIN: self-correcting click series on the character select screen'
+  $sig0 = Get-ShotSig $main.H
+  Write-Output ("baseline signature " + $sig0)
+  $opened = $false
+  $ys = @(615,625,635)
+  $lbl = @('a','b','c')
+  for ($k = 0; $k -lt 3; $k++) {
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 200
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 539), ([int]$rr.T + $ys[$k]))
+    Start-Sleep -Milliseconds 250
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 120; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Milliseconds 1400
+    Save-Shot $main.H (Join-Path $docs ("create_pin_" + $lbl[$k] + ".png"))
+    Save-Desktop (Join-Path $docs ("create_pin_" + $lbl[$k] + "_screen.png"))
+    $sg = Get-ShotSig $main.H
+    $dl = [Math]::Abs($sg - $sig0)
+    $others = @(Get-ClientWindows $proc.Id | Where-Object { $_.Vis -and $_.H -ne $main.H })
+    Write-Output ("click y=" + $ys[$k] + " delta=" + $dl + " other_windows=" + $others.Count)
+    if ($dl -gt 150000 -or $others.Count -gt 0) { $opened = $true; Write-Output ("dialog detected after click y=" + $ys[$k]); break }
+  }
+  if (-not $opened) {
+    Write-Output 'no dialog after clicks; pressing Tab up to six times'
+    for ($t = 1; $t -le 6; $t++) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 200
+      [W]::Key(0x09)
+      Start-Sleep -Milliseconds 600
+      Save-Shot $main.H (Join-Path $docs ("tab_" + $t + ".png"))
+      $sg = Get-ShotSig $main.H
+      $dl = [Math]::Abs($sg - $sig0)
+      $others = @(Get-ClientWindows $proc.Id | Where-Object { $_.Vis -and $_.H -ne $main.H })
+      Write-Output ("tab " + $t + " delta=" + $dl + " other_windows=" + $others.Count)
+      if ($dl -gt 150000 -or $others.Count -gt 0) { $opened = $true; Write-Output ("field detected after Tab " + $t); break }
+    }
+  }
+  if (-not $opened) {
+    Write-Output 'no dialog or field yet; coarse grid over the bottom strip'
+    foreach ($gy in @(600,615,630,645)) {
+      foreach ($gx in @(400,470,539,610,680)) {
+        [W]::SetForegroundWindow($main.H) | Out-Null
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $gx), ([int]$rr.T + $gy))
+        Start-Sleep -Milliseconds 180
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 100; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Milliseconds 900
+        $sg = Get-ShotSig $main.H
+        $dl = [Math]::Abs($sg - $sig0)
+        $others = @(Get-ClientWindows $proc.Id | Where-Object { $_.Vis -and $_.H -ne $main.H })
+        Write-Output ("grid " + $gx + "," + $gy + " delta=" + $dl + " other_windows=" + $others.Count)
+        if ($dl -gt 150000 -or $others.Count -gt 0) { $opened = $true; Save-Shot $main.H (Join-Path $docs 'create_pin_grid_hit.png'); Write-Output ("dialog detected at grid " + $gx + "," + $gy); break }
+      }
+      if ($opened) { break }
+    }
+  }
+  Write-Output ("create pin dialog opened=" + $opened)
   Save-Shot $main.H (Join-Path $docs 'create_pin.png')
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
-  if ($env:ESRO_PIN) {
+  if ($env:ESRO_PIN -and $opened) {
     Write-Output 'typing the secondary PIN'
     [W]::SetForegroundWindow($main.H) | Out-Null
     [W]::TypeText($env:ESRO_PIN)
@@ -519,7 +585,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Start-Sleep -Seconds 4
     Save-Shot $main.H (Join-Path $docs 'pin_done.png')
     Save-Desktop (Join-Path $docs 'pin_done_screen.png')
-  } else { Write-Output 'ESRO_PIN not set, skipped PIN entry' }
+  } else { Write-Output ('PIN entry skipped: ESRO_PIN set=' + [bool]$env:ESRO_PIN + ' dialog_opened=' + $opened) }
   Start-Sleep -Seconds 22
   Save-Shot $main.H (Join-Path $docs 'after.png')
   Save-Desktop (Join-Path $docs 'after_screen.png')
@@ -624,3 +690,4 @@ Get-ChildItem $client -Recurse -Include *.log,*.txt -ErrorAction SilentlyContinu
 Step 'done'
 Get-ChildItem $docs | Select-Object Name,Length | Format-Table -AutoSize
 try { Stop-Transcript | Out-Null } catch { }
+
