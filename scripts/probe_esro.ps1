@@ -503,6 +503,22 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Shot $main.H (Join-Path $docs 'create_pin.png')
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+  if ($env:ESRO_PIN) {
+    Write-Output 'typing the secondary PIN'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [W]::TypeText($env:ESRO_PIN)
+    Start-Sleep -Milliseconds 600
+    Save-Shot $main.H (Join-Path $docs 'pin_entered.png')
+    [W]::Key(0x09)
+    Start-Sleep -Milliseconds 400
+    [W]::TypeText($env:ESRO_PIN)
+    Start-Sleep -Milliseconds 400
+    Save-Shot $main.H (Join-Path $docs 'pin_confirm.png')
+    [W]::Key(0x0D)
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'pin_done.png')
+    Save-Desktop (Join-Path $docs 'pin_done_screen.png')
+  } else { Write-Output 'ESRO_PIN not set, skipped PIN entry' }
   Start-Sleep -Seconds 22
   Save-Shot $main.H (Join-Path $docs 'after.png')
   Save-Desktop (Join-Path $docs 'after_screen.png')
