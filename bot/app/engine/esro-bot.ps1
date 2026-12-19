@@ -117,6 +117,9 @@ $script:Ui = @{
   'char.horse'    = @{ a = 'center';      x = -193;  y = -64.5 }
   'char.cancel'   = @{ a = 'bottomright'; x = -61;   y = -41 }
   'char.select'   = @{ a = 'center';      x = 0;     y = -14.5 }
+  'char.button.a'    = @{ a = 'bottomcenter'; x = 128; y = -41 }
+  'char.button.b'    = @{ a = 'bottomcenter'; x = 200; y = -41 }
+  'char.button.c'    = @{ a = 'bottomcenter'; x = 60;  y = -41 }
   'char.select.low'  = @{ a = 'center';   x = 0;     y = 30 }
   'char.select.high' = @{ a = 'center';   x = 0;     y = -60 }
   'char.start.wide'  = @{ a = 'bottomcenter'; x = 200; y = -41 }
@@ -533,17 +536,22 @@ function Invoke-CharacterSelect {
   Write-Action 'character' ('the character screen measures: ' + $measure)
   Write-Action 'character' 'this screen cannot be classified from pixels with any confidence, so the bot tries the most likely click first and checks the screen after every single one, stopping at the first change'
 
-  # The list for an account that already has a character: the row, then Start, then Enter
-  # in case the character is already selected. The creation-screen points come last.
+  # He named the control: on his client the button on this screen is Select, and the
+  # character is already highlighted when the screen opens. So Select goes first, at three
+  # positions across the bottom bar, then the row, then Select again, then Enter. Each step
+  # is checked, and the first one that moves the screen wins.
+  Write-Action 'character' 'he named the control: the button on this screen is Select, so the bot aims at it first'
   $steps = @(
+    @{ key = 'char.button.a';    why = 'the Select button at the bottom centre' },
+    @{ key = 'char.button.b';    why = 'Select, a little further right' },
+    @{ key = 'char.button.c';    why = 'Select, a little further left' },
     @{ key = 'char.select';      why = 'the character row in the middle of the screen' },
-    @{ key = 'char.start';       why = 'the Start button at the bottom centre' },
+    @{ key = 'char.button.a';    why = 'Select again, now that a row has been clicked' },
     @{ key = 'ENTER';            why = 'Enter, in case the character was already selected' },
-    @{ key = 'char.select.low';  why = 'the character row just below the middle' },
-    @{ key = 'ENTER';            why = 'Enter after selecting the lower row' },
-    @{ key = 'char.start.wide';  why = 'Start a little further right' },
-    @{ key = 'char.select.high'; why = 'the character row just above the middle' },
-    @{ key = 'ENTER';            why = 'Enter after selecting the upper row' }
+    @{ key = 'char.select.high'; why = 'the row above the middle, then Enter' },
+    @{ key = 'ENTER';            why = 'Enter after the upper row' },
+    @{ key = 'char.select.low';  why = 'the row below the middle, then Enter' },
+    @{ key = 'ENTER';            why = 'Enter after the lower row' }
   )
 
   for ($round = 1; $round -le 2; $round++) {

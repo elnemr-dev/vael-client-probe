@@ -193,7 +193,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.2.7'
+$script:BotVersion = '0.2.8'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
