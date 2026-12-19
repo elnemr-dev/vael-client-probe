@@ -482,3 +482,46 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 3f4167a] stage world-quiet
+ 2 files changed, 111 insertions(+)
+   bf59075..3f4167a  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T13:02:31.867Z LOG world appears dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T13:02:32.198Z LOG capture w0 written dialog=False
+2026-12-19T13:02:32.389Z LOG KEYDOWN UP_long hold=6000ms dialog-before=False fg=True
+2026-12-19T13:02:41.171Z LOG KEYUP UP_long dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\k_UP_long.png 806x629
+2026-12-19T13:02:42.010Z LOG capture k_UP_long dialog=False
+2026-12-19T13:02:42.137Z LOG KEYDOWN UP_2 hold=3000ms dialog-before=False fg=True
+2026-12-19T13:02:46.480Z LOG KEYUP UP_2 dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\k_UP_2.png 806x629
+2026-12-19T13:02:47.351Z LOG capture k_UP_2 dialog=False
+2026-12-19T13:02:47.541Z LOG KEYDOWN UP_3 hold=3000ms dialog-before=False fg=True
+2026-12-19T13:02:51.790Z LOG KEYUP UP_3 dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\k_UP_3.png 806x629
+2026-12-19T13:02:52.692Z LOG capture k_UP_3 dialog=False
+2026-12-19T13:02:52.850Z LOG KEYDOWN DOWN hold=3000ms dialog-before=False fg=True
+2026-12-19T13:02:57.054Z LOG KEYUP DOWN dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\k_DOWN.png 806x629
+2026-12-19T13:02:57.942Z LOG capture k_DOWN dialog=False
+2026-12-19T13:02:58.100Z LOG KEYDOWN LEFT hold=3000ms dialog-before=False fg=True
+2026-12-19T13:03:02.411Z LOG KEYUP LEFT dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\k_LEFT.png 806x629
+2026-12-19T13:03:03.283Z LOG capture k_LEFT dialog=False
+2026-12-19T13:03:03.457Z LOG KEYDOWN RIGHT hold=3000ms dialog-before=False fg=True
+2026-12-19T13:03:08.089Z LOG KEYUP RIGHT dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\k_RIGHT.png 806x629
+2026-12-19T13:03:09.371Z LOG capture k_RIGHT dialog=True
+2026-12-19T13:03:09.609Z LOG CLICK 1 at 500,470 dialog-before=True
+2026-12-19T13:03:10.514Z LOG DISCONNECT-BOX-FIRST-SEEN during wait at +250ms
+saved D:\a\vael-client-probe\vael-client-probe\docs\click_1.png 806x629
+2026-12-19T13:03:13.210Z LOG capture click_1 dialog=True
+2026-12-19T13:03:13.383Z LOG CLICK 2 at 500,470 dialog-before=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\click_2.png 806x629
+2026-12-19T13:03:16.729Z LOG capture click_2 dialog=True
+2026-12-19T13:03:16.935Z LOG CLICK 3 at 500,470 dialog-before=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\click_3.png 806x629
+2026-12-19T13:03:20.231Z LOG capture click_3 dialog=True
+2026-12-19T13:03:20.438Z LOG keyboard section over dialog=True
