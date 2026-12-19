@@ -95,6 +95,7 @@ $script:InputRefused = $false
 $script:IntegrityBlocked = $false
 $script:NoFocus = $false
 $script:LauncherPid = 0
+$script:ClickMode = 'post'
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
 # measured client window: the middle of it, or one of its edges. The offsets are the
@@ -142,10 +143,26 @@ function Resolve-Ui($win, [string]$key) {
   return @{ x = [int][Math]::Round($px); y = [int][Math]::Round($py) }
 }
 
+# A click that never touches the real pointer: the click is posted to the game window as
+# WM_MOUSEMOVE, WM_LBUTTONDOWN and WM_LBUTTONUP with client coordinates, so the user's
+# cursor stays wherever he left it.
 function Click-Ui([string]$key, [string]$why, [int]$settle = 500) {
+  if ($script:ClickMode -eq 'physical') { return (Click-UiPhysical $key $why $settle) }
   $pt = Resolve-Ui $script:Window $key
-  Write-Detail ('ui ' + $key + ' -> client ' + $pt.x + ',' + $pt.y + ' on a ' + $script:Window.W + 'x' + $script:Window.Hh + ' window')
+  $c = Get-ClientPoint $script:MainWindow $pt.x $pt.y
+  Write-Detail ('ui ' + $key + ' -> client ' + $c.x + ',' + $c.y + ' on a ' + $script:Window.W + 'x' + $script:Window.Hh + ' window')
+  [W]::PostClick($script:MainWindow, $c.x, $c.y)
+  Write-Action 'click' ('clicked ' + $key + ' at client ' + $c.x + ',' + $c.y + ' (' + $why + '); the cursor did not move')
+  Start-Sleep -Milliseconds $settle
+  return $pt
+}
+
+# The fallback, used only when the window has shown it ignores posted clicks. This one
+# moves the real cursor, so every use says so in the log.
+function Click-UiPhysical([string]$key, [string]$why, [int]$settle = 500) {
+  $pt = Resolve-Ui $script:Window $key
   Invoke-ClientClick $script:Rect $pt.x $pt.y $why $settle
+  Write-Action 'click' ('the window ignored the posted click, so the cursor had to move for ' + $why + ' (' + $key + ' at ' + $pt.x + ',' + $pt.y + ')')
   return $pt
 }
 
@@ -325,6 +342,16 @@ function Set-FieldText([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [strin
   $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
   if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field on the second attempt, as scan codes'); return $true }
 
+  # last resort before calling it refused: a real click on the field, then type once more
+  Write-Action 'login' ('the ' + $what + ' field may not have taken the posted click; clicking it with the real cursor and typing once more')
+  Invoke-ClientClick $script:Rect $x $y ('the ' + $what + ' field') 400
+  Start-Sleep -Milliseconds 300
+  $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
+  [W]::TypeText($text)
+  Start-Sleep -Milliseconds 700
+  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field after a real click'); return $true }
+
   Write-InputRefused $what
   return $false
 }
@@ -421,8 +448,17 @@ function Invoke-Pin {
   Start-Sleep -Milliseconds 1500
   Save-SessionShot $script:MainWindow 'pin-dialog'
   if (-not (Wait-ScreenChange $before 10 40000)) {
-    Write-Action 'pin' 'the character lock did not open: the screen did not change after the click'
-    return $false
+    Write-Action 'pin' 'the posted click did not open the character lock; trying once with the real cursor'
+    Click-UiPhysical 'pin.open' 'the button that opens the character lock' | Out-Null
+    $script:ClickMode = 'physical'
+    Write-Action 'click' 'this client does not act on clicks posted to its window, so from here every click has to move the cursor. each one says so.'
+
+    Start-Sleep -Milliseconds 1500
+    Save-SessionShot $script:MainWindow 'pin-dialog-physical'
+    if (-not (Wait-ScreenChange $before 10 40000)) {
+      Write-Action 'pin' 'the character lock did not open either way: the screen did not change'
+      return $false
+    }
   }
   $entered = 0
   foreach ($ch in $digits.ToCharArray()) {
@@ -446,6 +482,14 @@ function Invoke-Pin {
       Write-Action 'pin' 'character lock accepted'
       return ($entered -eq $digits.Length)
     }
+    Write-Action 'pin' ('the posted confirm click did nothing on attempt ' + $i + '; trying once with the real cursor')
+    Click-UiPhysical 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
+    Start-Sleep -Seconds 3
+    Save-SessionShot $script:MainWindow ('pin-confirm-physical-' + $i)
+    if (Wait-ScreenChange $sigBefore 4 40000) {
+      Write-Action 'pin' 'character lock accepted after the physical click'
+      return ($entered -eq $digits.Length)
+    }
   }
   Write-Action 'pin' 'the character lock did not accept the PIN after three attempts'
   return $false
@@ -453,28 +497,73 @@ function Invoke-Pin {
 
 function Invoke-CharacterSelect {
   [void](Set-Foreground $script:MainWindow)
-  Write-Action 'character' 'leaving the character creation screen'
-  $sig = Get-ShotSignature $script:MainWindow
-  Click-Ui 'char.horse' 'leave region select' | Out-Null
-  if (-not (Wait-ScreenChange $sig 10 20000)) {
-    Write-Action 'character' 'the screen did not change after leaving region select; stopping rather than clicking further'
-    return $null
-  }
-  Start-Sleep -Seconds 3
-  $sig2 = Get-ShotSignature $script:MainWindow
-  Click-Ui 'char.cancel' 'cancel out of character creation to reach the character list' | Out-Null
-  if (-not (Wait-ScreenChange $sig2 10 20000)) {
-    Write-Action 'character' 'the screen did not change after leaving character creation; stopping rather than clicking further'
-    return $null
-  }
-  Start-Sleep -Seconds 3
-  Save-SessionShot $script:MainWindow 'character-list'
-  Write-Action 'character' ('selecting the character and pressing Start (' + $config.character.name + ')')
-  Click-Ui 'char.select' 'select the character in the list' | Out-Null
+  Write-Action 'character' ('after the character lock; the window is ' + $script:Window.W + 'x' + $script:Window.Hh)
   Start-Sleep -Seconds 2
-  $before = Get-ShotSignature $script:MainWindow
-  Click-Ui 'char.start' 'the Start button' | Out-Null
-  return $before
+  Save-SessionShot $script:MainWindow 'character-screen'
+
+  # His account already has a character, so the list is what should be on screen. The
+  # creation steps are only reached if clicking a character row changes nothing at all.
+  for ($round = 1; $round -le 2; $round++) {
+    $sig = Get-ShotSignature $script:MainWindow
+    Write-Action 'character' ('round ' + $round + ': selecting the character in the list')
+    Click-Ui 'char.select' 'select the character in the list' | Out-Null
+    Start-Sleep -Seconds 2
+    $afterSelect = Get-ShotSignature $script:MainWindow
+    Write-Action 'character' ('the character row click changed the screen: ' + ($afterSelect -ne $sig))
+    Save-SessionShot $script:MainWindow ('character-selected-' + $round)
+
+    $before = Get-ShotSignature $script:MainWindow
+    Write-Action 'character' 'pressing Start'
+    Click-Ui 'char.start' 'the Start button' | Out-Null
+    if (Wait-ScreenChange $before 10 20000) {
+      Write-Action 'character' 'the screen changed after Start'
+      return $before
+    }
+    Write-Action 'character' 'nothing happened after Start; trying the same clicks with the real cursor'
+    Click-UiPhysical 'char.select' 'select the character in the list' | Out-Null
+    Start-Sleep -Seconds 1
+    $before = Get-ShotSignature $script:MainWindow
+    Click-UiPhysical 'char.start' 'the Start button' | Out-Null
+    if (Wait-ScreenChange $before 10 20000) {
+      Write-Action 'character' 'the screen changed after Start, with the real cursor'
+      return $before
+    }
+    if ($round -eq 2) { break }
+
+    # Only now, and only if a row click did nothing, assume the creation screen: leave the
+    # region select and cancel out of creation, then try the list again.
+    if ($afterSelect -eq $sig) {
+      Write-Action 'character' 'the row click did nothing, so this looks like the creation screen; leaving region select'
+      $s1 = Get-ShotSignature $script:MainWindow
+      Click-Ui 'char.horse' 'leave region select' | Out-Null
+      if (-not (Wait-ScreenChange $s1 10 20000)) {
+        Write-Action 'character' 'the posted click did not leave region select; trying the real cursor'
+        Click-UiPhysical 'char.horse' 'leave region select' | Out-Null
+        if (-not (Wait-ScreenChange $s1 10 20000)) {
+          Write-Action 'character' 'the screen did not change after leaving region select; stopping rather than clicking blind'
+          Save-SessionShot $script:MainWindow 'character-stuck'
+          return $null
+        }
+      }
+      Start-Sleep -Seconds 2
+      $s2 = Get-ShotSignature $script:MainWindow
+      Click-Ui 'char.cancel' 'cancel out of character creation to reach the character list' | Out-Null
+      if (-not (Wait-ScreenChange $s2 10 20000)) {
+        Write-Action 'character' 'the posted click did not leave character creation; trying the real cursor'
+        Click-UiPhysical 'char.cancel' 'cancel out of character creation' | Out-Null
+        if (-not (Wait-ScreenChange $s2 10 20000)) {
+          Write-Action 'character' 'the screen did not change after leaving character creation; stopping rather than clicking blind'
+          Save-SessionShot $script:MainWindow 'character-stuck'
+          return $null
+        }
+      }
+      Start-Sleep -Seconds 2
+    }
+  }
+
+  Write-Action 'character' 'the character list did not respond to select and Start, posted or physical; stopping with a screenshot'
+  Save-SessionShot $script:MainWindow 'character-stuck'
+  return $null
 }
 
 function Wait-World([long]$charSelectSignature) {
@@ -620,7 +709,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {

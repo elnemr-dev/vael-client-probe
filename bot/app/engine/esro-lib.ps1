@@ -70,6 +70,18 @@ public class W {
       if (shift) ScanKey(0x10, false);
     }
   }
+  [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  // A click delivered as messages to the window: the cursor does not move and the pointer
+  // never leaves whatever the user is doing. The coordinates are the window's client area.
+  public static void PostClick(IntPtr h, int x, int y) {
+    IntPtr lp = (IntPtr)((y << 16) | (x & 0xFFFF));
+    PostMessage(h, 0x0200, IntPtr.Zero, lp);          // WM_MOUSEMOVE
+    System.Threading.Thread.Sleep(60);
+    PostMessage(h, 0x0201, (IntPtr)1, lp);            // WM_LBUTTONDOWN, MK_LBUTTON
+    System.Threading.Thread.Sleep(80);
+    PostMessage(h, 0x0202, IntPtr.Zero, lp);          // WM_LBUTTONUP
+  }
   public static void Key(ushort vk) {
     INPUT[] a = new INPUT[2];
     a[0].type = 1; a[0].ki.wVk = vk;
@@ -173,7 +185,7 @@ function Test-Engine {
   foreach ($m in @('TypeText','TypeTextScan','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Compare-Integrity','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Compare-Integrity','Get-ClientPoint','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -181,7 +193,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.2.5'
+$script:BotVersion = '0.2.6'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -622,6 +634,17 @@ function Assert-Foreground([string]$why) {
   if (Set-Foreground $script:MainWindow) { return $true }
   Write-Action 'focus' ('the game window would not take the focus before ' + $why + '; the window that has it is ' + (Describe-Foreground))
   return $false
+}
+
+# Window-relative point to the client area of the window, which is what a posted mouse
+# message uses. On a window with a frame the two differ by the frame thickness.
+function Get-ClientPoint($h, [int]$x, [int]$y) {
+  $r = Get-Rect $h
+  $p = New-Object W+POINT
+  $p.X = [int]($r.L + $x)
+  $p.Y = [int]($r.T + $y)
+  [void][W]::ScreenToClient($h, [ref]$p)
+  return @{ x = $p.X; y = $p.Y }
 }
 
 function Invoke-ClientClick($rect, [int]$x, [int]$y, [string]$why, [int]$settleMs = 500) {
