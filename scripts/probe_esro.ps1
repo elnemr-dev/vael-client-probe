@@ -788,53 +788,43 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     }
     Save-Shot $main.H (Join-Path $docs 'weapon_staff_selected.png')
     Save-Desktop (Join-Path $docs 'weapon_staff_selected_screen.png')
-    Write-Output 'stepping the Cloth row from the row centre at y=439 to reach Protector'
-    for ($cstep = 1; $cstep -le 3; $cstep++) {
+    Write-Output 'probing the Cloth row right then left, then confirming'
+    $clicks = @(@(296,439,'cloth_b_1'),@(176,439,'cloth_b_2'),@(176,439,'cloth_b_3'),@(296,439,'cloth_b_4'))
+    foreach ($c in $clicks) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 439))
+      Start-Sleep -Milliseconds 400
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $c[0]), ([int]$rr.T + $c[1]))
       Start-Sleep -Milliseconds 500
       [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
       Start-Sleep -Milliseconds 1500
-      Save-Shot $main.H (Join-Path $docs ("cloth_a_" + $cstep + ".png"))
-      Write-Output ("cloth click " + $cstep)
+      Save-Shot $main.H (Join-Path $docs ($c[2] + ".png"))
+      Write-Output ("cloth click " + $c[2] + " at " + $c[0] + "," + $c[1])
     }
-    Write-Output 'pressing Confirm and watching for a Protector screen'
+    Write-Output 'pressing Confirm, then Create in the confirmation dialog'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
     Start-Sleep -Milliseconds 600
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'after_confirm_a.png')
-    Start-Sleep -Milliseconds 1200
-    Save-Shot $main.H (Join-Path $docs 'after_confirm_b.png')
-    Start-Sleep -Milliseconds 1500
-    Save-Shot $main.H (Join-Path $docs 'after_confirm_c.png')
-    Save-Desktop (Join-Path $docs 'after_confirm_c_screen.png')
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'after_confirm_d.png')
-    Save-Desktop (Join-Path $docs 'after_confirm_d_screen.png')
-    Write-Output 'pressing Confirm a second time in case the first press only armed the step'
+    Save-Desktop (Join-Path $docs 'after_confirm_a_screen.png')
+    Write-Output 'clicking Create in the create-character dialog'
     [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 362), ([int]$rr.T + 352))
+    Start-Sleep -Milliseconds 600
     [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'after_confirm_e.png')
     Start-Sleep -Seconds 4
-    Save-Shot $main.H (Join-Path $docs 'after_confirm_f.png')
-    Save-Desktop (Join-Path $docs 'after_confirm_f_screen.png')
-    Write-Output 'backing out with Cancel to see whether the character was created anyway'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 300
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 745), ([int]$rr.T + 588))
-    Start-Sleep -Milliseconds 500
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 3
-    Save-Shot $main.H (Join-Path $docs 'after_cancel_a.png')
-    Start-Sleep -Seconds 4
-    Save-Shot $main.H (Join-Path $docs 'after_cancel_b.png')
-    Save-Desktop (Join-Path $docs 'after_cancel_b_screen.png')
-    Write-Output 'confirm sequence done: after_confirm_a..f and after_cancel_a..b captured'
+    Save-Shot $main.H (Join-Path $docs 'after_create_a.png')
+    Save-Desktop (Join-Path $docs 'after_create_a_screen.png')
+    Start-Sleep -Seconds 6
+    Save-Shot $main.H (Join-Path $docs 'after_create_b.png')
+    Save-Desktop (Join-Path $docs 'after_create_b_screen.png')
+    Start-Sleep -Seconds 6
+    Save-Shot $main.H (Join-Path $docs 'after_create_c.png')
+    Save-Desktop (Join-Path $docs 'after_create_c_screen.png')
+    Write-Output 'creation sequence done: cloth_b_1..4, after_confirm_a, after_create_a..c captured'
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
