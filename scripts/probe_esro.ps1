@@ -969,57 +969,83 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Click-Rel $rr 778 313 300
     Start-Sleep -Milliseconds 1200
     Save-Shot $main.H (Join-Path $docs 'q2_macro.png')
-    Log 'STAGE Q3: Auto-Potion, set HP to 70 percent with the slider'
+    Log ('capture q2_macro dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE Q3: Auto-Potion, HP slider aim 70'
     Click-Rel $rr 492 256 300
     Start-Sleep -Milliseconds 1500
     Save-Shot $main.H (Join-Path $docs 'q3_potion_open.png')
-    Click-Rel $rr 460 246 250
+    Log ('capture q3_potion_open dialog=' + (Test-Dialog $main.H))
+    Click-Rel $rr 455 246 250
     Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'q3_potion_hp70.png')
-    Log ('capture q3_potion_hp70 dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q4: set MP to 55 percent with the slider'
-    Click-Rel $rr 413 296 250
+    Save-Shot $main.H (Join-Path $docs 'q3_potion_hp.png')
+    Log ('capture q3_potion_hp dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE Q4: MP slider aim 55 on the lower track row'
+    Click-Rel $rr 411 319 250
     Start-Sleep -Milliseconds 900
-    Save-Shot $main.H (Join-Path $docs 'q4_potion_mp55.png')
-    Log ('capture q4_potion_mp55 dialog=' + (Test-Dialog $main.H))
+    Save-Shot $main.H (Join-Path $docs 'q4_potion_mp.png')
+    Log ('capture q4_potion_mp dialog=' + (Test-Dialog $main.H))
     Click-Rel $rr 357 621 300
     Start-Sleep -Milliseconds 1200
     Save-Shot $main.H (Join-Path $docs 'q4_potion_confirmed.png')
     Log ('capture q4_potion_confirmed dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q5: Auto-Skills dialog, photograph then Cancel'
-    Click-Rel $rr 492 314 300
+    Save-Evidence 'potions'
+    Log 'STAGE Q5: close the macro panel'
+    Click-Rel $rr 539 195 250
+    Start-Sleep -Milliseconds 900
+    Save-Shot $main.H (Join-Path $docs 'q5_panel_closed.png')
+    Log ('capture q5_panel_closed dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE Q6: skill window'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [W]::KeyDown([uint16]0x53); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x53)
     Start-Sleep -Milliseconds 1600
-    Save-Shot $main.H (Join-Path $docs 'q5_skills.png')
-    Log ('capture q5_skills dialog=' + (Test-Dialog $main.H))
-    Click-Rel $rr 462 563 250
-    Start-Sleep -Milliseconds 1000
-    Save-Shot $main.H (Join-Path $docs 'q5_skills_closed.png')
-    Log ('capture q5_skills_closed dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q6: switch Auto-Hunt on and confirm it shows ON'
+    Save-Shot $main.H (Join-Path $docs 'q6_skillwindow.png')
+    Log ('capture q6_skillwindow dialog=' + (Test-Dialog $main.H))
+    [W]::KeyDown([uint16]0x1B); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x1B)
+    Start-Sleep -Milliseconds 800
+    Save-Shot $main.H (Join-Path $docs 'q6_skillwindow_closed.png')
+    Log ('capture q6_skillwindow_closed dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE Q7: stat window'
+    [W]::KeyDown([uint16]0x43); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x43)
+    Start-Sleep -Milliseconds 1600
+    Save-Shot $main.H (Join-Path $docs 'q7_statwindow.png')
+    Log ('capture q7_statwindow dialog=' + (Test-Dialog $main.H))
+    [W]::KeyDown([uint16]0x1B); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x1B)
+    Start-Sleep -Milliseconds 800
+    Save-Shot $main.H (Join-Path $docs 'q7_statwindow_closed.png')
+    Log ('capture q7_statwindow_closed dialog=' + (Test-Dialog $main.H))
+    Save-Evidence 'windows'
+    Log 'STAGE Q8: macro panel, Auto-Hunt on'
+    Click-Rel $rr 778 313 300
+    Start-Sleep -Milliseconds 1200
     Click-Rel $rr 418 373 250
     Start-Sleep -Milliseconds 1500
-    Save-Shot $main.H (Join-Path $docs 'q6_autohunt.png')
-    Log ('capture q6_autohunt dialog=' + (Test-Dialog $main.H))
-    Log 'STAGE Q7: hunt for ninety seconds'
+    Save-Shot $main.H (Join-Path $docs 'q8_autohunt.png')
+    Log ('capture q8_autohunt dialog=' + (Test-Dialog $main.H))
+    Save-Evidence 'hunt-on'
+    Log 'STAGE Q9: hunt for ninety seconds'
     $n = 0
     foreach ($w in @(15,15,15,15,15,15)) {
       $n++
       Wait-Check ($w * 1000)
-      Save-Shot $main.H (Join-Path $docs ('q7_hunt_' + $n + '.png'))
-      Log ('capture q7_hunt_' + $n + ' dialog=' + (Test-Dialog $main.H))
+      Save-Shot $main.H (Join-Path $docs ('q9_hunt_' + $n + '.png'))
+      Log ('capture q9_hunt_' + $n + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'STAGE Q8: close the macro panel, photograph the bag after, close it'
+    Log 'STAGE Q10: close the macro panel, photograph the bag after'
     Click-Rel $rr 539 195 250
     Start-Sleep -Milliseconds 1000
-    Save-Shot $main.H (Join-Path $docs 'q8_panel_closed.png')
+    Save-Shot $main.H (Join-Path $docs 'q10_panel_closed.png')
+    Log ('capture q10_panel_closed dialog=' + (Test-Dialog $main.H))
     [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 300
     [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
     Start-Sleep -Milliseconds 1400
-    Save-Shot $main.H (Join-Path $docs 'q8_bag_after.png')
-    Log ('capture q8_bag_after dialog=' + (Test-Dialog $main.H))
+    Save-Shot $main.H (Join-Path $docs 'q10_bag_after.png')
+    Log ('capture q10_bag_after dialog=' + (Test-Dialog $main.H))
     [W]::KeyDown([uint16]0x49); Start-Sleep -Milliseconds 130; [W]::KeyUp([uint16]0x49)
     Start-Sleep -Milliseconds 800
-    Log 'STAGE Q9: end of run'
+    Save-Evidence 'bag-after'
+    Log 'STAGE Q11: end of run'
     Step 'setting folder dump'
     $setDir = 'D:\esro\client\ESRO\setting'
     if (Test-Path $setDir) {
