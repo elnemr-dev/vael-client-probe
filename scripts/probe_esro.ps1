@@ -732,7 +732,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Save-Shot $main.H (Join-Path $docs 'create_pin.png')
   Save-Desktop (Join-Path $docs 'create_pin_screen.png')
   Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
-  if ($false -and $env:ESRO_PIN -and $opened) {
+  if ($env:ESRO_PIN -and $opened) {
     Write-Output 'entering the secondary PIN on the keypad, long gap for a repeated key'
     $keypad = @{ '1'=@(404,246); '2'=@(461,246); '3'=@(518,246); '4'=@(404,298); '5'=@(461,298); '6'=@(518,298); '7'=@(404,350); '8'=@(461,350); '9'=@(518,350); '0'=@(461,398) }
     $pinText = [string]$env:ESRO_PIN
