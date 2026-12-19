@@ -528,3 +528,24 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_7.png 806x629
 hunt t+35 dialog=False
 saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_8.png 806x629
 hunt t+40 dialog=False
+ create mode 100644 docs/hunt_toggle_1.png
+ create mode 100644 docs/macro_panel_1.png
+   39bfb86..fd2b629  main -> main
+evidence pushed: hunt
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\login.etl (No events lost)
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=319699492
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=572 flows=307
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_hunt.txt lines=272 flows=307
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_hunt.txt
+ 3 files changed, 1486 insertions(+), 598 deletions(-)
+ create mode 100644 docs/packets_hunt.txt
+   fd2b629..5614472  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219112558
+**********************
