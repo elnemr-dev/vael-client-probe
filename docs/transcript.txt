@@ -895,3 +895,77 @@ ASCII: ........ ...X...S.......................?...?...d...d...d...d...d...d...d
 2026-12-19T19:36:11.160Z LOG keyboard section over dialog=True
 [main eb9b304] stage walk
  1 file changed, 162 insertions(+)
+
+   2d4714a..eb9b304  main -> main
+evidence pushed: walk
+dialog up before the macro, skipping
+2026-12-19T19:36:13.397Z LOG STAGE Q8: closing the client window so it can send its own disconnect
+2026-12-19T19:36:23.457Z LOG after WM_CLOSE client alive=False socket=none
+saved D:\a\vael-client-probe\vael-client-probe\docs\q8_closed.png 1x1
+2026-12-19T19:36:33.515Z LOG settle done client alive=False socket=none
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\watch.etl (No events lost)
+Formatted file:      C:\evidence\watch.pcap
+watch.pcap bytes=4407044
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=341234548
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=312 flows=329
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt lines=176 flows=329
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_move.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_cal.txt lines=676 flows=329
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_cal.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_watch.txt lines=0 flows=46
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_watch.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt lines=0 flows=46
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath_login.txt lines=2052 flows=329
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath_login.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\flows_login.txt lines=0 flows=329
+flows written: D:\a\vael-client-probe\vael-client-probe\docs\flows_login.txt
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:211: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[2]).strftime('%H:%M:%S'),
+D:\a\vael-client-probe\vael-client-probe\scripts\parse_pcap.py:212: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  datetime.datetime.utcfromtimestamp(v[3]).strftime('%H:%M:%S')))
+wrote D:\a\vael-client-probe\vael-client-probe\docs\flows_watch.txt lines=0 flows=46
+flows written: D:\a\vael-client-probe\vael-client-probe\docs\flows_watch.txt
+Formatted file:      C:\evidence\login.txt
+login tail written: 18170 bytes
+ create mode 100644 docs/packets_predeath_login.txt
+ create mode 100644 docs/q8_closed.png
+
+   eb9b304..aefe8bb  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219193649
+**********************
