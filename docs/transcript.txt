@@ -469,3 +469,8 @@ evidence pushed: oneclick
 clicking Confirm on the disconnect dialog to see which screen comes back
 saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_1.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_2.png 1x1
+ create mode 100644 docs/after_confirm_1_screen.png
+ create mode 100644 docs/after_confirm_2.png
+   040a928..1f5c17d  main -> main
+evidence pushed: after-confirm
+saved D:\a\vael-client-probe\vael-client-probe\docs\field_quiet_1.png 1x1
