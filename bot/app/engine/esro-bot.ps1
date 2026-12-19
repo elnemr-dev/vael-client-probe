@@ -487,9 +487,14 @@ function Clear-Field([int]$count = 60) {
 # unicode path; if nothing lands, the second uses real scan codes, which is what a client
 # that reads the keyboard directly needs. If neither lands, it says which of the two causes
 # it is instead of pressing on.
-function Set-FieldText([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [string]$what) {
-  # 1. posted characters: no focus needed, nothing can leak into another window
+function Set-FieldText([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [string]$what, [switch]$RealOnly) {
+  # 1. posted characters: no focus needed, nothing can leak into another window.
+  # His account field never takes them, so for that field this step is skipped rather than
+  # paid for and then retried.
   $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($RealOnly) {
+    Write-Action 'login' ('typing the ' + $what + ' straight in with real keystrokes, because posted characters have never reached this field on his client')
+  } else {
   Send-PostedText $text
   Start-Sleep -Milliseconds 600
   $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
@@ -498,6 +503,7 @@ function Set-FieldText([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [strin
     return $true
   }
   Write-Action 'login' ('the posted characters did not reach the ' + $what + ' field; falling back to real keystrokes, which do need the focus')
+  }
 
   # 2. real keystrokes, which need the game in front
   if (-not (Set-Foreground $script:MainWindow)) {
@@ -591,7 +597,7 @@ function Invoke-Login {
   # Whatever is in the field already, it goes: he may have typed by hand.
   Clear-Field
 
-  if (-not (Set-FieldText $config.account.username ($pt.x - 100) ($pt.y - 12) 200 24 'account name')) {
+  if (-not (Set-FieldText $config.account.username ($pt.x - 100) ($pt.y - 12) 200 24 'account name' -RealOnly)) {
     return $false
   }
 
@@ -668,8 +674,8 @@ function Invoke-Pin {
   [void](Set-Foreground $script:MainWindow)
   $before = Get-ShotSignature $script:MainWindow
   Write-Action 'pin' 'opening the character lock'
-  Click-Ui 'pin.open' 'the button that opens the character lock' | Out-Null
-  Start-Sleep -Milliseconds 1500
+  Click-Ui 'pin.open' 'the button that opens the character lock' 400 | Out-Null
+  Start-Sleep -Milliseconds 600
   Save-SessionShot $script:MainWindow 'pin-dialog'
   if (-not (Wait-ScreenChange $before 10 40000)) {
     Write-Action 'pin' 'the posted click did not open the character lock; trying once with the real cursor'
@@ -693,8 +699,8 @@ function Invoke-Pin {
       Write-Problem ('the PIN has a character that is not on the keypad: ' + $k)
       break
     }
-    Click-Ui ('pin.key.' + $k) ('PIN digit ' + ($entered + 1)) | Out-Null
-    Start-Sleep -Milliseconds 1500
+    Click-Ui ('pin.key.' + $k) ('PIN digit ' + ($entered + 1)) 250 | Out-Null
+    Start-Sleep -Milliseconds 250
     $entered = $entered + 1
   }
   Write-Action 'pin' ('entered ' + $entered + ' of ' + $digits.Length + ' digits')
@@ -708,26 +714,27 @@ function Invoke-Pin {
   } else {
     Write-Action 'pin' 'the keypad screen changed after the digits, so the digits registered'
   }
-  for ($i = 1; $i -le 3; $i++) {
-    $sigBefore = Get-ShotSignature $script:MainWindow
-    Click-Ui 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
-    if (Wait-ScreenChange $sigBefore 6 40000) {
+  # One click, one quick look, one decision. The lock is gone or it is not, and a second
+  # click at a dialog that has already closed is half a minute of his time.
+  $sigBefore = Get-ShotSignature $script:MainWindow
+  Click-UiPhysical 'pin.confirm' 'confirm the character lock' 300 | Out-Null
+  if (Wait-ScreenChange $sigBefore 2 40000) {
+    Save-SessionShot $script:MainWindow 'pin-confirm'
+    Write-Action 'pin' 'character lock accepted'
+    return ($entered -eq $digits.Length)
+  }
+  Write-Action 'pin' 'the lock did not close after the click; pressing Enter, which the lock also accepts'
+  Send-PostedKey 0x0D 'Enter, to submit the character lock'
+  if (Wait-ScreenChange $sigBefore 2 40000) {
+    Save-SessionShot $script:MainWindow 'pin-confirm-enter'
+    Write-Action 'pin' 'character lock accepted after Enter'
+    return ($entered -eq $digits.Length)
+  }
+  for ($i = 2; $i -le 3; $i++) {
+    Click-UiPhysical 'pin.confirm' ('confirm the character lock, attempt ' + $i) 300 | Out-Null
+    if (Wait-ScreenChange $sigBefore 2 40000) {
       Save-SessionShot $script:MainWindow ('pin-confirm-' + $i)
       Write-Action 'pin' 'character lock accepted'
-      return ($entered -eq $digits.Length)
-    }
-    Write-Action 'pin' ('the posted confirm click did nothing on attempt ' + $i + '; trying once with the real cursor')
-    Click-UiPhysical 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
-    if (Wait-ScreenChange $sigBefore 6 40000) {
-      Save-SessionShot $script:MainWindow ('pin-confirm-physical-' + $i)
-      Write-Action 'pin' 'character lock accepted after the physical click'
-      return ($entered -eq $digits.Length)
-    }
-    Write-Action 'pin' ('neither click moved the lock on attempt ' + $i + '; pressing Enter, which the lock accepts on its own')
-    Send-PostedKey 0x0D 'Enter, to submit the character lock'
-    if (Wait-ScreenChange $sigBefore 6 40000) {
-      Save-SessionShot $script:MainWindow ('pin-confirm-enter-' + $i)
-      Write-Action 'pin' 'character lock accepted after Enter'
       return ($entered -eq $digits.Length)
     }
   }
