@@ -12,8 +12,24 @@ namespace EsroBot
     static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
+            // One obvious way to take the packet filter back off the machine. The bot has to
+            // be closed first: this unloads the driver, removes its service and deletes the
+            // files that were unpacked for it.
+            if (args != null && args.Length > 0 && string.Equals(args[0], "--remove-driver", StringComparison.OrdinalIgnoreCase))
+            {
+                RemoveDriver();
+                return;
+            }
+            // The smallest possible first contact with the packet filter: unpack it, load it,
+            // open a handle whose filter matches nothing, close it again. It never touches a
+            // packet and never touches the game, so it is safe to run on its own.
+            if (args != null && args.Length > 0 && string.Equals(args[0], "--probe-driver", StringComparison.OrdinalIgnoreCase))
+            {
+                ProbeDriver();
+                return;
+            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             // A crash used to leave nothing behind. Anything that escapes now lands in
@@ -29,6 +45,142 @@ namespace EsroBot
             };
             try { Application.Run(new MainForm()); }
             catch (Exception ex) { MainForm.LogToFile("CRASH " + ex); MessageBox.Show(ex.ToString(), "EsroBot"); }
+        }
+
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+        static extern IntPtr LoadLibrary(string path);
+        [DllImport("WinDivert.dll", CallingConvention = CallingConvention.Cdecl, SetLastError = true)]
+        static extern IntPtr WinDivertOpen([MarshalAs(UnmanagedType.LPStr)] string filter, int layer, short priority, ulong flags);
+        [DllImport("WinDivert.dll", CallingConvention = CallingConvention.Cdecl, SetLastError = true)]
+        static extern bool WinDivertClose(IntPtr handle);
+
+        static string UnpackDriver()
+        {
+            var dir = Path.Combine(BotConfig.LocalDir, "windivert");
+            Directory.CreateDirectory(dir);
+            var asm = System.Reflection.Assembly.GetExecutingAssembly();
+            foreach (var name in new[] { "WinDivert.dll", "WinDivert64.sys", "windivertctl.exe" })
+            {
+                var dest = Path.Combine(dir, name);
+                using (var s = asm.GetManifestResourceStream("EsroBot." + name))
+                {
+                    if (s == null) continue;
+                    using (var f = File.Create(dest)) s.CopyTo(f);
+                }
+            }
+            return dir;
+        }
+
+        static string WhyDriver(int code)
+        {
+            switch (code)
+            {
+                case 2: return "the driver file was not found";
+                case 5: return "the bot is not running as administrator";
+                case 87: return "the filter expression was rejected";
+                case 577: return "the driver is not validly signed on this machine";
+                case 654: return "a different WinDivert version is already loaded";
+                case 1275: return "security software blocked it, or this machine does not allow drivers";
+                case 1753: return "the Base Filtering Engine service is disabled";
+                default: return "unexpected error";
+            }
+        }
+
+        static void ProbeDriver()
+        {
+            var text = new StringBuilder();
+            try
+            {
+                var dir = UnpackDriver();
+                var dll = Path.Combine(dir, "WinDivert.dll");
+                text.AppendLine("Files unpacked to " + dir);
+                if (LoadLibrary(dll) == IntPtr.Zero)
+                {
+                    text.AppendLine("The library would not load (error " + Marshal.GetLastWin32Error() + ").");
+                }
+                else
+                {
+                    text.AppendLine("Library loaded.");
+                    var h = WinDivertOpen("tcp and tcp.DstPort == 1 and tcp.SrcPort == 1", 0, 0, 0);
+                    if (h == new IntPtr(-1))
+                    {
+                        var code = Marshal.GetLastWin32Error();
+                        text.AppendLine("The packet filter could not start: error " + code + ", " + WhyDriver(code) + ".");
+                    }
+                    else
+                    {
+                        WinDivertClose(h);
+                        text.AppendLine("The packet filter started and stopped cleanly. This machine can run the redirect.");
+                        text.AppendLine();
+                        text.AppendLine("Nothing was captured and nothing was changed. The driver stays installed until you run --remove-driver or restart the machine.");
+                    }
+                }
+            }
+            catch (Exception ex) { text.AppendLine("Failed: " + ex.Message); }
+            MainForm.LogToFile(text.ToString());
+            MessageBox.Show(text.ToString(), "EsroBot - packet filter test");
+        }
+
+        static void RemoveDriver()
+        {
+            var dir = Path.Combine(BotConfig.LocalDir, "windivert");
+            var lines = new StringBuilder();
+            lines.AppendLine("Removing the WinDivert packet filter.");
+            lines.AppendLine();
+            try
+            {
+                var ctl = Path.Combine(dir, "windivertctl.exe");
+                if (File.Exists(ctl))
+                {
+                    var psi = new ProcessStartInfo(ctl, "uninstall");
+                    psi.UseShellExecute = false;
+                    psi.RedirectStandardOutput = true;
+                    psi.RedirectStandardError = true;
+                    psi.CreateNoWindow = true;
+                    psi.WorkingDirectory = dir;
+                    using (var p = Process.Start(psi))
+                    {
+                        lines.AppendLine(p.StandardOutput.ReadToEnd().Trim());
+                        lines.AppendLine(p.StandardError.ReadToEnd().Trim());
+                        p.WaitForExit(20000);
+                    }
+                }
+                else lines.AppendLine("windivertctl.exe was not found; falling back to sc.");
+            }
+            catch (Exception ex) { lines.AppendLine("windivertctl: " + ex.Message); }
+
+            foreach (var cmd in new[] { "stop", "delete" })
+            {
+                try
+                {
+                    var psi = new ProcessStartInfo("sc.exe", cmd + " windivert");
+                    psi.UseShellExecute = false;
+                    psi.RedirectStandardOutput = true;
+                    psi.RedirectStandardError = true;
+                    psi.CreateNoWindow = true;
+                    using (var p = Process.Start(psi))
+                    {
+                        lines.AppendLine(("sc " + cmd + ": " + p.StandardOutput.ReadToEnd().Trim()).Trim());
+                        p.WaitForExit(10000);
+                    }
+                }
+                catch (Exception ex) { lines.AppendLine("sc " + cmd + ": " + ex.Message); }
+            }
+
+            try
+            {
+                if (Directory.Exists(dir))
+                {
+                    Directory.Delete(dir, true);
+                    lines.AppendLine("Deleted " + dir + ".");
+                }
+            }
+            catch (Exception ex) { lines.AppendLine("could not delete " + dir + ": " + ex.Message); }
+
+            lines.AppendLine();
+            lines.AppendLine("Nothing else was changed: the game folder was never touched and the bot keeps no other trace on the machine.");
+            MainForm.LogToFile(lines.ToString());
+            MessageBox.Show(lines.ToString(), "EsroBot - remove driver");
         }
     }
 

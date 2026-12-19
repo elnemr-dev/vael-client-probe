@@ -26,11 +26,11 @@
     "movement": false,
     "autoStore": false
   },
-  "relay": {
-    "enabled": false,
-    "listenPort": 18017,
+  "redirect": {
+    "mode": "off",
     "serverHost": "",
     "serverPort": 18017,
-    "note": "Off unless the client has been pointed at 127.0.0.1. When on, the bot listens on listenPort and forwards to serverHost:serverPort, and reads the byte stream from the relay instead of from captures."
+    "listenPort": 18017,
+    "relayPort": 18019
   }
 }

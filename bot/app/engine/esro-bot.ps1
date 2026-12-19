@@ -27,6 +27,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-lib.ps1')
 . (Join-Path $here 'esro-net.ps1')
 . (Join-Path $here 'esro-relay.ps1')
+. (Join-Path $here 'esro-redirect.ps1')
 
 # ---------------------------------------------------------------- config
 
@@ -1308,7 +1309,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -1359,14 +1360,50 @@ try {
         $resumed = $true
       }
     }
+    # Before anything is launched: watch where this machine connects. The client keeps its
+    # gateway address inside its own data files, so watching the connection it opens is the
+    # only way to learn the address without opening those files.
+    try { Write-Action 'watch' (Start-EsroWatch) } catch { Write-Action 'watch' ('the connection watch did not start (' + $_.Exception.Message + ')') }
     if (-not $resumed) {
       if (-not (Enter-World)) { $exitCode = 1; break }
       Save-BotState 'in-world'
     }
+    try { foreach ($watchLine in (Stop-EsroWatch)) { Write-Action 'watch' $watchLine } } catch { Write-Action 'watch' ('the connection watch could not be closed (' + $_.Exception.Message + ')') }
     # Start reading the client's own connection. This line was missing, which is why the
     # reading window in his log ran with no reader behind it and printed nothing at all.
     # The relay is started before anything else touches the client, because the client has to
     # find it already listening. It is off unless the config turns it on.
+    # The redirect is the other way in: it takes the client's packets on their way to the
+    # server and hands them to the relay, so the client never has to be told anything. It
+    # needs the relay listening first, and the relay's own connection has to come from a
+    # port the redirect filter ignores, or the relay would redirect itself.
+    $redirectMode = 'off'
+    $redirectCfg = $config.redirect
+    if ($redirectCfg -and $redirectCfg.mode) { $redirectMode = [string]$redirectCfg.mode }
+    if (-not $script:RelayActive -and $redirectMode -eq 'redirect' -and $redirectCfg.serverHost) {
+      try {
+        Initialize-EsroNet
+        $script:Relay = New-Object EsroRelay
+        $script:Relay.Start([int]$redirectCfg.listenPort, $redirectCfg.serverHost, [int]$redirectCfg.serverPort, [int]$redirectCfg.relayPort)
+        $script:RelayActive = $true
+        Write-Action 'relay' ('listening on ' + $script:Relay.ListenOn + ' and forwarding to ' + $script:Relay.Target + '; the redirect below is what sends the client here')
+      } catch {
+        Write-Action 'relay' ('the relay did not start (' + $_.Exception.Message + '); the run carries on without it')
+        $script:RelayActive = $false
+        $redirectMode = 'off'
+      }
+    }
+    if ($redirectMode -ne 'off' -and $redirectCfg -and $redirectCfg.serverHost) {
+      try {
+        $redirectStatus = Start-EsroRedirect -Mode $redirectMode -ServerHost ([string]$redirectCfg.serverHost) -ServerPort ([int]$redirectCfg.serverPort) -ListenPort ([int]$redirectCfg.listenPort) -RelayPort ([int]$redirectCfg.relayPort) -WatchFlows
+        Write-Action 'redirect' $redirectStatus
+        if ($redirectMode -eq 'redirect' -and -not $script:Redirect.Running) {
+          Write-Problem ('the packet filter did not start: ' + $redirectStatus + '. The client will connect straight to the server, so nothing will be read or sent.')
+        }
+      } catch {
+        Write-Action 'redirect' ('the packet filter did not start (' + $_.Exception.Message + '); the run carries on without it')
+      }
+    }
     if (-not $script:RelayActive -and $config.relay -and $config.relay.enabled -and $config.relay.serverHost) {
       try {
         Initialize-EsroNet

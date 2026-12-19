@@ -156,7 +156,104 @@ public class EsroNet {
     }
   }
 
+  // ---- connection watch ------------------------------------------------------------
+  // The client reads its gateway address from inside its own data files, so the only way to
+  // learn where it connects is to watch the machine. In watch mode every TCP connection
+  // attempt and every DNS lookup is written down, together with the first bytes of each new
+  // flow, which is where the gateway's answer carries the address of the game server.
+  public bool Watch;
+  List<string> watchLines = new List<string>();
+  Dictionary<string, int> watchFlows = new Dictionary<string, int>();
+
+  void WatchNote(string s) { lock (gate) { if (watchLines.Count < 800) watchLines.Add(s); } }
+
+  public string[] DrainWatch() {
+    lock (gate) { string[] a = watchLines.ToArray(); watchLines.Clear(); return a; }
+  }
+
+  public string WatchSummary() {
+    lock (gate) { return watchFlows.Count + " flow(s) seen"; }
+  }
+
+  static string Hex(byte[] b, int off, int len) {
+    if (len <= 0 || off < 0 || off >= b.Length) return "";
+    if (off + len > b.Length) len = b.Length - off;
+    var sb = new System.Text.StringBuilder();
+    for (int i = 0; i < len; i++) {
+      if (i > 0 && (i % 16) == 0) sb.Append(" ");
+      sb.Append(b[off + i].ToString("x2"));
+    }
+    return sb.ToString();
+  }
+
+  void WatchDns(byte[] b, int off, int len, bool query, string sip, string dip) {
+    if (len < 12) return;
+    int p = off + 12;
+    var name = new System.Text.StringBuilder();
+    while (p < off + len) {
+      int l = b[p];
+      if (l == 0) { p++; break; }
+      if ((l & 0xc0) != 0) break;
+      p++;
+      if (p + l > off + len) break;
+      if (name.Length > 0) name.Append('.');
+      for (int i = 0; i < l; i++) name.Append((char)b[p + i]);
+      p += l;
+    }
+    if (name.Length == 0) return;
+    if (query) { WatchNote("DNS query  " + name + "   asked of " + dip); return; }
+    // answers: skip the question, then read the A records
+    int q = p + 4;
+    var ips = new List<string>();
+    while (q + 12 <= off + len && ips.Count < 8) {
+      if ((b[q] & 0xc0) == 0xc0) q += 2;
+      else { while (q < off + len && b[q] != 0) q += b[q] + 1; q++; }
+      if (q + 10 > off + len) break;
+      int type = (b[q] << 8) | b[q + 1];
+      int rdlen = (b[q + 8] << 8) | b[q + 9];
+      q += 10;
+      if (type == 1 && rdlen == 4 && q + 4 <= off + len) ips.Add(b[q] + "." + b[q + 1] + "." + b[q + 2] + "." + b[q + 3]);
+      q += rdlen;
+    }
+    WatchNote("DNS answer " + name + " -> " + (ips.Count > 0 ? string.Join(", ", ips.ToArray()) : "no address"));
+  }
+
+  void WatchPacket(byte[] b, int n) {
+    if (n < 20 || (b[0] >> 4) != 4) return;
+    int ihl = (b[0] & 0x0f) * 4;
+    if (ihl < 20 || n < ihl + 8) return;
+    string sip = b[12] + "." + b[13] + "." + b[14] + "." + b[15];
+    string dip = b[16] + "." + b[17] + "." + b[18] + "." + b[19];
+    if (b[9] == 17) {
+      int usp = (b[ihl] << 8) | b[ihl + 1];
+      int udp = (b[ihl + 2] << 8) | b[ihl + 3];
+      int ulen = (b[ihl + 4] << 8) | b[ihl + 5];
+      if (ulen < 8) ulen = n - ihl;
+      if (udp == 53) WatchDns(b, ihl + 8, Math.Min(ulen - 8, n - ihl - 8), true, sip, dip);
+      else if (usp == 53) WatchDns(b, ihl + 8, Math.Min(ulen - 8, n - ihl - 8), false, sip, dip);
+      return;
+    }
+    if (b[9] != 6 || n < ihl + 20) return;
+    int sp = (b[ihl] << 8) | b[ihl + 1];
+    int dp = (b[ihl + 2] << 8) | b[ihl + 3];
+    byte flags = b[ihl + 13];
+    bool syn = (flags & 0x02) != 0, ack = (flags & 0x10) != 0;
+    string key = sip + ":" + sp + ">" + dip + ":" + dp;
+    if (syn && !ack) WatchNote("CONNECT " + dip + ":" + dp + "   (from " + sip + ":" + sp + ")");
+    int total = (b[2] << 8) | b[3];
+    int dataOff = (b[ihl + 12] >> 4) * 4;
+    if (dataOff < 20 || ihl + dataOff > total) dataOff = 20;
+    int payload = total - ihl - dataOff;
+    int seen;
+    if (!watchFlows.TryGetValue(key, out seen)) seen = 0;
+    if (seen < 3 && (payload > 0 || syn)) {
+      watchFlows[key] = seen + 1;
+      WatchNote("  " + key + " flags " + flags.ToString("x2") + " " + payload + " byte(s)  " + Hex(b, ihl + dataOff, Math.Min(payload, 128)));
+    }
+  }
+
   void Parse(byte[] b, int n) {
+    if (Watch) { try { WatchPacket(b, n); } catch { } }
     if (n < 20) return;
     int ihl = (b[0] & 0x0f) * 4;
     if (ihl < 20 || n < ihl + 20) return;
@@ -444,6 +541,10 @@ function Initialize-EsroNet {
     $etw = $script:EsroEtwSource -replace '(?m)^using [^;]+;\s*$', ''
     $source = $source + "`n" + $etw
   }
+  if ($script:EsroRedirectSource) {
+    $redir = $script:EsroRedirectSource -replace '(?m)^using [^;]+;\s*$', ''
+    $source = $source + "`n" + $redir
+  }
   if ($script:EsroRelaySource) {
     # and the relay, which owns the byte stream when the client is pointed at it
     $relay = $script:EsroRelaySource -replace '(?m)^using [^;]+;\s*$', ''
@@ -551,13 +652,21 @@ function Initialize-Pktmon([int]$port) {
   Write-Detail ('pktmon stop before starting (clearing a stale session): ' + ($stale -join ' | '))
   $rm = & pktmon filter remove 2>&1
   Write-Detail ('pktmon filter remove: ' + ($rm -join ' | '))
-  $add = & pktmon filter add -p $port -t tcp 2>&1
-  Write-Net ('capture filter: pktmon said "' + ($add -join ' ') + '" for TCP port ' + $port)
+  if ($port -gt 0) {
+    $add = & pktmon filter add -p $port -t tcp 2>&1
+    Write-Net ('capture filter: pktmon said "' + ($add -join ' ') + '" for TCP port ' + $port)
+  } else {
+    # The watch does not know the port it is looking for, so it takes every TCP and UDP
+    # packet on the machine. It runs for one login, not for a session.
+    $a1 = & pktmon filter add -t tcp 2>&1
+    $a2 = & pktmon filter add -t udp 2>&1
+    Write-Net ('watch capture filter: pktmon said "' + ($a1 -join ' ') + '" and "' + ($a2 -join ' ') + '" for all TCP and UDP')
+  }
   $list = (& pktmon filter list 2>&1) -join ' | '
   Write-Detail ('pktmon filter list: ' + $list)
   if ($list -match 'None') {
     [void]$script:NetProblems.Add('the capture filter did not take, so every packet on the machine would be written; the capture was not started')
-    return ('the capture filter for TCP port ' + $port + ' did not take, so the capture was not started: pktmon said "' + ($add -join ' ') + '"')
+    return ('the capture filter did not take, so the capture was not started: pktmon said "' + ($list -join ' ') + '"')
   }
 
   # Which adapters are on this machine, so the log shows what a capture could bind to.
@@ -572,6 +681,51 @@ function Initialize-Pktmon([int]$port) {
     Write-Net ('the raw captures from this run are kept in ' + (Join-Path $script:SessionDir 'captures') + ' so the traffic can be read again afterwards; up to 80 cycles are kept')
   }
   return ''
+}
+
+# The connection watch: one long capture that starts before the client is launched and
+# stops once a character is in the world. It answers two questions the captures so far could
+# not: which address the client's gateway lives at, and what the gateway answers with.
+function Start-EsroWatch {
+  try { Initialize-EsroNet } catch { return ('the watch could not be built: ' + $_.Exception.Message) }
+  $problem = Initialize-Pktmon 0
+  if ($problem) { return ('the watch did not start: ' + $problem) }
+  $script:Watch = New-Object EsroNet
+  $script:Watch.StartPassive('0.0.0.0', 0, '', '')
+  $script:Watch.Watch = $true
+  Remove-Item $script:NetEtl, $script:NetPcap -Force -ErrorAction SilentlyContinue
+  $start = & pktmon start --capture --pkt-size 512 --comp $script:NetComp --file $script:NetEtl 2>&1
+  $text = ($start -join ' ')
+  if ($LASTEXITCODE -ne 0 -or $text -match '(?i)error|fail|denied|cannot') {
+    return ('the watch capture did not start (exit ' + $LASTEXITCODE + '): ' + $text)
+  }
+  return ('watching every connection this machine opens, from now until the character is in the world; the client is launched after this line so its gateway connection is caught')
+}
+
+function Stop-EsroWatch {
+  $lines = @()
+  if (-not $script:Watch) { return $lines }
+  try { & pktmon stop 2>&1 | Out-Null } catch { }
+  $etlSize = 0
+  try { $etlSize = (Get-Item $script:NetEtl -ErrorAction Stop).Length } catch { }
+  $conv = & pktmon etl2pcap $script:NetEtl -o $script:NetPcap 2>&1
+  $count = 0
+  if (Test-Path $script:NetPcap) {
+    try { $count = $script:Watch.FeedPcap($script:NetPcap) } catch { $lines += ('the watch capture could not be read: ' + $_.Exception.Message) }
+    # kept, because it holds the gateway address and the answer that carries the server's
+    try {
+      if ($script:SessionDir -and (Test-Path $script:SessionDir)) {
+        Copy-Item $script:NetPcap (Join-Path $script:SessionDir 'gateway-watch.pcapng') -Force -ErrorAction SilentlyContinue
+      }
+    } catch { }
+  } else {
+    $lines += ('the watch produced no pcap: etl ' + $etlSize + ' bytes, conversion said ' + ($conv -join ' '))
+  }
+  $lines += ('watch finished: ' + $count + ' packet(s) read from ' + $etlSize + ' bytes of capture, ' + $script:Watch.WatchSummary())
+  foreach ($l in $script:Watch.DrainWatch()) { $lines += $l }
+  try { & pktmon filter remove 2>&1 | Out-Null } catch { }
+  $script:Watch = $null
+  return $lines
 }
 
 function Invoke-NetCycle([int]$milliseconds = 1200) {

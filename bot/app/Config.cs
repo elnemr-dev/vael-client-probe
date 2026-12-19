@@ -43,6 +43,15 @@ namespace EsroBot
         public List<Profile> Profiles = new List<Profile>();
         public int Selected = 0;
 
+        // The network-layer redirect (see engine/esro-redirect.ps1). Off unless it is turned
+        // on here; "sniff" only watches, "redirect" takes the client's packets and hands
+        // them to the relay.
+        public string RedirectMode = "off";
+        public string RedirectServerHost = "";
+        public int RedirectServerPort = 18017;
+        public int RedirectListenPort = 18017;
+        public int RedirectRelayPort = 18019;
+
         public static string AppDataDir
         {
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EsroBot"); }
@@ -91,7 +100,14 @@ namespace EsroBot
             sb.AppendLine("    \"movement\": false,");
             sb.AppendLine("    \"autoStore\": false");
             sb.AppendLine("  },");
-            sb.AppendLine("  \"selected\": " + Selected.ToString(CultureInfo.InvariantCulture) + ",");
+            sb.AppendLine("  \"redirect\": {");
+        sb.AppendLine("    \"mode\": " + Json.Str(RedirectMode) + ",");
+        sb.AppendLine("    \"serverHost\": " + Json.Str(RedirectServerHost) + ",");
+        sb.AppendLine("    \"serverPort\": " + RedirectServerPort.ToString(CultureInfo.InvariantCulture) + ",");
+        sb.AppendLine("    \"listenPort\": " + RedirectListenPort.ToString(CultureInfo.InvariantCulture) + ",");
+        sb.AppendLine("    \"relayPort\": " + RedirectRelayPort.ToString(CultureInfo.InvariantCulture));
+        sb.AppendLine("  },");
+        sb.AppendLine("  \"selected\": " + Selected.ToString(CultureInfo.InvariantCulture) + ",");
             sb.AppendLine("  \"profiles\": [");
             for (int i = 0; i < Profiles.Count; i++)
             {
@@ -167,6 +183,13 @@ namespace EsroBot
             var features = Json.ObjectAt(root, "features");
             cfg.AutoHunt = Json.BoolAt(features, "autoHunt", cfg.AutoHunt);
             cfg.ReadPotionThresholds = Json.BoolAt(features, "readPotionThresholds", cfg.ReadPotionThresholds);
+
+            var redirect = Json.ObjectAt(root, "redirect");
+            cfg.RedirectMode = Json.StringAt(redirect, "mode", cfg.RedirectMode);
+            cfg.RedirectServerHost = Json.StringAt(redirect, "serverHost", cfg.RedirectServerHost);
+            cfg.RedirectServerPort = Json.IntAt(redirect, "serverPort", cfg.RedirectServerPort);
+            cfg.RedirectListenPort = Json.IntAt(redirect, "listenPort", cfg.RedirectListenPort);
+            cfg.RedirectRelayPort = Json.IntAt(redirect, "relayPort", cfg.RedirectRelayPort);
 
             cfg.Selected = Json.IntAt(root, "selected", 0);
 

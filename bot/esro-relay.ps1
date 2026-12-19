@@ -26,11 +26,18 @@ public class EsroRelay {
   public string ListenOn = "";
   public string Target = "";
 
+  public int LocalPort;
+
   public void Start(int listenPort, string serverHost, int serverPort) {
+    Start(listenPort, serverHost, serverPort, 0);
+  }
+
+  public void Start(int listenPort, string serverHost, int serverPort, int localPort) {
+    LocalPort = localPort;
     listener = new TcpListener(IPAddress.Loopback, listenPort);
     listener.Start();
     ListenOn = "127.0.0.1:" + listenPort;
-    Target = serverHost + ":" + serverPort;
+    Target = serverHost + ":" + serverPort + (localPort > 0 ? " (from local port " + localPort + ")" : "");
     running = true;
     acceptThread = new Thread(delegate () { AcceptLoop(serverHost, serverPort); });
     acceptThread.IsBackground = true;
@@ -43,7 +50,9 @@ public class EsroRelay {
       try { client = listener.AcceptTcpClient(); }
       catch (Exception e) { if (!running) break; Error = e.Message; Thread.Sleep(50); continue; }
       try {
-        var server = new TcpClient();
+        // Pinned when the redirect is in use: the filter that catches the client's packets
+        // has to be able to tell the relay's own connection to the server apart from it.
+        var server = LocalPort > 0 ? new TcpClient(new IPEndPoint(IPAddress.Any, LocalPort)) : new TcpClient();
         server.Connect(host, port);
         Connections++;
         client.NoDelay = true; server.NoDelay = true;
