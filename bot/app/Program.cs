@@ -119,7 +119,8 @@ namespace EsroBot
         FlatButton btnStartClient, btnStartBot, btnStop, btnBrowse, btnAdd, btnRemove, btnReveal;
         RichTextBox log;
         Label lblStatus, lblPath;
-        TabControl tabs;
+        FlatButton tabAccountBtn, tabOptionsBtn;
+        Panel pnlAccount, pnlOptions;
         Process engine;
         Timer tick;
         DateTime stopAt = DateTime.MinValue;
@@ -192,26 +193,26 @@ namespace EsroBot
             btnRemove.Click += delegate { RemoveProfile(); };
             left.Controls.Add(lstChars); left.Controls.Add(btnAdd); left.Controls.Add(btnRemove);
 
-            // middle tabs
-            tabs = new TabControl
-            {
-                Dock = DockStyle.Fill,
-                DrawMode = TabDrawMode.OwnerDrawFixed,
-                ItemSize = new Size(120, 30),
-                SizeMode = TabSizeMode.Fixed,
-                Font = Theme.Body,
-                Padding = new Point(12, 6)
-            };
-            tabs.DrawItem += DrawTab;
-            var tabAccount = new TabPage("Account") { BackColor = Theme.Panel };
-            var tabOptions = new TabPage("Bot options") { BackColor = Theme.Panel };
-            BuildAccountTab(tabAccount);
-            BuildOptionsTab(tabOptions);
-            tabs.TabPages.Add(tabAccount);
-            tabs.TabPages.Add(tabOptions);
-
+            // middle: our own tab strip, so no theme background can show through
             var mid = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 10, 8), BackColor = Theme.Bg };
-            mid.Controls.Add(tabs);
+            var tabStrip = new Panel { Dock = DockStyle.Top, Height = 38, BackColor = Theme.Bg };
+            tabAccountBtn = new FlatButton { Text = "Account", Location = new Point(0, 4), Size = new Size(150, 32) };
+            tabOptionsBtn = new FlatButton { Text = "Bot options", Location = new Point(154, 4), Size = new Size(150, 32) };
+            tabAccountBtn.Click += delegate { SelectTab(0); };
+            tabOptionsBtn.Click += delegate { SelectTab(1); };
+            tabStrip.Controls.Add(tabAccountBtn);
+            tabStrip.Controls.Add(tabOptionsBtn);
+
+            var tabHost = new GlassPanel { Dock = DockStyle.Fill, Padding = new Padding(18) };
+            pnlAccount = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel };
+            pnlOptions = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel, Visible = false };
+            BuildAccountTab(pnlAccount);
+            BuildOptionsTab(pnlOptions);
+            tabHost.Controls.Add(pnlAccount);
+            tabHost.Controls.Add(pnlOptions);
+
+            mid.Controls.Add(tabHost);
+            mid.Controls.Add(tabStrip);
 
             // bottom log
             var bottom = new Panel { Dock = DockStyle.Bottom, Height = 268, Padding = new Padding(10, 0, 10, 8), BackColor = Theme.Bg };
@@ -237,6 +238,7 @@ namespace EsroBot
             bottom.Controls.Add(logPanel);
             bottom.Controls.Add(bar);
 
+            SelectTab(0);
             Controls.Add(mid);
             Controls.Add(left);
             Controls.Add(bottom);
@@ -250,19 +252,21 @@ namespace EsroBot
             return b;
         }
 
-        void DrawTab(object sender, DrawItemEventArgs e)
+        void SelectTab(int index)
         {
-            var page = tabs.TabPages[e.Index];
-            var selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            var rect = e.Bounds;
-            using (var b = new SolidBrush(selected ? Theme.Panel : Theme.Bg)) e.Graphics.FillRectangle(b, rect);
-            using (var p = new Pen(selected ? Theme.Accent : Theme.PanelEdge, selected ? 2f : 1f))
-                e.Graphics.DrawLine(p, rect.Left + 6, rect.Bottom - 1, rect.Right - 6, rect.Bottom - 1);
-            TextRenderer.DrawText(e.Graphics, page.Text, Theme.Body, rect, selected ? Theme.Text : Theme.Muted,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            pnlAccount.Visible = index == 0;
+            pnlOptions.Visible = index == 1;
+            tabAccountBtn.Fill = index == 0 ? Theme.Panel : Theme.Bg;
+            tabAccountBtn.Edge = index == 0 ? Theme.Accent : Theme.PanelEdge;
+            tabAccountBtn.TextColor = index == 0 ? Theme.Text : Theme.Muted;
+            tabOptionsBtn.Fill = index == 1 ? Theme.Panel : Theme.Bg;
+            tabOptionsBtn.Edge = index == 1 ? Theme.Accent : Theme.PanelEdge;
+            tabOptionsBtn.TextColor = index == 1 ? Theme.Text : Theme.Muted;
+            pnlAccount.BringToFront();
+            if (index == 1) pnlOptions.BringToFront();
         }
 
-        void BuildAccountTab(TabPage page)
+        void BuildAccountTab(Panel page)
         {
             int x = 24, y = 22, w = 380;
             page.Controls.Add(new Label { Text = "Character name", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 20;
@@ -282,7 +286,7 @@ namespace EsroBot
             page.Controls.Add(new Label { Text = "Settings are saved as you type and kept between runs.", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true });
         }
 
-        void BuildOptionsTab(TabPage page)
+        void BuildOptionsTab(Panel page)
         {
             int x = 24, y = 22;
             page.Controls.Add(new Label { Text = "WHAT THE BOT DOES AFTER ENTERING THE WORLD", ForeColor = Theme.Muted, Font = Theme.Sub, Location = new Point(x, y), AutoSize = true }); y += 24;
@@ -323,7 +327,7 @@ namespace EsroBot
 
         void Disabled(Control parent, string text, int x, int y)
         {
-            parent.Controls.Add(new CheckBox { Text = text + "   —   not yet", Location = new Point(x, y), AutoSize = true, Enabled = false, ForeColor = Theme.Muted, Font = Theme.Body });
+            parent.Controls.Add(new Label { Text = "\u2715   " + text + "   —   not implemented", Location = new Point(x, y), AutoSize = true, ForeColor = Color.FromArgb(96, 106, 120), Font = Theme.Body });
         }
 
         // ------------------------------------------------------------------ settings
