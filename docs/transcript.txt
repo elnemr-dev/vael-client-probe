@@ -637,3 +637,56 @@ Line |
 
 saved D:\a\vael-client-probe\vael-client-probe\docs\key_D_1.png 806x629
 key D 2.5s done dialog=False
+ create mode 100644 docs/key_W_1.png
+ create mode 100644 docs/zoom_out_1.png
+   fd6a980..6e39879  main -> main
+evidence pushed: keys
+long holds: W 6s then S 6s, capture after each
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:939
+Line |
+ 939 |        [Native]::KeyDown([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:939
+Line |
+ 939 |        [Native]::KeyDown([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:941
+Line |
+ 941 |        [Native]::KeyUp([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:941
+Line |
+ 941 |        [Native]::KeyUp([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_W_long.png 806x629
+long W done dialog=False
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:939
+Line |
+ 939 |        [Native]::KeyDown([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:939
+Line |
+ 939 |        [Native]::KeyDown([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:941
+Line |
+ 941 |        [Native]::KeyUp([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+InvalidOperation: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:941
+Line |
+ 941 |        [Native]::KeyUp([uint16]$d[0])
+     |        ~~~~~~~~
+     | Unable to find type [Native].
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_S_long.png 806x629
+long S done dialog=True
