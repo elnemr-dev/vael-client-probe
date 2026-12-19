@@ -365,3 +365,547 @@ macro helper present after kill: False
 no setting dir at D:\esro\client\ESRO\ESRO\setting
 [main 8bfea9e] stage helper-state
  16 files changed, 489 deletions(-)
+   59ed106..8bfea9e  main -> main
+evidence pushed: helper-state
+
+===== login input =====
+foreground match: True
+login form signature 1560199
+login attempt 1
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_id_1.png 806x629
+id field delta=1211
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed_1.png 806x629
+credentials submitted
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_result_1.png 806x629
+after submit delta_vs_form=395711
+screen changed after login, going on
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed.png 806x629
+CREATE PIN: clicking the button seen at 537,588, then fallbacks
+baseline signature 1955832
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_1.png 806x629
+try 1 at 537,588 delta=96 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_2.png 806x629
+try 2 at 537,595 delta=272 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_3.png 806x629
+try 3 at 537,580 delta=38 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_4.png 806x629
+try 4 at 539,615 delta=488 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_5.png 806x629
+try 5 at 539,625 delta=586 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_6.png 806x629
+try 6 at 539,635 delta=2622 other_windows=0
+no dialog yet; pressing Tab up to six times
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_1.png 806x629
+tab 1 delta=576 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_2.png 806x629
+tab 2 delta=616 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_3.png 806x629
+tab 3 delta=729 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_4.png 806x629
+tab 4 delta=698 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_5.png 806x629
+tab 5 delta=448 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\tab_6.png 806x629
+tab 6 delta=360 other_windows=0
+no dialog or field yet; coarse grid over the bottom strip
+grid 470,580 delta=621 other_windows=0
+grid 505,580 delta=490 other_windows=0
+grid 537,580 delta=623 other_windows=0
+grid 570,580 delta=566 other_windows=0
+grid 610,580 delta=79942 other_windows=0
+grid 470,590 delta=65838 other_windows=0
+grid 505,590 delta=141298 other_windows=0
+grid 537,590 delta=397162 other_windows=0
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_grid_hit.png 806x629
+dialog detected at grid 537,590
+pin dialog opened=True
+pin dialog wording is recorded in create_pin.png
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+PIN entry skipped: ESRO_PIN set=True dialog_opened=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\after.png 806x629
+diagnostics after Connect
+t+1s 51.254.3.210:18017=Established
+t+2s 51.254.3.210:18017=Established
+t+3s 51.254.3.210:18017=Established
+t+4s 51.254.3.210:18017=Established
+t+5s 51.254.3.210:18017=Established
+t+6s 51.254.3.210:18017=Established
+t+7s 51.254.3.210:18017=Established
+t+8s 51.254.3.210:18017=Established
+probe port 13006 tcp_ok=True ms=5799
+probe port 11101 tcp_ok=True ms=147
+retry 1: clicking Connect again with the same fields
+saved D:\a\vael-client-probe\vael-client-probe\docs\retry1_connect.png 806x629
+retry 2: LIST, server row, Select, clear fields, retype, Connect
+saved D:\a\vael-client-probe\vael-client-probe\docs\retry2_list.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\retry2_connect.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\after.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+RemoteAddress RemotePort       State
+------------- ----------       -----
+0.0.0.0                0       Bound
+0.0.0.0                0       Bound
+51.254.3.210       18017 Established
+
+
+===== capture stop =====
+Merging metadata...
+Log file: C:\evidence\login.etl (No events lost)
+Events formatted:    48215
+Formatted file:      C:\evidence\login.txt
+Packets formatted:   47810
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=104536316
+login.txt bytes=39933128
+===== labelled packet dumps =====
+[main 5ebd738] stage packets
+ 29 files changed, 367 insertions(+)
+   8bfea9e..5ebd738  main -> main
+evidence pushed: packets
+
+===== evidence =====
+silkcfg.dat text:          X    
+silkcfg.dat hex: 03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 02 02 00 01 00 02 01
+--- first packets touching 11101 in login capture
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175214:2394175220, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175214:2394175220, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175214:2394175220, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175214:2394175220, ack 3999370796, win 253, length 6
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175220, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175220, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175220, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175220, win 501, length 0
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175220:2394175226, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175220:2394175226, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175220:2394175226, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175220:2394175226, ack 3999370796, win 253, length 6
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175226, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175226, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175226, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175226, win 501, length 0
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175226:2394175232, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175226:2394175232, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175226:2394175232, ack 3999370796, win 253, length 6
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175226:2394175232, ack 3999370796, win 253, length 6
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175232, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175232, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175232, win 501, length 0
+	12-34-56-78-9A-BC > 7C-1E-52-E7-C7-B5, ethertype IPv4 (0x0800), length 54: 51.254.3.210.11101 > 10.1.0.5.62070: Flags [.], ack 2394175232, win 501, length 0
+	7C-1E-52-E7-C7-B5 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.5.62070 > 51.254.3.210.11101: Flags [P.], seq 2394175232:2394175238, ack 3999370796, win 253, length 6
+--- files written in the last 3 minutes under client root and TEMP
+--- tails of any guard or client logs
+
+===== done =====
+
+Name                                Length
+----                                ------
+a_after_drag.png                   1050520
+after_cancel_a.png                  718458
+after_cancel_b_screen.png           933690
+after_cancel_b.png                  733169
+after_confirm_1_screen.png          226472
+after_confirm_1.png                   3201
+after_confirm_2.png                    118
+after_confirm_a_screen.png          966342
+after_confirm_a.png                 767434
+after_confirm_b.png                 739006
+after_confirm_c_screen.png          938228
+after_confirm_c.png                 736436
+after_confirm_d_screen.png          930049
+after_confirm_d.png                 728216
+after_confirm_e.png                 725850
+after_confirm_f_screen.png          934263
+after_confirm_f.png                 733315
+after_create_a_screen.png          1081329
+after_create_a.png                  880298
+after_create_b_screen.png          1274952
+after_create_b.png                 1068641
+after_create_c_screen.png          1274925
+after_create_c.png                 1068189
+after_create_confirm_screen.png    1264762
+after_create_confirm.png           1062124
+after_create_confirm2_screen.png   1275138
+after_create_confirm2.png          1071906
+after_patch_screen.png              989718
+after_screen.png                   1277554
+after_select_click_screen.png      1220442
+after_select_click.png             1016073
+after_server_select_screen.png     1206480
+after_server_select.png             998957
+after.png                          1071688
+alive_1.png                         738964
+alive_10.png                        934213
+alive_2.png                         740191
+alive_3.png                         739815
+alive_4.png                         741399
+alive_5.png                         738724
+b_after_click.png                  1061325
+before_screen.png                  1205916
+before.png                          998365
+c_after_click.png                  1062831
+c0.png                             1097161
+charselect_after_pin_screen.png    1446381
+charselect_after_pin.png           1244220
+click_1.png                         961126
+click_2.png                         958219
+click_3.png                         960467
+cloth_a_1.png                       999797
+cloth_a_2.png                      1005287
+cloth_a_3.png                       993724
+cloth_b_1.png                      1037960
+cloth_b_2.png                      1050384
+cloth_b_3.png                      1044909
+cloth_b_4.png                      1026045
+cloth_step_1.png                   1054147
+cloth_step_2.png                   1048834
+cloth_step_3.png                   1037081
+cloth_step_4.png                   1026556
+cloth_step_5.png                   1036131
+cloth_step_6.png                   1058757
+create_char_1_screen.png           1400467
+create_char_1.png                  1193467
+create_char_2_screen.png           1399432
+create_char_2.png                  1192636
+create_pin_a_screen.png            1259290
+create_pin_a.png                   1050573
+create_pin_b_screen.png            1259076
+create_pin_b.png                   1050030
+create_pin_c_screen.png             255161
+create_pin_c.png                   1049989
+create_pin_grid_hit.png            1055446
+create_pin_screen.png              1261992
+create_pin_try_1.png                933163
+create_pin_try_2.png                932814
+create_pin_try_3.png                932695
+create_pin_try_4.png                932884
+create_pin_try_5.png                933190
+create_pin_try_6.png                933066
+create_pin.png                     1055446
+cs_1_screen.png                    1221327
+cs_1.png                           1019159
+cs_2.png                           1018318
+cs_list_1_screen.png               1265354
+cs_list_1.png                      1056144
+cs_list_2.png                      1056569
+dbl_1_screen.png                   1206283
+dbl_1.png                          1000520
+dbl_2_screen.png                   1198533
+dbl_2.png                           993600
+dbl_3_screen.png                   1197827
+dbl_3.png                           993096
+enter_1_screen.png                 1165088
+enter_1.png                         964103
+enter_2_screen.png                 1306842
+enter_2.png                        1109109
+enter_3_screen.png                 1304440
+enter_3.png                        1106722
+enter_4_screen.png                 1303764
+enter_4.png                        1105842
+euro_create_screen.png             1246209
+euro_create.png                    1043810
+euro_name_typed_screen.png         1237383
+euro_name_typed.png                1035084
+euro_unique_check.png              1003494
+explore_1_screen.png               1214425
+explore_1.png                      1009904
+explore_2_screen.png               1218909
+explore_2.png                      1012689
+explore_final_screen.png           1236006
+explore_final.png                  1031964
+field_quiet_1_screen.png            226451
+field_quiet_1.png                      118
+hunt_1.png                          655528
+hunt_2.png                          532655
+hunt_3.png                          687068
+hunt_4.png                          662726
+hunt_5.png                          662749
+hunt_6.png                          664240
+hunt_7.png                          663863
+hunt_8.png                          665188
+hunt_on_1_screen.png                261221
+hunt_on_1.png                          118
+hunt_on_2.png                          118
+hunt_on_3.png                          118
+hunt_on_4.png                          118
+hunt_on_5.png                          118
+hunt_on_6_screen.png                261238
+hunt_on_6.png                          118
+hunt_toggle_1.png                   724910
+icon_1_screen.png                   893597
+icon_1.png                          701321
+icon_2_screen.png                   951648
+icon_2.png                          756534
+icon_3_screen.png                   865301
+icon_3.png                          672504
+icon_4_screen.png                   822532
+icon_4.png                          631881
+idle_30_screen.png                 1036990
+idle_30.png                         841632
+idle_end_screen.png                1028362
+idle_end.png                        844838
+inv_1.png                           782471
+inv_closed.png                      961200
+k_DOWN.png                         1057576
+k_LEFT.png                         1057744
+k_RIGHT.png                         965041
+k_UP_2.png                         1059841
+k_UP_3.png                         1057168
+k_UP_long.png                      1060011
+key_1_screen.png                   1201746
+key_1.png                           996843
+key_2_screen.png                   1205083
+key_2.png                           999419
+key_A_1.png                         766224
+key_before.png                     1025524
+key_D_1.png                         698138
+key_DOWN_1.png                      939204
+key_DOWN_long.png                   933682
+key_LEFT_1.png                      938469
+key_LEFT_long.png                   935573
+key_RIGHT_1.png                     940178
+key_RIGHT_long.png                  935294
+key_S_1.png                         697892
+key_S_long.png                      943464
+key_UP_1.png                        937868
+key_UP_long.png                     937817
+key_W_1.png                        1030007
+key_W_long.png                      706568
+launcher_after_click.png               118
+launcher_at_10s.png                 874936
+launcher_at_20s.png                 862313
+launcher_at_2s.png                  859256
+launcher_at_30s.png                 863815
+launcher_at_6s.png                  869807
+launcher_capture.txt              96914196
+launcher_screen.png                 261401
+launcher_second.png                 861195
+launcher_try_1_after.png               118
+launcher_try_1.png                  865190
+launcher_window_screen.png         1023748
+launcher_window.png                 864110
+login_capture.txt                 39933128
+login_form_focus.png               1010415
+login_form_screen.png              1206199
+login_form.png                      998498
+login_id_1.png                     1011016
+login_id_2.png                     1010323
+login_result_1_screen.png          1140546
+login_result_1.png                  933157
+login_result_2_screen.png          1141067
+login_result_2.png                  933325
+login_typed_1.png                  1010476
+login_typed_2.png                  1010129
+login_typed_screen.png             1140652
+login_typed.png                     933201
+login.pcap                       104536316
+macro_1_screen.png                  978000
+macro_1.png                         783363
+macro_2.png                         782912
+macro_closed.png                    824761
+macro_field_1_screen.png            261238
+macro_field_1.png                      118
+macro_panel_1.png                   716753
+macro_screen.png                    630383
+macro.png                            17726
+menu_1_screen.png                  1103187
+menu_1.png                          905152
+menu_2.png                          906459
+nav_0.png                          1246562
+nav_1_screen.png                   1295530
+nav_1.png                          1094530
+nav_2_screen.png                   1300811
+nav_2.png                          1103026
+nav_3_screen.png                   1312497
+nav_3.png                          1115143
+nav_4_screen.png                   1297268
+nav_4.png                          1098914
+nav_5_screen.png                   1310461
+nav_5.png                          1110318
+nav_final_screen.png               1323038
+nav_final.png                      1124660
+nav_wait_15_screen.png             1451714
+nav_wait_15.png                    1246850
+nav_wait_3.png                     1247419
+nav_wait_8.png                     1245744
+no_client_screen.png                257298
+oneclick_1.png                      898060
+oneclick_2.png                      961841
+oneclick_3.png                      900649
+opt_alchemy_screen.png              261238
+opt_alchemy.png                        118
+opt_hunt_screen.png                 261221
+opt_hunt.png                           118
+opt_potion_screen.png               261238
+opt_potion.png                         118
+opt_skills_screen.png               261221
+opt_skills.png                         118
+packets_cal.txt                      15610
+packets_hunt.txt                     20455
+packets_move.txt                     13530
+packets_predeath.txt                 19751
+packets_session.txt                  13822
+panel_closed_1.png                     118
+panel_reopen_1.png                     118
+pin_box_focus.png                  1013101
+pin_cleared.png                    1056688
+pin_confirm.png                    1145037
+pin_digit_1.png                    1072383
+pin_digit_2.png                    1076393
+pin_digit_3.png                    1072719
+pin_digit_4.png                    1113075
+pin_done_screen.png                1446293
+pin_done.png                       1244241
+pin_entered.png                    1135210
+pin_kb_digit_1.png                 1012857
+pin_kp_digit_1.png                 1013270
+pin_kp_digit_2.png                 1013884
+pin_kp_digit_3.png                 1013004
+pin_lock_1_screen.png              1449471
+pin_lock_1.png                     1246829
+pin_lock_2_screen.png              1449025
+pin_lock_2.png                     1247455
+pin_lock_3_screen.png              1448642
+pin_lock_3.png                     1246401
+pin_pos_1.png                      1124170
+pin_pos_2.png                      1131005
+pin_pos_3.png                      1110683
+pin_pos_4.png                      1127126
+pin_remember.png                   1127521
+pin_stopped.png                    1012828
+PROJECT_NOTES.md                      1321
+protector_probe_1_screen.png       1283277
+protector_probe_1.png              1080272
+protector_probe_2_screen.png       1282324
+protector_probe_2.png              1077825
+protector_probe_3_screen.png       1277571
+protector_probe_3.png              1076102
+protector_probe_4_screen.png       1262546
+protector_probe_4.png              1063508
+protector_probe_5_screen.png       1255823
+protector_probe_5.png              1054175
+retry1_connect.png                 1074367
+retry2_connect_screen.png          1277478
+retry2_connect.png                 1071622
+retry2_list.png                    1073708
+s_d_step.png                       1060861
+s_stage0_step.png                  1024623
+s_stage2_step.png                   721761
+s_stage3_step.png                   723554
+s0_click_1.png                     1071437
+s0_click_2.png                     1064436
+s0_click_3.png                      731545
+s0_done.png                         731637
+s0_spawn.png                        964584
+s1_after_drag.png                   734921
+s1_before.png                       733512
+s3_after_drag.png                   723006
+s3_before.png                       722008
+s4_after.png                        723175
+s4_before.png                       723503
+s9_final.png                        943089
+screen.png                          281823
+sel_1_screen.png                   1255305
+sel_1.png                          1052113
+server_row_click.png                996607
+skill_1.png                         803394
+tab_1.png                           933127
+tab_2.png                           933085
+tab_3.png                           932551
+tab_4.png                           933175
+tab_5.png                           932917
+tab_6.png                           932747
+transcript.txt                       18779
+turn_dragL150_a_up.png             1096479
+turn_dragL150_a.png                1097487
+turn_dragL150_b_up.png             1099190
+turn_dragL150_b.png                1096391
+turn_dragL150_c_up.png             1095870
+turn_dragL150_c.png                1096744
+w_DOWN.png                         1036485
+w_LEFT.png                         1040931
+w_RIGHT.png                        1067814
+w_UP.png                           1042340
+w0.png                              963045
+walk_1.png                          884024
+walk_13.png                         662424
+walk_2.png                          894380
+walk_26.png                         674498
+walk_3.png                         1095195
+walk_6.png                         1092902
+walk_9.png                         1004096
+walk_end.png                       1004097
+walk_out_10.png                     765762
+walk_out_100.png                    820554
+walk_out_18.png                     811750
+walk_out_20.png                     769255
+walk_out_27.png                     811767
+walk_out_30.png                     765481
+walk_out_36.png                     812178
+walk_out_40.png                     756838
+walk_out_45.png                     809520
+walk_out_50.png                     815978
+walk_out_54.png                     807434
+walk_out_60.png                     816067
+walk_out_63.png                     804742
+walk_out_70.png                     818242
+walk_out_72.png                     803971
+walk_out_80.png                     816949
+walk_out_81.png                     800429
+walk_out_9.png                      813062
+walk_out_90.png                     821317
+weapon_1_screen.png                1221094
+weapon_1.png                       1017891
+weapon_2_screen.png                1222765
+weapon_2.png                       1018662
+weapon_3_screen.png                1209173
+weapon_3.png                       1004788
+weapon_4_screen.png                1217337
+weapon_4.png                       1013779
+weapon_5_screen.png                1232386
+weapon_5.png                       1029825
+weapon_6_screen.png                1213777
+weapon_6.png                       1010254
+weapon_7_screen.png                1221435
+weapon_7.png                       1015683
+weapon_8_screen.png                1227227
+weapon_8.png                       1023742
+weapon_staff_selected_screen.png   1235638
+weapon_staff_selected.png          1031550
+weapon_step_1.png                  1034039
+weapon_step_2.png                  1041642
+weapon_step_3.png                  1057064
+weapon_step_4.png                  1057852
+weapon_step_5.png                  1046479
+weapon_step_6.png                  1042598
+weapon_step_7.png                  1031038
+window0.png                         145073
+world_quiet_1_screen.png           1107942
+world_quiet_1.png                  1097606
+world_quiet_2.png                   889586
+zoom_out_1.png                     1025170
+
+**********************
+PowerShell transcript end
+End time: 20261219150148
+**********************
