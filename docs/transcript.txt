@@ -502,3 +502,24 @@ idle t+60s dialog=False helper=False tcp=False epoch=1797678054.423
 idle t+65s dialog=True helper=False tcp=False epoch=1797678059.689
 DISCONNECT DIALOG at idle t+65
 saved D:\a\vael-client-probe\vael-client-probe\docs\idle_end.png 806x629
+[main a7a04e7] stage idle-90
+ 3 files changed, 6 insertions(+)
+   739fe68..a7a04e7  main -> main
+evidence pushed: idle-90
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\login.etl (No events lost)
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=272119532
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=304 flows=293
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt lines=100 flows=293
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt
+[main b9ff0cf] stage packets
+ 3 files changed, 1012 insertions(+), 1170 deletions(-)
+   a7a04e7..b9ff0cf  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219110116
+**********************
