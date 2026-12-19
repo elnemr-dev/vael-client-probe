@@ -865,7 +865,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: 60 seconds of doing nothing at all, connection checked every 5 seconds'
+    Write-Output 'in game: 90 seconds idle with the watchdog, then the packet dump'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
@@ -873,15 +873,25 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     $script:tDeath = 0
     Save-Evidence 'world-quiet'
     Write-Output ('alive at world entry: ' + (Test-Alive $proc.Id))
-    for ($k = 1; $k -le 12; $k++) {
+    for ($k = 1; $k -le 18; $k++) {
       Start-Sleep -Seconds 5
       $a = Test-Alive $proc.Id
-      Write-Output ('idle t+' + ($k * 5) + 's alive=' + $a)
+      Write-Output ('idle t+' + ($k * 5) + 's alive=' + $a + ' epoch=' + (Now-Epoch))
       if (-not $a) { $script:tDeath = Now-Epoch; Write-Output ('LINK DIED at idle t+' + ($k * 5)); break }
     }
     Save-Shot $main.H (Join-Path $docs 'idle_end.png')
     Save-Desktop (Join-Path $docs 'idle_end_screen.png')
-    Save-Evidence 'idle-60'
+    Save-Evidence 'idle-90'
+    Write-Output 'stopping the packet capture now so the session can be dumped'
+    pktmon stop 2>&1 | Select-Object -Last 1
+    pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 1
+    if (Test-Path 'C:\evidence\login.pcap') { Write-Output ('login.pcap bytes=' + (Get-Item 'C:\evidence\login.pcap').Length) }
+    Dump-Packets 'session' $script:tSession0 (Now-Epoch)
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 40) ($script:tDeath + 5) }
+    Save-Evidence 'packets'
+    Write-Output 'packet stage done, finishing the run here'
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 0
     Write-Output 'packet stage done, finishing the run here'
     try { Stop-Transcript | Out-Null } catch { }
     exit 0
