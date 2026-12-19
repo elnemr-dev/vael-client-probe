@@ -83,9 +83,13 @@ function Save-Evidence([string]$stage) {
     git -C $repo add -A docs 2>&1 | Out-Null
     git -C $repo -c user.email=actions@github.com -c user.name=probe commit -m ("stage " + $stage) 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Output $_ }
     for ($i = 1; $i -le 6; $i++) {
-      git -C $repo pull --rebase --autostash origin main 2>&1 | Out-Null
+      git -C $repo rebase --abort 2>&1 | Out-Null
+      git -C $repo checkout -- . 2>&1 | Out-Null
+      git -C $repo pull --rebase --autostash origin main 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Output $_ }
       git -C $repo push 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Output $_ }
       if ($LASTEXITCODE -eq 0) { Write-Output ("evidence pushed: " + $stage); return }
+      git -C $repo rebase --abort 2>&1 | Out-Null
+      Write-Output ("evidence push attempt " + $i + " failed: " + $stage)
       Start-Sleep -Seconds 8
     }
     Write-Output ("evidence push failed after 3 tries: " + $stage)
@@ -961,6 +965,8 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       }
     }
     Log ('world appears dialog=' + (Test-Dialog $main.H))
+    if ((Test-Dialog $main.H) -and $script:tDeath -eq 0) { $script:tDeath = Now-Epoch; Log 'DROP AT WORLD ENTRY: dialog already up when the world appeared' }
+    Save-Evidence 'world-entry-drop-check'
     Save-Shot $main.H (Join-Path $docs 'w0.png')
     Log ('capture w0 written dialog=' + (Test-Dialog $main.H))
     $script:tMove0 = Now-Epoch
