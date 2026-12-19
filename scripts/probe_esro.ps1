@@ -892,32 +892,60 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: 90 seconds idle, dialog check and helper poll every 5 seconds'
+    Write-Output 'in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute'
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
-    Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
     $script:tSession0 = Now-Epoch
     $script:tDeath = 0
     Save-Evidence 'world-quiet'
-    Write-Output ('dialog present at entry: ' + (Test-Dialog $main.H) + ' helper present: ' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
-    for ($k = 1; $k -le 18; $k++) {
-      Start-Sleep -Seconds 5
-      $d = Test-Dialog $main.H
-      $hp = [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue)
-      $tp = Test-Alive $proc.Id
-      Write-Output ('idle t+' + ($k * 5) + 's dialog=' + $d + ' helper=' + $hp + ' tcp=' + $tp + ' epoch=' + (Now-Epoch))
-      if ($d) { $script:tDeath = Now-Epoch; Write-Output ('DISCONNECT DIALOG at idle t+' + ($k * 5)); break }
+    Start-Sleep -Seconds 8
+    Write-Output ('after 8s dialog=' + (Test-Dialog $main.H) + ' helper=' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
+    $walkPts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530))
+    $rnd = New-Object System.Random
+    for ($i = 1; $i -le 26; $i++) {
+      $p = $walkPts[$rnd.Next(0, $walkPts.Count)]
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Click-Rel $rr $p[0] $p[1] ($rnd.Next(60, 150))
+      Start-Sleep -Milliseconds ($rnd.Next(420, 640))
+      if ($i -eq 13 -or $i -eq 26) { Save-Shot $main.H (Join-Path $docs ('walk_' + $i + '.png')); Write-Output ('walk ' + $i + ' dialog=' + (Test-Dialog $main.H)) }
     }
-    Save-Shot $main.H (Join-Path $docs 'idle_end.png')
-    Save-Desktop (Join-Path $docs 'idle_end_screen.png')
-    Save-Evidence 'idle-90'
+    Save-Evidence 'walk'
+    if (-not (Test-Dialog $main.H)) {
+      Write-Output 'opening the macro panel and switching Auto-Hunt on'
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 300
+      Click-Rel $rr 778 313 300
+      Start-Sleep -Seconds 1
+      Save-Shot $main.H (Join-Path $docs 'macro_panel_1.png')
+      Click-Rel $rr 418 373 250
+      Start-Sleep -Seconds 1
+      Save-Shot $main.H (Join-Path $docs 'hunt_toggle_1.png')
+      Write-Output ('after toggle dialog=' + (Test-Dialog $main.H))
+      $script:tHunt0 = Now-Epoch
+      for ($h = 1; $h -le 8; $h++) {
+        Start-Sleep -Seconds 5
+        Save-Shot $main.H (Join-Path $docs ('hunt_' + $h + '.png'))
+        $d = Test-Dialog $main.H
+        Write-Output ('hunt t+' + ($h * 5) + ' dialog=' + $d)
+        if ($d) { $script:tDeath = Now-Epoch; Write-Output ('DIALOG during hunt at t+' + ($h * 5)); break }
+      }
+      $script:tHunt1 = Now-Epoch
+      Save-Evidence 'hunt'
+    } else { Write-Output 'dialog up before the macro, skipping' }
     Write-Output 'stopping the packet capture now so the session can be dumped'
     pktmon stop 2>&1 | Select-Object -Last 1
     pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 1
     if (Test-Path 'C:\evidence\login.pcap') { Write-Output ('login.pcap bytes=' + (Get-Item 'C:\evidence\login.pcap').Length) }
     Dump-Packets 'session' $script:tSession0 (Now-Epoch)
-    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 40) ($script:tDeath + 5) }
+    if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
+    if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 30) ($script:tDeath + 5) }
     Save-Evidence 'packets'
+    Write-Output 'packet stage done, finishing the run here'
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 0
+    Write-Output 'packet stage done, finishing the run here'
+    try { Stop-Transcript | Out-Null } catch { }
+    exit 0
     Write-Output 'packet stage done, finishing the run here'
     try { Stop-Transcript | Out-Null } catch { }
     exit 0
