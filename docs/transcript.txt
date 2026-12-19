@@ -489,3 +489,24 @@ idle t+85s alive=True epoch=1797677079.049
 idle t+90s alive=False epoch=1797677084.182
 LINK DIED at idle t+90
 saved D:\a\vael-client-probe\vael-client-probe\docs\idle_end.png 806x629
+[main ec104be] stage idle-90
+ 3 files changed, 6 insertions(+)
+   b3492b5..ec104be  main -> main
+evidence pushed: idle-90
+stopping the packet capture now so the session can be dumped
+Log file: C:\evidence\login.etl (No events lost)
+Formatted file:      C:\evidence\login.pcap
+login.pcap bytes=297912508
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt lines=460 flows=318
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_session.txt
+wrote D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt lines=72 flows=318
+packets written: D:\a\vael-client-probe\vael-client-probe\docs\packets_predeath.txt
+[main 6c3089a] stage packets
+ 3 files changed, 1195 insertions(+), 524 deletions(-)
+   ec104be..6c3089a  main -> main
+evidence pushed: packets
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219104500
+**********************
