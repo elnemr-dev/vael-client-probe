@@ -119,10 +119,13 @@ $script:Ui = @{
   'char.horse'    = @{ a = 'center';      x = -193;  y = -64.5 }
   'char.cancel'   = @{ a = 'bottomright'; x = -61;   y = -41 }
   'char.select'   = @{ a = 'center';      x = 0;     y = -14.5 }
-  'char.start.a'     = @{ a = 'bottomrightfrac'; x = 0.166; y = 0.060 }
-  'char.start.b'     = @{ a = 'bottomrightfrac'; x = 0.178; y = 0.060 }
-  'char.start.c'     = @{ a = 'bottomrightfrac'; x = 0.154; y = 0.060 }
-  'char.start.d'     = @{ a = 'bottomrightfrac'; x = 0.166; y = 0.045 }
+  'char.start.a'     = @{ a = 'bottomrightfrac'; x = 0.169; y = 0.092 }
+  'char.start.b'     = @{ a = 'bottomrightfrac'; x = 0.169; y = 0.075 }
+  'char.start.c'     = @{ a = 'bottomrightfrac'; x = 0.169; y = 0.110 }
+  'char.start.d'     = @{ a = 'bottomrightfrac'; x = 0.169; y = 0.130 }
+  'char.start.e'     = @{ a = 'bottomrightfrac'; x = 0.169; y = 0.055 }
+  'char.start.f'     = @{ a = 'bottomrightfrac'; x = 0.181; y = 0.092 }
+  'char.start.g'     = @{ a = 'bottomrightfrac'; x = 0.157; y = 0.092 }
   'char.button.a'    = @{ a = 'bottomcenter'; x = 128; y = -41 }
   'char.button.b'    = @{ a = 'bottomcenter'; x = 200; y = -41 }
   'char.button.c'    = @{ a = 'bottomcenter'; x = 60;  y = -41 }
@@ -551,6 +554,59 @@ function Measure-Screen([string]$label) {
   } catch { return ('could not measure the screen: ' + $_) }
 }
 
+# Finds the row of buttons in the bottom right corner of the bot's own screenshot: they are
+# dark rectangles on a lighter bar, the only ones down there. Returns them left to right,
+# so the first is Start. The image is the whole window, so its coordinates are window
+# coordinates and are converted to the client area before clicking.
+function Find-BottomButtons([string]$path) {
+  $bmp = [System.Drawing.Bitmap]::FromFile($path)
+  try {
+    $w = $bmp.Width; $h = $bmp.Height
+    $x0 = [int]($w * 0.70); $y0 = [int]($h * 0.85)
+    $dark = New-Object 'bool[]' ($w * $h)
+    for ($x = $x0; $x -lt $w; $x++) {
+      for ($y = $y0; $y -lt $h; $y++) {
+        $c = $bmp.GetPixel($x, $y)
+        if ((($c.R + $c.G + $c.B) / 3) -lt 100) { $dark[$y * $w + $x] = $true }
+      }
+    }
+    $segs = @()
+    $start = -1
+    for ($x = $x0; $x -lt $w; $x++) {
+      $n = 0
+      for ($y = $y0; $y -lt $h; $y++) { if ($dark[$y * $w + $x]) { $n++ } }
+      $ok = ($n -ge 10)
+      if ($ok -and $start -lt 0) { $start = $x }
+      if ((-not $ok) -and $start -ge 0) { $segs += , @($start, ($x - 1)); $start = -1 }
+    }
+    if ($start -ge 0) { $segs += , @($start, ($w - 1)) }
+    $rects = @()
+    foreach ($seg in $segs) {
+      $sx = [int]$seg[0]; $ex = [int]$seg[1]
+      if (($ex - $sx) -lt 20) { continue }
+      $minY = $h; $maxY = 0
+      for ($x = $sx; $x -le $ex; $x++) {
+        for ($y = $y0; $y -lt $h; $y++) {
+          if ($dark[$y * $w + $x]) {
+            if ($y -lt $minY) { $minY = $y }
+            if ($y -gt $maxY) { $maxY = $y }
+          }
+        }
+      }
+      if ($maxY -le $minY) { continue }
+      if (($maxY - $minY) -lt 10) { continue }
+      $rects += , @{
+        left = $sx
+        x = [int](($sx + $ex) / 2)
+        y = [int](($minY + $maxY) / 2)
+        w = ($ex - $sx + 1)
+        h = ($maxY - $minY + 1)
+      }
+    }
+    return @($rects | Sort-Object -Property { $_.left })
+  } finally { $bmp.Dispose() }
+}
+
 function Invoke-CharacterSelect {
   [void](Assert-Foreground 'selecting the character')
   Start-Sleep -Seconds 2
@@ -570,11 +626,48 @@ function Invoke-CharacterSelect {
   # around it is about twenty pixels wide, so a small error still lands on Start and never
   # reaches Delete.
   Write-Action 'character' 'the screen is CHARACTER SELECT with the character already chosen; aiming at the Start button in the bottom right corner'
+
+  # First choice: find the button in the bot's own capture of his window, which is the only
+  # ruler that matches his real screen. The cluster below is the fallback if that fails.
+  $shot = Join-Path $env:TEMP 'esro-find-start.png'
+  $found = @()
+  try {
+    Save-Shot $script:MainWindow $shot
+    $found = @(Find-BottomButtons $shot)
+  } catch { Write-Action 'character' ('the screenshot could not be searched: ' + $_) }
+  Write-Action 'character' ('button-shaped rectangles in the bottom right corner: ' + $found.Count)
+  foreach ($r in $found) {
+    Write-Action 'character' ('   rectangle centred ' + $r.x + ',' + $r.y + ', size ' + $r.w + 'x' + $r.h + ', ' + $r.left + ' px from the left of the window')
+  }
+  if ($found.Count -ge 1) {
+    $startBtn = $found[0]
+    $beforeBtn = Get-ShotSignature $script:MainWindow
+    $cp = Get-ClientPoint $script:MainWindow $startBtn.x $startBtn.y
+    [W]::PostClick($script:MainWindow, $cp.x, $cp.y)
+    Write-Action 'character' ('clicked the centre of the first rectangle, the Start button, at client ' + $cp.x + ',' + $cp.y + '; the cursor did not move')
+    if (Wait-ScreenChange $beforeBtn 10 40000) {
+      Write-Action 'character' 'the screen moved after clicking the button found in the screenshot'
+      return $beforeBtn
+    }
+    Write-Action 'character' 'the posted click on the found button did nothing; trying it with the real cursor'
+    Invoke-ClientClick $script:Rect $startBtn.x $startBtn.y 'the Start button found in the screenshot' 400
+    if (Wait-ScreenChange $beforeBtn 10 40000) {
+      Write-Action 'character' 'the screen moved after the real click on the found button'
+      return $beforeBtn
+    }
+    Write-Action 'character' 'the found button did not respond either; falling back to the measured cluster'
+  } else {
+    Write-Action 'character' 'no button-shaped rectangle was found; falling back to the measured cluster'
+  }
+
   $steps = @(
-    @{ key = 'char.start.a';     why = 'the Start button, measured from his screenshot' },
-    @{ key = 'char.start.b';     why = 'Start, a little further left' },
-    @{ key = 'char.start.c';     why = 'Start, a little further right' },
-    @{ key = 'char.start.d';     why = 'Start, a little higher' },
+    @{ key = 'char.start.a';     why = 'Start at 0.092 of the height up from the bottom' },
+    @{ key = 'char.start.b';     why = 'Start at 0.075 up' },
+    @{ key = 'char.start.c';     why = 'Start at 0.110 up' },
+    @{ key = 'char.start.d';     why = 'Start at 0.130 up' },
+    @{ key = 'char.start.e';     why = 'Start at 0.055 up' },
+    @{ key = 'char.start.f';     why = 'Start slightly further left' },
+    @{ key = 'char.start.g';     why = 'Start slightly further right' },
     @{ key = 'ENTER';            why = 'Enter, in case the character is already selected' },
     @{ key = 'char.select';      why = 'the character in the middle of the screen' },
     @{ key = 'char.start.a';     why = 'Start again, now that the character has been clicked' },
@@ -778,7 +871,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {

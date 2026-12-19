@@ -195,7 +195,7 @@ namespace EsroBot
         TextBox txtName, txtUser, txtPass, txtPin, txtFolder;
         NumericUpDown numReconnects, numDelay;
         CheckBox chkHunt, chkPotion, chkReconnect;
-        FlatButton btnStartClient, btnStartBot, btnStop, btnBrowse, btnAdd, btnRemove, btnReveal;
+        FlatButton btnStartClient, btnStop, btnBrowse, btnAdd, btnRemove, btnReveal;
         RichTextBox log;
         Label lblStatus, lblPath;
         FlatButton tabAccountBtn, tabOptionsBtn;
@@ -218,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.3.0";
+            Text = "ESRO Bot 0.3.1";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -243,14 +243,15 @@ namespace EsroBot
             // top toolbar
             var top = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Theme.Bg };
             var title = new Label { Text = "ESRO BOT", Font = Theme.Title, ForeColor = Theme.Accent, AutoSize = true, Location = new Point(18, 8) };
+            // One button does the whole run: it opens the client, types, chooses the
+            // character, waits for the world and keeps the session alive. He calls this
+            // button the bot, and so it is.
             btnStartClient = ToolButton(top, "Start Client", 18, 34);
-            btnStartBot = ToolButton(top, "Start Bot", 132, 34);
-            btnStartBot.Fill = Theme.Accent; btnStartBot.FillHover = Theme.AccentDark; btnStartBot.Edge = Theme.AccentDark; btnStartBot.TextColor = Color.White;
-            btnStop = ToolButton(top, "Stop", 246, 34);
+            btnStartClient.Fill = Theme.Accent; btnStartClient.FillHover = Theme.AccentDark; btnStartClient.Edge = Theme.AccentDark; btnStartClient.TextColor = Color.White;
+            btnStop = ToolButton(top, "Stop", 152, 34);
             btnStop.TextColor = Theme.Danger;
             lblStatus = new Label { Text = "Stopped", Font = Theme.Sub, ForeColor = Theme.Muted, AutoSize = false, TextAlign = ContentAlignment.MiddleRight, Size = new Size(220, 34), Location = new Point(ClientSize.Width - 240, 18), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             btnStartClient.Click += delegate { StartClient(); };
-            btnStartBot.Click += delegate { StartBot(); };
             btnStop.Click += delegate { StopBot(); };
             top.Controls.Add(title); top.Controls.Add(lblStatus);
 
@@ -534,19 +535,22 @@ namespace EsroBot
         string EngineScript { get { return Path.Combine(BotConfig.EngineDir, "esro-bot.ps1"); } }
         bool EngineRunning { get { return engine != null && !engine.HasExited; } }
 
-        void StartBot()
+        // Start Client is the whole run: the engine it starts launches the game, logs in,
+        // picks the character, waits for the world, turns Auto-Hunt on and then watches the
+        // session. Nothing else has to be pressed.
+        void StartClient()
         {
-            try { StartBotCore(); }
+            try { StartFlow(); }
             catch (Exception ex)
             {
-                Append("problem", "the bot could not start: " + ex.Message);
-                LogToFile("StartBot failed: " + ex);
+                Append("problem", "the run could not start: " + ex.Message);
+                LogToFile("StartClient failed: " + ex);
             }
         }
 
-        void StartBotCore()
+        void StartFlow()
         {
-            Append("start", "Start Bot pressed");
+            Append("start", "Start Client pressed");
             if (EngineRunning) { Append("problem", "the bot is already running"); return; }
             Collect();
             var problem = cfg.ValidationMessage(cfg.Active);
@@ -652,78 +656,6 @@ namespace EsroBot
             Append("stop", "nothing was running");
         }
 
-        void StartClient()
-        {
-            Collect();
-            var problem = cfg.ValidationMessage(cfg.Active);
-            if (problem != "" && FindGameWindow() == IntPtr.Zero)
-            {
-                MessageBox.Show(this, problem, "EsroBot", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                Append("problem", problem);
-                return;
-            }
-            SaveSettings();
-            string winNote;
-            var gw = FindGameWindowInfo(out winNote);
-            if (gw != null)
-            {
-                Append("client", "found the game window already open, not starting another: " + gw.Describe());
-                ReportIntegrity(gw);
-                SetForegroundWindow(gw.H);
-                return;
-            }
-            Append("client", "no game window on screen (" + winNote + "); starting the client");
-            AppendWindowDump();
-            // the launcher first: it patches the client and sets up the gateway the client
-            // needs, and a direct client start lands on "Failed to connect to server (C8)".
-            string[] order = new string[] { "Silkroad.exe", "sro_client.exe", "SRO_Client_VTX.exe" };
-            bool launched = false;
-            foreach (var name in order)
-            {
-                var exe = Path.Combine(cfg.ClientRoot, name);
-                if (!File.Exists(exe)) continue;
-                try
-                {
-                    var psi = new ProcessStartInfo(exe);
-                    psi.WorkingDirectory = cfg.ClientRoot;
-                    psi.UseShellExecute = true;
-                    Process.Start(psi);
-                    Append("client", "launched " + exe);
-                    SetStatus("Client starting", Theme.Info);
-                    launched = true;
-                    break;
-                }
-                catch (Exception ex) { Append("problem", "could not launch " + name + ": " + ex.Message); }
-            }
-            if (!launched) { Append("problem", "no client executable was found in the game folder"); return; }
-
-            // Watch for the window and say so on every attempt. A wait that prints nothing
-            // is what made the last runs unreadable, so this thread logs even when it finds
-            // nothing, and the engine logs its own wait as well.
-            var watcher = new System.Threading.Thread(PollForWindow);
-            watcher.IsBackground = true;
-            watcher.Start();
-        }
-
-        void PollForWindow()
-        {
-            for (int i = 1; i <= 90; i++)
-            {
-                System.Threading.Thread.Sleep(2000);
-                string note;
-                var w = FindGameWindowInfo(out note);
-                PostAppend("wait", "attempt " + i + " at " + (i * 2) + "s: " + note);
-                if (w != null)
-                {
-                    PostAppend("client", "the game window is up: " + w.Describe());
-                    try { BeginInvoke(new Action(delegate { ReportIntegrity(w); SetStatus("Client running", Theme.Info); })); } catch { }
-                    return;
-                }
-                if (i == 5) { try { BeginInvoke(new Action(AppendWindowDump)); } catch { } }
-            }
-            PostAppend("problem", "no game window after three minutes; the bot keeps looking for it on its own");
-        }
-
         void CloseGameWindow()
         {
             var h = FindGameWindow();
@@ -744,7 +676,6 @@ namespace EsroBot
             }
             if (!EngineRunning && lblStatus.Text == "Client starting" && FindGameWindow() != IntPtr.Zero)
                 SetStatus("Client running", Theme.Info);
-            btnStartBot.Enabled = !EngineRunning;
             btnStartClient.Enabled = !EngineRunning;
         }
 
