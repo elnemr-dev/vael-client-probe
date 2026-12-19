@@ -752,6 +752,17 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Shot $main.H (Join-Path $docs 'nav_wait_8.png')
     $sig8 = Get-ShotSig $main.H
     Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3))
+    Write-Output 'clicking the horse piece to leave region select'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 210), ([int]$rr.T + 250))
+    Start-Sleep -Milliseconds 600
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 5
+    Save-Shot $main.H (Join-Path $docs 'cs_1.png')
+    Save-Desktop (Join-Path $docs 'cs_1_screen.png')
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'cs_2.png')
     Write-Output 'selecting Capo080 then trying a double click and Enter to enter the world'
     [W]::SetForegroundWindow($main.H) | Out-Null
     Start-Sleep -Milliseconds 400
