@@ -452,3 +452,7 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
 world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 [main e27c401] stage world-entry
  70 files changed, 861 deletions(-)
+   c895840..e27c401  main -> main
+evidence pushed: world-entry
+in game: quiet capture, then the macro window
+saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
