@@ -144,6 +144,15 @@ $script:Ui = @{
   'char.select.low'  = @{ a = 'center';   x = 0;     y = 30 }
   'char.select.high' = @{ a = 'center';   x = 0;     y = -60 }
   'char.start.wide'  = @{ a = 'bottomcenter'; x = 200; y = -41 }
+}
+
+# This client ignores clicks posted to the window on the lock and character-screen buttons
+# and wants a real one. Trying a posted click first, three times over, is what made a run
+# look stuck at the character screen. For these points the cursor moves on the first attempt,
+# and the log says so once rather than on every click.
+$script:PhysicalOnly = @('pin.confirm','char.start.a','char.start.b','char.start.c','char.start.d','char.start.e','char.start.f','char.start.g','char.start.wide','char.button.a','char.button.b','char.button.c','char.select','char.select.low','char.select.high')
+
+$script:UiExtra = @{
   'char.start'    = @{ a = 'bottomcenter';x = 128;   y = -41 }
   'macro.open'    = @{ a = 'rightcenter'; x = -28;   y = -1.5 }
   'macro.hunt'    = @{ a = 'center';      x = 15;    y = 58.5 }
@@ -151,6 +160,10 @@ $script:Ui = @{
   'potion.cancel' = @{ a = 'bottomcenter';x = -21;   y = -8 }
   'box.confirm'   = @{ a = 'center';      x = 2;     y = 50.5 }
 }
+
+# Resolve-Ui reads one table; the extra points were being defined into a second one and were
+# then unreachable. Merge them so every named point resolves.
+foreach ($k in $script:UiExtra.Keys) { $script:Ui[$k] = $script:UiExtra[$k] }
 
 function Resolve-Ui($win, [string]$key) {
   if (-not $script:Ui.ContainsKey($key)) { throw ('no ui point named ' + $key) }
@@ -176,6 +189,13 @@ function Resolve-Ui($win, [string]$key) {
 # cursor stays wherever he left it.
 function Click-Ui([string]$key, [string]$why, [int]$settle = 500) {
   if ($script:ClickMode -eq 'physical') { return (Click-UiPhysical $key $why $settle) }
+  if ($script:PhysicalOnly -and ($script:PhysicalOnly -contains $key)) {
+    if (-not $script:PhysicalAnnounced) {
+      $script:PhysicalAnnounced = $true
+      Write-Action 'click' 'this client ignores clicks posted to the window on the lock and character-screen buttons, so from here those use the real cursor; each one is logged with its exact screen point'
+    }
+    return (Click-UiPhysical $key $why ([Math]::Max($settle, 900)))
+  }
   $pt = Resolve-Ui $script:Window $key
   $c = Get-ClientPoint $script:MainWindow $pt.x $pt.y
   Write-Detail ('ui ' + $key + ' -> client ' + $c.x + ',' + $c.y + ' on a ' + $script:Window.W + 'x' + $script:Window.Hh + ' window')
@@ -189,8 +209,9 @@ function Click-Ui([string]$key, [string]$why, [int]$settle = 500) {
 # moves the real cursor, so every use says so in the log.
 function Click-UiPhysical([string]$key, [string]$why, [int]$settle = 500) {
   $pt = Resolve-Ui $script:Window $key
-  Invoke-ClientClick $script:Rect $pt.x $pt.y $why $settle
-  Write-Action 'click' ('the window ignored the posted click, so the cursor had to move for ' + $why + ' (' + $key + ' at ' + $pt.x + ',' + $pt.y + ')')
+  $sp = Get-ScreenPoint $script:MainWindow $pt.x $pt.y
+  Write-Action 'click' ('the cursor had to move for ' + $why + ': window at ' + $script:Rect.L + ',' + $script:Rect.T + ', point in window ' + $pt.x + ',' + $pt.y + ' is client ' + $sp.cx + ',' + $sp.cy + ' and screen ' + $sp.x + ',' + $sp.y)
+  Invoke-ScreenClick $sp.x $sp.y $why $settle
   return $pt
 }
 
@@ -554,6 +575,11 @@ function Invoke-Login {
     return $false
   }
   $before = Get-ShotSignature $script:MainWindow
+  # Posted characters only reach a field once the window itself is active: his log shows the
+  # account field refusing them and the password field taking them straight after the real
+  # keystrokes had given the window the foreground. Take it first instead of falling back.
+  [void](Set-Foreground $script:MainWindow)
+  Start-Sleep -Milliseconds 250
   $fg = 'no'
   try { if ([W]::GetForegroundWindow() -eq $script:MainWindow) { $fg = 'yes' } } catch { }
   Write-Action 'login' ('typing the account name and password into the game window; it has the foreground: ' + $fg + '. nothing is typed into any other window either way.')
@@ -640,6 +666,15 @@ function Invoke-Pin {
   }
   Write-Action 'pin' ('entered ' + $entered + ' of ' + $digits.Length + ' digits')
   Save-SessionShot $script:MainWindow 'pin-entered'
+  # A confirm button that is disabled until the four digits have registered looks exactly
+  # like a click that does nothing, three times over. So say whether the digits landed.
+  $afterDigits = Get-ShotSignature $script:MainWindow
+  if ($afterDigits -eq $before) {
+    Write-Problem 'the character lock looks unchanged after all four digits, so the digits probably did not register and a disabled confirm button would ignore every click'
+    Save-SessionShot $script:MainWindow 'pin-digits-did-not-register'
+  } else {
+    Write-Action 'pin' 'the keypad screen changed after the digits, so the digits registered'
+  }
   for ($i = 1; $i -le 3; $i++) {
     $sigBefore = Get-ShotSignature $script:MainWindow
     Click-Ui 'pin.confirm' ('confirm the character lock, attempt ' + $i) | Out-Null
@@ -653,6 +688,13 @@ function Invoke-Pin {
     if (Wait-ScreenChange $sigBefore 6 40000) {
       Save-SessionShot $script:MainWindow ('pin-confirm-physical-' + $i)
       Write-Action 'pin' 'character lock accepted after the physical click'
+      return ($entered -eq $digits.Length)
+    }
+    Write-Action 'pin' ('neither click moved the lock on attempt ' + $i + '; pressing Enter, which the lock accepts on its own')
+    Send-PostedKey 0x0D 'Enter, to submit the character lock'
+    if (Wait-ScreenChange $sigBefore 6 40000) {
+      Save-SessionShot $script:MainWindow ('pin-confirm-enter-' + $i)
+      Write-Action 'pin' 'character lock accepted after Enter'
       return ($entered -eq $digits.Length)
     }
   }
@@ -1198,6 +1240,14 @@ try {
       if ($up) {
         Use-GameWindow $up.Win $up.Proc
         Write-Action 'session' 'a character is already standing in the world from Start Client; taking over from here without logging in again'
+        $resumed = $true
+      }
+    }
+    if (-not $resumed -and $Mode -eq 'login' -and (Test-InWorld)) {
+      $up = Get-GameWindowAny
+      if ($up) {
+        Use-GameWindow $up.Win $up.Proc
+        Write-Action 'session' 'a character is already standing in the world, so Start Client picks up that session instead of logging in again: no PIN, no character select, nothing retyped'
         $resumed = $true
       }
     }

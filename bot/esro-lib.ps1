@@ -95,6 +95,7 @@ public class W {
     }
   }
   [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
   // A click delivered as messages to the window: the cursor does not move and the pointer
   // never leaves whatever the user is doing. The coordinates are the window's client area.
@@ -723,6 +724,28 @@ function Get-ClientPoint($h, [int]$x, [int]$y) {
   $p.Y = [int]($r.T + $y)
   [void][W]::ScreenToClient($h, [ref]$p)
   return @{ x = $p.X; y = $p.Y }
+}
+
+# Window-relative -> client -> screen. The client area is inset from the window rect by the
+# border and title bar, so adding the window origin to a window-relative point lands high by
+# exactly that inset. Every physical click goes through here so the arithmetic is in the log.
+function Get-ScreenPoint($h, [int]$x, [int]$y) {
+  $c = Get-ClientPoint $h $x $y
+  $p = New-Object W+POINT
+  $p.X = [int]$c.x
+  $p.Y = [int]$c.y
+  [void][W]::ClientToScreen($h, [ref]$p)
+  return @{ x = $p.X; y = $p.Y; cx = $c.x; cy = $c.y }
+}
+
+# A click at an absolute screen point: the cursor moves there, then the button goes down and up.
+function Invoke-ScreenClick([int]$x, [int]$y, [string]$why, [int]$settleMs = 500) {
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($x, $y)
+  Start-Sleep -Milliseconds $settleMs
+  [W]::mouse_event(0x0002, 0, 0, 0, 0)
+  Start-Sleep -Milliseconds 120
+  [W]::mouse_event(0x0004, 0, 0, 0, 0)
+  Write-Detail ('screen click ' + $x + ',' + $y + ' because ' + $why)
 }
 
 function Invoke-ClientClick($rect, [int]$x, [int]$y, [string]$why, [int]$settleMs = 500) {
