@@ -21,7 +21,7 @@ public class RawSniff2 {
   public void Start(string localIp) {
     local = IPAddress.Parse(localIp);
     s = new Socket(AddressFamily.InterNetwork, SocketType.Raw, ProtocolType.IP);
-    s.Bind(new IPEndPoint(IPAddress.Any, 0));
+    s.Bind(new IPEndPoint(local, 0));
     s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.HeaderIncluded, true);
     byte[] inVal = BitConverter.GetBytes(1);
     byte[] outVal = new byte[4];
