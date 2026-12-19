@@ -477,7 +477,7 @@ function Send-PostedKey([int]$vk, [string]$why) {
 
 # Empties a field by posting End and then enough backspaces to clear anything a person
 # could have typed there.
-function Clear-Field([int]$count = 60) {
+function Clear-Field([int]$count = 25) {
   Send-PostedKey 0x23 'End, to put the caret after whatever is in the field'
   for ($i = 0; $i -lt $count; $i++) { [W]::PostKey($script:MainWindow, [uint16]0x08) }
   Start-Sleep -Milliseconds 250
@@ -593,9 +593,6 @@ function Invoke-Login {
   $pt = Resolve-Ui $script:Window 'login.id'
   Click-Ui 'login.id' 'the account field on the login form' | Out-Null
   Start-Sleep -Milliseconds 600
-
-  # Whatever is in the field already, it goes: he may have typed by hand.
-  Clear-Field
 
   if (-not (Set-FieldText $config.account.username ($pt.x - 100) ($pt.y - 12) 200 24 'account name' -RealOnly)) {
     return $false
@@ -1098,11 +1095,23 @@ function Watch-Session([int]$minutes) {
       return 'stopped'
     }
     if (Test-DisconnectBox $script:MainWindow) {
-      Save-SessionShot $script:MainWindow 'disconnected'
+      # A dialog on screen is a hint, not a verdict. The socket is the fact: if the connection
+      # is still established the session is up, and closing his game on a guess is worse than
+      # doing nothing. Only a connection that is really gone counts as a drop.
       $sock = Get-GameSocket $script:MainProcess.Id
-      Write-Action 'watch' ('the server disconnected the session (socket: ' + $sock + ')')
-      Write-Detail ('disconnect at ' + (Get-Date).ToString('HH:mm:ss.fff') + ' socket=' + $sock + ' clientAlive=' + (-not $script:MainProcess.HasExited))
-      return 'dropped'
+      Save-SessionShot $script:MainWindow ('disconnect-dialog-' + (Get-Date).ToString('HHmmss'))
+      if ($sock -match '=Established') {
+        Write-Action 'watch' ('a disconnect dialog is on screen, but the connection to the server is still up (' + $sock + '), so this is not treated as a drop and the game is left alone')
+        Write-Detail ('disconnect dialog seen at ' + (Get-Date).ToString('HH:mm:ss.fff') + ' socket=' + $sock + ' - ignored because the socket is established')
+        Start-Sleep -Seconds 3
+      } elseif ($sock -eq 'unknown' -or $sock -eq 'none') {
+        Write-Action 'watch' ('a disconnect dialog is on screen and the connection could not be read (' + $sock + '), which is not proof of a drop; the game is left alone and the bot keeps watching')
+        Start-Sleep -Seconds 3
+      } else {
+        Write-Action 'watch' ('the server disconnected the session: the connection is ' + $sock)
+        Write-Detail ('disconnect at ' + (Get-Date).ToString('HH:mm:ss.fff') + ' socket=' + $sock + ' clientAlive=' + (-not $script:MainProcess.HasExited))
+        return 'dropped'
+      }
     }
     $alive = $true
     try { $alive = -not $script:MainProcess.HasExited } catch { $alive = $false }
@@ -1118,9 +1127,10 @@ function Watch-Session([int]$minutes) {
 }
 
 function Close-Session {
+  # Only ever called for a drop that has been confirmed by the connection itself.
   if ($script:MainWindow) {
     try {
-      Write-Action 'close' 'closing the client so the session ends cleanly'
+      Write-Action 'close' 'closing the client so the session ends cleanly (the connection to the server was already gone)'
       [void][W]::PostMessage($script:MainWindow, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
       Start-Sleep -Seconds 8
       if ($script:MainProcess -and -not $script:MainProcess.HasExited) { $script:MainProcess.Kill() }
