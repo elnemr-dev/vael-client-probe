@@ -564,17 +564,27 @@ namespace EsroBot
                 SetForegroundWindow(FindGameWindow());
                 return;
             }
-            var exe = Path.Combine(cfg.ClientRoot, "Silkroad.exe");
-            try
+            // the client itself first, the launcher only as a fallback
+            string[] order = new string[] { "sro_client.exe", "SRO_Client_VTX.exe", "Silkroad.exe" };
+            bool launched = false;
+            foreach (var name in order)
             {
-                var psi = new ProcessStartInfo(exe);
-                psi.WorkingDirectory = cfg.ClientRoot;
-                psi.UseShellExecute = true;
-                Process.Start(psi);
-                Append("client", "launched " + exe);
-                SetStatus("Client starting", Theme.Info);
+                var exe = Path.Combine(cfg.ClientRoot, name);
+                if (!File.Exists(exe)) continue;
+                try
+                {
+                    var psi = new ProcessStartInfo(exe);
+                    psi.WorkingDirectory = cfg.ClientRoot;
+                    psi.UseShellExecute = true;
+                    Process.Start(psi);
+                    Append("client", "launched " + exe);
+                    SetStatus("Client starting", Theme.Info);
+                    launched = true;
+                    break;
+                }
+                catch (Exception ex) { Append("problem", "could not launch " + name + ": " + ex.Message); }
             }
-            catch (Exception ex) { Append("problem", "could not launch the game: " + ex.Message); }
+            if (!launched) Append("problem", "no client executable was found in the game folder");
         }
 
         void CloseGameWindow()

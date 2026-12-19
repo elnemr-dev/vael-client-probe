@@ -152,7 +152,7 @@ function Get-Rect($handle) {
 }
 
 function Stop-GameProcesses {
-  foreach ($pn in @($config.client.process, 'Silkroad', 'MacroAutoLogin', 'replacer')) {
+  foreach ($pn in @('sro_client', 'SRO_Client_VTX', 'Silkroad', 'MacroAutoLogin', 'replacer')) {
     Get-Process -Name $pn -ErrorAction SilentlyContinue | ForEach-Object {
       Write-Action 'cleanup' ('closing leftover ' + $_.ProcessName + ' (pid ' + $_.Id + ')')
       try { $_.Kill() } catch { }
@@ -161,79 +161,92 @@ function Stop-GameProcesses {
   Start-Sleep -Seconds 3
 }
 
-function Start-Client {
-  if (-not (Test-Path $launcher)) {
-    Write-Problem ('launcher not found at ' + $launcher)
-    return $false
-  }
-  # If the game or its launcher is already up, wait for the game window instead of killing
-  # anything: the launcher may be mid-patch and killing it there could leave the client broken.
-  $clientUp = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue
-  $launcherUp = Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($config.client.launcher)) -ErrorAction SilentlyContinue
-  if ($clientUp -or $launcherUp) {
-    Write-Action 'launch' 'the game or its launcher is already running; waiting for the game window instead of starting it again'
-    for ($w = 0; $w -lt 36; $w++) {
-      $p0 = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($p0) {
-        $w0 = Get-GameWindow $p0.Id
-        if ($w0) {
-          $script:MainProcess = $p0
-          $script:MainWindow = $w0.H
-          $script:Rect = Get-Rect $w0.H
-          $geometry = Get-ClientGeometry $w0
-          Write-Action 'launch' ('using the client that is already running: ' + $geometry)
-          Write-SessionHeader $config $geometry
-          $script:Window = $w0
-          Write-Action 'launch' ('every click is computed from this window: ' + $w0.W + 'x' + $w0.Hh)
-          return $true
-        }
-      }
-      Start-Sleep -Seconds 5
+function Get-GameWindowAny {
+  foreach ($pn in @('sro_client', 'SRO_Client_VTX')) {
+    foreach ($p in @(Get-Process -Name $pn -ErrorAction SilentlyContinue)) {
+      $w = Get-GameWindow $p.Id
+      if ($w) { return @{ Win = $w; Proc = $p } }
     }
-    Write-Action 'launch' 'nothing appeared after waiting three minutes; starting the game from scratch'
   }
-  Stop-GameProcesses
-  for ($attempt = 1; $attempt -le 3; $attempt++) {
-    $existing = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue
-    if ($existing) { break }
-    Write-Action 'launch' ('starting ' + $config.client.launcher + ' (attempt ' + $attempt + ')')
-    try { $lp = Start-Process -FilePath $launcher -WorkingDirectory $clientRoot -PassThru } catch { Write-Problem ('launcher would not start: ' + $_.Exception.Message); return $false }
-    for ($t = 0; $t -lt 60; $t += 5) {
-      Start-Sleep -Seconds 5
-      $p = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($p) { break }
-    }
-    $p = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($p) { break }
-    Write-Action 'launch' ('client did not appear within 60 seconds, trying the launcher again')
-  }
-  $proc = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $proc) {
-    Write-Problem 'the game client never started'
-    $script:LeaveClientAlone = $true
-    $script:Result = 'stopped: the game client never started'
-    return $false
-  }
+  return $null
+}
+
+function Use-GameWindow($win, $proc) {
   $script:MainProcess = $proc
-  for ($t = 0; $t -lt 40; $t++) {
-    $win = Get-GameWindow $proc.Id
-    if ($win) { break }
-    Start-Sleep -Seconds 1
-  }
-  if (-not $win) {
-    Write-Problem 'the client window never appeared'
-    $script:LeaveClientAlone = $true
-    $script:Result = 'stopped: the client window never appeared'
-    return $false
-  }
   $script:MainWindow = $win.H
+  $script:Window = $win
   $script:Rect = Get-Rect $win.H
   $geometry = Get-ClientGeometry $win
-  Write-Action 'launch' ('client window is up: ' + $geometry)
+  Write-Action 'launch' ('using the game window: ' + $geometry)
   Write-SessionHeader $config $geometry
-  $script:Window = $win
   Write-Action 'launch' ('every click is computed from this window: ' + $win.W + 'x' + $win.Hh)
-  return $true
+}
+
+function Start-Client {
+  # 1. anything already up is adopted, never killed: the launcher may be mid-patch.
+  $up = Get-GameWindowAny
+  if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
+  if (Get-Process -Name 'Silkroad' -ErrorAction SilentlyContinue) {
+    Write-Action 'launch' 'the launcher is already running; waiting for the game window instead of starting it again'
+    for ($w = 0; $w -lt 36; $w++) {
+      Start-Sleep -Seconds 5
+      $up = Get-GameWindowAny
+      if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
+    }
+    Write-Action 'launch' 'nothing appeared after three minutes of waiting'
+  }
+
+  Stop-GameProcesses
+
+  # 2. the client itself first, the launcher only as a fallback. Order matters: the client
+  # starts straight to the login form, the launcher adds a patch check and a window we do
+  # not control, and it can hold the pack files open.
+  $order = @()
+  foreach ($exe in @('sro_client.exe', 'SRO_Client_VTX.exe')) {
+    if (Test-Path (Join-Path $clientRoot $exe)) { $order += $exe }
+  }
+  $order += $config.client.launcher
+
+  foreach ($exe in $order) {
+    $path = Join-Path $clientRoot $exe
+    if (-not (Test-Path $path)) {
+      Write-Action 'launch' ($exe + ' is not in the game folder; skipping it')
+      continue
+    }
+    Write-Action 'launch' ('starting ' + $exe + ' from ' + $clientRoot)
+    $p = $null
+    try { $p = Start-Process -FilePath $path -WorkingDirectory $clientRoot -PassThru }
+    catch { Write-Action 'launch' ($exe + ' would not start: ' + $_.Exception.Message); continue }
+
+    $got = $false
+    for ($t = 0; $t -lt 30; $t++) {
+      Start-Sleep -Seconds 2
+      $up = Get-GameWindowAny
+      if ($up) { $got = $true; break }
+      if ($p) {
+        $errWin = @(Get-ClientWindows $p.Id | Where-Object { $_.Vis -and $_.Title -match 'BSObj|pack file|transfer manager' } | Select-Object -First 1)
+        if ($errWin.Count -gt 0) {
+          Write-Action 'launch' ($exe + ' showed an error window: "' + $errWin[0].Title + '"')
+          Write-Detail ('error window class=' + $errWin[0].Class + ' size=' + $errWin[0].W + 'x' + $errWin[0].Hh)
+          try { [void][W]::PostMessage($errWin[0].H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } catch { }
+          break
+        }
+        try { if ($p.HasExited) { Write-Action 'launch' ($exe + ' exited straight away, code ' + $p.ExitCode); break } } catch { }
+      }
+    }
+    if ($got) {
+      $up = Get-GameWindowAny
+      if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
+    }
+    Write-Action 'launch' ($exe + ' did not bring the game window up')
+    try { if ($p -and -not $p.HasExited) { $p.Kill() } } catch { }
+    Start-Sleep -Seconds 3
+  }
+
+  Write-Problem 'the game did not start by any of the three ways'
+  $script:LeaveClientAlone = $true
+  $script:Result = 'stopped: the game would not start'
+  return $false
 }
 
 function Wait-ScreenChange([long]$before, [int]$seconds, [long]$threshold) {
@@ -480,7 +493,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
