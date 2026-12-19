@@ -17,3 +17,33 @@
 ## What the capture does not contain
 
 The launcher capture is pktmon header output. A byte scan for the ASCII sequence "http" across the whole file returns zero hits, and there are no Host headers. No URL can be recovered from it, and the update traffic is not present as plain text.
+
+## Successor handoff: disconnect forensics (staged, not yet run)
+
+Status as of 2026-12-19 20:35 local. No run can start: the private repo has used up its GitHub Actions minutes for December. Every job fails after three seconds with "The job was not started because recent account payments have failed or your spending limit needs to be increased." The allowance resets on 1 January 2027. Making the repo public gives free Actions and clears this immediately, but that is the user's decision and has not been taken.
+
+The staged run lives on branch `forensics-103` at `staging/probe_esro_v119.ps1`. That path is outside the workflow trigger list (`scripts/probe_esro.ps1` and `.github/workflows/probe.yml`), so pushing it started nothing.
+
+One command to start it, from a clone of this repo, once minutes are available:
+
+    git fetch origin forensics-103 && git checkout forensics-103 -- staging/probe_esro_v119.ps1 && cp staging/probe_esro_v119.ps1 scripts/probe_esro.ps1 && git add -A && git commit -m "run: disconnect forensics" && git push origin main
+
+That push is the trigger.
+
+What the run does, in order: world screenshot; bag before (gold read); 60 s idle with the disconnect dialog polled every 250 ms, then the bag again for gold isolation; Auto-Potion with HP aimed at 70 by clicking the track at client x=449 y=246 and MP aimed at 55 at x=408 y=319, a capture after each click, then Confirm; Auto-Hunt on; five minutes of watch with a capture every 30 s and the dialog polled every 250 ms; if it survives, the macro panel is closed and the bag is photographed again.
+
+Capture configuration: `pktmon filter remove`, then `pktmon filter add ESRO -p 18017` and `pktmon filter add LAUNCH -p 11101`, then `pktmon start --capture --pkt-size 0`. The port filter is the fix for a real problem: without it the capture file fills with the client's downloads and the game traffic stops being recorded 40 to 80 seconds after world entry. At the start of the watch the first capture is closed and a fresh `watch.etl` is opened, so the two minutes before a drop are always in a small complete file.
+
+Files the run produces under docs/: q0_world, q1_bag_before, q2_idle_end, q2_bag_idle, q3_potion_open, q3_potion_hp, q3_potion_mp, q3_potion_confirmed, q4_autohunt, q5_watch_1 to 10, q5_drop, q6_bag_after (PNG); packets_session.txt, packets_cal.txt, packets_watch.txt, packets_predeath.txt, control_packets.txt, login_tail.txt, transcript.txt (text). Raw pcaps and the 40 to 90 MB text captures stay on the runner and are no longer committed.
+
+Drop times measured from the moment the world appeared to the disconnect dialog:
+
+- 15.7 s (#92), 35.5 s (#91), 37.5 s (#90), all three while arrow keys were being pressed
+- 2 m 29.8 s (#101), 2 m 44.6 s to 2 m 46.3 s (#102), both during macro and Auto-Hunt work
+
+No session has ever survived past about three minutes in world. #98 ended 1 m 41 s after entry and #100 2 m 28 s after entry because their scripts finished, so neither is a counter-example and the drop is unexplained rather than intermittent.
+
+No capture yet spans a drop. The recordings stop 67 s (#101) and 128 s (#102) before the dialog appears. The keepalive is not a strict timer: in #101 the client sent its last 0x2002 at 16:50:56.494Z, then went 65 s without one while the session carried normal traffic up to 16:52:01.749Z, so a missing keepalive is unlikely to be the cause.
+
+Two other facts worth keeping. Potion sliders are absolute-position clicks at about 2.93 px per percent on a track from x=488 to x=781 in screenshot coordinates: x=455 gave 72, x=411 gave 56, so 449 and 408 should give 70 and 55. Gold is still unexplained: 500,000 to 501,142 in #98, 501,142 to 501,044 in #101, 501,644 to 501,044 in #102, the last two with nothing bought or sold, so gold loot is not proven.
+
