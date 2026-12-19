@@ -646,7 +646,10 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
         if ($dl -gt 40) { $done = $true; $boxSig = $now; $good = $good + 1; break }
       }
       Save-Shot $main.H (Join-Path $docs ("pin_kb_digit_" + $digitNo + ".png"))
-      if (-not $done) { Write-Output ("keyboard digit " + $digitNo + " did not register"); break }
+      if (-not $done) { Write-Output ("keyboard position " + $digitNo + " did not register"); break }
+      Write-Output ("keyboard position " + $digitNo + " registered, box now shows " + $good + " of " + $pinText.Length)
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
+      Start-Sleep -Milliseconds 450
     }
     Write-Output ("keyboard digits registered " + $good + " of " + $pinText.Length)
     if ($good -ne $pinText.Length) {
@@ -682,7 +685,10 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
           if ($dl -gt 40) { $done = $true; $boxSig = $now; $good = $good + 1; break }
         }
         Save-Shot $main.H (Join-Path $docs ("pin_kp_digit_" + $digitNo + ".png"))
-        if (-not $done) { Write-Output ("keypad digit " + $digitNo + " did not register"); break }
+        if (-not $done) { Write-Output ("keypad position " + $digitNo + " did not register"); break }
+        Write-Output ("keypad position " + $digitNo + " registered, box now shows " + $good + " of " + $pinText.Length)
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 100), ([int]$rr.T + 100))
+        Start-Sleep -Milliseconds 450
       }
       Write-Output ("keypad digits registered " + $good + " of " + $pinText.Length)
     }
