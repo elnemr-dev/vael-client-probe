@@ -936,43 +936,46 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       [Native.Mouse]::mouse_event(0x0010,0,0,0,0)
       Start-Sleep -Milliseconds 250
     }
-    Save-Shot $main.H (Join-Path $docs 'c0.png')
-    Log ('capture c0 dialog=' + (Test-Dialog $main.H))
-    $turns = @(@(-150,0,'dragL150_a'),@(-150,0,'dragL150_b'),@(-150,0,'dragL150_c'))
-    foreach ($t in $turns) {
+    function PressUp([string]$tag, [int]$ms) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('RIGHTDRAG ' + $t[2] + ' dx=' + $t[0] + ' dialog-before=' + (Test-Dialog $main.H))
-      RightDrag $t[0] $t[1] 5
-      Log ('RIGHTDRAG done ' + $t[2] + ' dialog=' + (Test-Dialog $main.H))
-      Start-Sleep -Milliseconds 400
-      Save-Shot $main.H (Join-Path $docs ('turn_' + $t[2] + '.png'))
-      Log ('capture turn_' + $t[2] + ' dialog=' + (Test-Dialog $main.H))
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('KEYDOWN UP after ' + $t[2] + ' dialog-before=' + (Test-Dialog $main.H) + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
+      Log ('KEYDOWN UP ' + $tag + ' dialog-before=' + (Test-Dialog $main.H) + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
       [W]::KeyDown([uint16]0x26)
-      Wait-Check 900
+      Wait-Check $ms
       [W]::KeyUp([uint16]0x26)
-      Log ('KEYUP UP after ' + $t[2] + ' dialog-after=' + (Test-Dialog $main.H))
-      Start-Sleep -Milliseconds 500
-      Save-Shot $main.H (Join-Path $docs ('turn_' + $t[2] + '_up.png'))
-      Log ('capture turn_' + $t[2] + '_up dialog=' + (Test-Dialog $main.H))
+      Log ('KEYUP UP ' + $tag + ' dialog-after=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 600
+      Save-Shot $main.H (Join-Path $docs ('s_' + $tag + '.png'))
+      Log ('capture s_' + $tag + ' dialog=' + (Test-Dialog $main.H))
     }
-    Log 'WALK TEST: nine UP presses'
-    for ($i = 1; $i -le 9; $i++) {
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('KEYDOWN UP press ' + $i + ' dialog-before=' + (Test-Dialog $main.H))
-      [W]::KeyDown([uint16]0x26)
-      Wait-Check 900
-      [W]::KeyUp([uint16]0x26)
-      Log ('KEYUP UP press ' + $i + ' dialog-after=' + (Test-Dialog $main.H))
-      Start-Sleep -Milliseconds 350
-      if (($i % 3) -eq 0) {
-        Save-Shot $main.H (Join-Path $docs ('walk_' + $i + '.png'))
-        Log ('capture walk_' + $i + ' dialog=' + (Test-Dialog $main.H))
-      }
-    }
-    Save-Shot $main.H (Join-Path $docs 'walk_end.png')
-    Log ('capture walk_end dialog=' + (Test-Dialog $main.H))
+    Save-Shot $main.H (Join-Path $docs 's0_spawn.png')
+    Log ('capture s0_spawn dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE 0: one step to clear the spawn point, so the rotation stage happens in the open'
+    PressUp 'stage0_step' 900
+    Log 'STAGE 1: rotation only, no arrow pressed at all'
+    Save-Shot $main.H (Join-Path $docs 's1_before.png')
+    Log ('capture s1_before dialog=' + (Test-Dialog $main.H))
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('RIGHTDRAG s1 dx=-120 dialog-before=' + (Test-Dialog $main.H))
+    RightDrag -120 0 6
+    Log ('RIGHTDRAG s1 done dialog=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 500
+    Save-Shot $main.H (Join-Path $docs 's1_after_drag.png')
+    Log ('capture s1_after_drag dialog=' + (Test-Dialog $main.H))
+    Log 'STAGE 2: one UP press with the facing set by stage 1'
+    PressUp 'stage2_step' 900
+    Log 'STAGE 3: rotate the other way by a different angle, then one UP press'
+    Save-Shot $main.H (Join-Path $docs 's3_before.png')
+    Log ('capture s3_before dialog=' + (Test-Dialog $main.H))
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Log ('RIGHTDRAG s3 dx=+240 dialog-before=' + (Test-Dialog $main.H))
+    RightDrag 240 0 8
+    Log ('RIGHTDRAG s3 done dialog=' + (Test-Dialog $main.H))
+    Start-Sleep -Milliseconds 500
+    Save-Shot $main.H (Join-Path $docs 's3_after_drag.png')
+    Log ('capture s3_after_drag dialog=' + (Test-Dialog $main.H))
+    PressUp 'stage3_step' 900
+    Save-Shot $main.H (Join-Path $docs 's9_final.png')
+    Log ('capture s9_final dialog=' + (Test-Dialog $main.H))
     Log ('keyboard section over dialog=' + (Test-Dialog $main.H))
     $script:tMove1 = Now-Epoch
     Save-Evidence 'walk' 
