@@ -725,7 +725,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Write-Output 'region select: clicking the Western label'
     Save-Shot $main.H (Join-Path $docs 'nav_0.png')
     $navSig = Get-ShotSig $main.H
-    $navPoints = @(@(390,395),@(300,388),@(675,325))
+    $navPoints = @(@(383,420),@(375,412),@(395,428),@(665,330),@(300,270),@(565,265))
     $navNo = 0
     foreach ($np in $navPoints) {
       $navNo = $navNo + 1
@@ -733,6 +733,8 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       Start-Sleep -Milliseconds 300
       [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $np[0]), ([int]$rr.T + $np[1]))
       Start-Sleep -Milliseconds 500
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 180
       [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
       Start-Sleep -Seconds 3
       Save-Shot $main.H (Join-Path $docs ("nav_" + $navNo + ".png"))
