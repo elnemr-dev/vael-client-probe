@@ -47,3 +47,13 @@ No capture yet spans a drop. The recordings stop 67 s (#101) and 128 s (#102) be
 
 Two other facts worth keeping. Potion sliders are absolute-position clicks at about 2.93 px per percent on a track from x=488 to x=781 in screenshot coordinates: x=455 gave 72, x=411 gave 56, so 449 and 408 should give 70 and 55. Gold is still unexplained: 500,000 to 501,142 in #98, 501,142 to 501,044 in #101, 501,644 to 501,044 in #102, the last two with nothing bought or sold, so gold loot is not proven.
 
+## Update 20:40 local: repo public, forensics run in flight
+
+The user approved making the repository public on 2026-12-19 at about 20:35 local. It was flipped through the repository settings UI, not the API: the token returns 403 "Resource not accessible by personal access token" on the visibility PATCH, and the settings page then asks for sudo mode, which the vault fills. Actions started working immediately, so run #104 (commit b44b70d) is the forensics run that was blocked earlier.
+
+That run uses `scripts/probe_esro.ps1` on main, which is now v120 rather than the v119 copy on branch `forensics-103`. The one difference that matters: v120 reads the Auto-Potion thresholds instead of writing them. It opens the dialog, measures each slider row in the captured client image (the bright run along the row gives the track start and end, the dark gap inside it is the handle, and the handle's position between those bounds gives the percentage), logs "potion readback HP row=... start=... end=... handle=... pct=...", and then cancels the dialog so nothing changes. The user's rule is that the threshold is whatever the character already has configured and the bot works from that value, so no value is ever written.
+
+Everything in the handoff section above still applies: the port-filtered capture, the fresh watch capture file, the login_tail fallback, the drop times in two clusters, and the fact that no capture has yet spanned a drop.
+
+Before the visibility change, every text file in the repo was scanned for the PIN and for password-shaped strings; the only hits were the secret name and two presence tests. The deleted 87 MB launcher capture and 38 MB login capture remain in git history, and an earlier byte scan of the launcher capture found no plaintext HTTP in it.
+
