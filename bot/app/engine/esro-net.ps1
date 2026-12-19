@@ -46,6 +46,10 @@ public class EsroNet {
 
   public long Packets, Bytes, Frames, OutPkts, InPkts, Unknown, Desync, Resync;
   public long WorldFrames;   // frames that only exist once a character is in the world
+  public long AttacksSeen;
+  public uint LastAttackTarget;
+  public uint LastAttackSkill;
+  public int LastAttackSeq;
   public string Error = "";
   public bool Started;
 
@@ -226,6 +230,19 @@ public class EsroNet {
       WorldFrames++;
       return;
     }
+    if (upDir && op == 0x7074 && len >= 13) {
+      // use skill on entity: [u16 counter][01][04][u32 skill][01][u32 target]
+      uint skill = (uint)(buf[off + 4] | (buf[off + 5] << 8) | (buf[off + 6] << 16) | (buf[off + 7] << 24));
+      uint target = (uint)(buf[off + 9] | (buf[off + 10] << 8) | (buf[off + 11] << 16) | (buf[off + 12] << 24));
+      if (target != 0) {
+        AttacksSeen++;
+        LastAttackSkill = skill;
+        LastAttackTarget = target;
+        LastAttackSeq++;
+        Event("attack: the client used skill " + skill + " on entity " + target);
+      }
+      return;
+    }
     if (!upDir && op == 0xb021 && len >= 13) {
       uint id = (uint)(buf[off + 2] | (buf[off + 3] << 8) | (buf[off + 4] << 16) | (buf[off + 5] << 24));
       byte kind = buf[off + 6];
@@ -275,6 +292,15 @@ public class EsroNet {
     if ((now - lastNear).TotalMilliseconds >= nearEveryMs) {
       lastNear = now;
       Event(NearLine());
+    }
+  }
+
+  // Where an entity stands, in the same units the near list uses, or empty if it is not known.
+  public string EntityInfo(uint id) {
+    lock (gate) {
+      Ent e;
+      if (!ents.TryGetValue(id, out e)) return "";
+      return e.Region + "," + e.X + "," + e.Y + "," + Dist(e) + "," + (int)(DateTime.UtcNow - e.Seen).TotalMilliseconds;
     }
   }
 
@@ -451,6 +477,25 @@ function Update-EsroNet {
     if (((Get-Date) - $script:NetBeatAt).TotalSeconds -ge 10) {
       $script:NetBeatAt = Get-Date
       Write-Net ('still reading: ' + $script:Net.Packets + ' packets, ' + $script:Net.Frames + ' frames, ' + $script:Net.WorldFrames + ' world frames so far; ' + $script:NetCycles + ' capture cycles, ' + $script:NetEtlBytes + ' bytes captured')
+    }
+    if ($script:Net.LastAttackSeq -ne $script:NetSeenAttack) {
+      $script:NetSeenAttack = $script:Net.LastAttackSeq
+      $info = $script:Net.EntityInfo($script:Net.LastAttackTarget)
+      $cursor = ''
+      try {
+        $cp = [System.Windows.Forms.Cursor]::Position
+        $cursor = '' + $cp.X + ',' + $cp.Y
+      } catch { }
+      Write-Net ('attack seen in the traffic: skill ' + $script:Net.LastAttackSkill + ' on entity ' + $script:Net.LastAttackTarget + '; the cursor was at ' + $cursor + '; that entity stands at ' + $(if ($info) { $info } else { 'a place the client has not been told about' }))
+      # One line per attack, kept in the session folder: it is how the screen-to-world
+      # mapping gets learned from his own clicks rather than guessed at.
+      try {
+        if ($script:SessionDir -and (Test-Path $script:SessionDir)) {
+          $csv = Join-Path $script:SessionDir 'attacks.csv'
+          if (-not (Test-Path $csv)) { Set-Content -Path $csv -Value 'time,skill,target,cursor_x,cursor_y,region,x,y,units,age_ms' -Encoding UTF8 }
+          Add-Content -Path $csv -Value ((Get-Date).ToString('HH:mm:ss.fff') + ',' + $script:Net.LastAttackSkill + ',' + $script:Net.LastAttackTarget + ',' + $cursor + ',' + $info) -Encoding UTF8
+        }
+      } catch { Write-Detail ('could not write the attack sample: ' + $_.Exception.Message) }
     }
     $script:Net.Tick()
     $script:Net.Expire(60)

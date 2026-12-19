@@ -115,3 +115,24 @@ a client point, so every real click sat 26 pixels below its target.
 The fix: window point -> client point (ScreenToClient) -> screen point (ClientToScreen), and
 the log now prints the window rect, the client point and the screen point on one line, so this
 class of error cannot hide again.
+
+## Read-only, and why packet injection is not an option (2026-12-20)
+
+The bot reads the game's traffic and does not write to it. That is a limit of where the bot
+sits, not of effort:
+
+- The TCP connection belongs to the game's process. Sending a frame on it means either
+  writing into that process, which MaxiGuard watches and which we ruled out, or relaying the
+  connection through something we control.
+- A raw injected segment with the right sequence numbers is not a third option. The server
+  would answer the client's address and port, the client's stack would receive data it never
+  asked for, and it would reset the connection. It kills the session every time.
+
+So 0x7074 - use skill on entity - is something the bot recognises in the traffic, not
+something it sends. A swing is made the way a player makes it, with input to the client, and
+it counts only when the traffic shows it: the 0x7074 with that target's id, the server's
+0xb074 answer, and the target's broadcasts changing or its id leaving the list.
+
+Measured on his captures: 0x7074 carries [u16 counter][01][04][u32 skill][01][u32 target];
+the server answers with 0xb074 carrying 00 00 01 01 on both observed attacks. His two skills,
+10111 and 10239, are the same numbers as lskill0 and lskill1 in his old bot's config.
