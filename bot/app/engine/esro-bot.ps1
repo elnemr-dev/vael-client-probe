@@ -117,6 +117,9 @@ $script:Ui = @{
   'char.horse'    = @{ a = 'center';      x = -193;  y = -64.5 }
   'char.cancel'   = @{ a = 'bottomright'; x = -61;   y = -41 }
   'char.select'   = @{ a = 'center';      x = 0;     y = -14.5 }
+  'char.select.low'  = @{ a = 'center';   x = 0;     y = 30 }
+  'char.select.high' = @{ a = 'center';   x = 0;     y = -60 }
+  'char.start.wide'  = @{ a = 'bottomcenter'; x = 200; y = -41 }
   'char.start'    = @{ a = 'bottomcenter';x = 128;   y = -41 }
   'macro.open'    = @{ a = 'rightcenter'; x = -28;   y = -1.5 }
   'macro.hunt'    = @{ a = 'center';      x = 15;    y = 58.5 }
@@ -495,45 +498,57 @@ function Invoke-Pin {
   return $false
 }
 
+# Coarse measurement of what is on screen: the average brightness of three horizontal
+# bands. It is evidence in the log, not a decision - but a bright band along the bottom is
+# what a row of buttons looks like, and an even, dark screen is what scenery looks like.
+function Measure-Screen([string]$label) {
+  $path = Join-Path $env:TEMP ('esro-measure-' + $label + '.png')
+  try {
+    Save-Shot $script:MainWindow $path
+    $bmp = [System.Drawing.Bitmap]::FromFile($path)
+    try {
+      $w = $bmp.Width; $h = $bmp.Height
+      $parts = @()
+      foreach ($band in @(@('top', 0.0, 0.33), @('middle', 0.33, 0.66), @('bottom', 0.66, 1.0))) {
+        $sum = 0; $n = 0
+        for ($x = 0; $x -lt $w; $x += 20) {
+          for ($y = [int]($h * $band[1]); $y -lt [int]($h * $band[2]); $y += 20) {
+            $c = $bmp.GetPixel($x, $y)
+            $sum += [int](($c.R + $c.G + $c.B) / 3)
+            $n++
+          }
+        }
+        if ($n -gt 0) { $parts += ($band[0] + ' ' + [int]($sum / $n)) }
+      }
+      return ($parts -join ', ')
+    } finally { $bmp.Dispose() }
+  } catch { return ('could not measure the screen: ' + $_) }
+}
+
 function Invoke-CharacterSelect {
-  [void](Set-Foreground $script:MainWindow)
-  Write-Action 'character' ('after the character lock; the window is ' + $script:Window.W + 'x' + $script:Window.Hh)
+  [void](Assert-Foreground 'selecting the character')
   Start-Sleep -Seconds 2
   Save-SessionShot $script:MainWindow 'character-screen'
+  $measure = Measure-Screen 'character'
+  Write-Action 'character' ('the character screen measures: ' + $measure)
+  Write-Action 'character' 'this screen cannot be classified from pixels with any confidence, so the bot tries the most likely click first and checks the screen after every single one, stopping at the first change'
 
-  # His account already has a character, so the list is what should be on screen. The
-  # creation steps are only reached if clicking a character row changes nothing at all.
+  # The list for an account that already has a character: the row, then Start, then Enter
+  # in case the character is already selected. The creation-screen points come last.
+  $steps = @(
+    @{ key = 'char.select';      why = 'the character row in the middle of the screen' },
+    @{ key = 'char.start';       why = 'the Start button at the bottom centre' },
+    @{ key = 'ENTER';            why = 'Enter, in case the character was already selected' },
+    @{ key = 'char.select.low';  why = 'the character row just below the middle' },
+    @{ key = 'ENTER';            why = 'Enter after selecting the lower row' },
+    @{ key = 'char.start.wide';  why = 'Start a little further right' },
+    @{ key = 'char.select.high'; why = 'the character row just above the middle' },
+    @{ key = 'ENTER';            why = 'Enter after selecting the upper row' }
+  )
+
   for ($round = 1; $round -le 2; $round++) {
-    $sig = Get-ShotSignature $script:MainWindow
-    Write-Action 'character' ('round ' + $round + ': selecting the character in the list')
-    Click-Ui 'char.select' 'select the character in the list' | Out-Null
-    Start-Sleep -Seconds 2
-    $afterSelect = Get-ShotSignature $script:MainWindow
-    Write-Action 'character' ('the character row click changed the screen: ' + ($afterSelect -ne $sig))
-    Save-SessionShot $script:MainWindow ('character-selected-' + $round)
-
-    $before = Get-ShotSignature $script:MainWindow
-    Write-Action 'character' 'pressing Start'
-    Click-Ui 'char.start' 'the Start button' | Out-Null
-    if (Wait-ScreenChange $before 10 20000) {
-      Write-Action 'character' 'the screen changed after Start'
-      return $before
-    }
-    Write-Action 'character' 'nothing happened after Start; trying the same clicks with the real cursor'
-    Click-UiPhysical 'char.select' 'select the character in the list' | Out-Null
-    Start-Sleep -Seconds 1
-    $before = Get-ShotSignature $script:MainWindow
-    Click-UiPhysical 'char.start' 'the Start button' | Out-Null
-    if (Wait-ScreenChange $before 10 20000) {
-      Write-Action 'character' 'the screen changed after Start, with the real cursor'
-      return $before
-    }
-    if ($round -eq 2) { break }
-
-    # Only now, and only if a row click did nothing, assume the creation screen: leave the
-    # region select and cancel out of creation, then try the list again.
-    if ($afterSelect -eq $sig) {
-      Write-Action 'character' 'the row click did nothing, so this looks like the creation screen; leaving region select'
+    if ($round -eq 2) {
+      Write-Action 'character' 'nothing on the list responded; treating the screen as character creation, leaving region select and cancelling out'
       $s1 = Get-ShotSignature $script:MainWindow
       Click-Ui 'char.horse' 'leave region select' | Out-Null
       if (-not (Wait-ScreenChange $s1 10 20000)) {
@@ -558,10 +573,27 @@ function Invoke-CharacterSelect {
         }
       }
       Start-Sleep -Seconds 2
+      $measure = Measure-Screen 'character-after-cancel'
+      Write-Action 'character' ('after leaving creation the screen measures: ' + $measure)
+    }
+
+    foreach ($st in $steps) {
+      $before = Get-ShotSignature $script:MainWindow
+      if ($st.key -eq 'ENTER') {
+        Invoke-ClientKey 0x0D $st.why
+      } else {
+        Click-Ui $st.key $st.why | Out-Null
+      }
+      $changed = Wait-ScreenChange $before 8 40000
+      Write-Action 'character' ('candidate ' + $st.key + ' (' + $st.why + '): the screen changed: ' + $changed)
+      if ($changed) {
+        Write-Action 'character' ('this is the one that moved the screen: ' + $st.key)
+        return $before
+      }
     }
   }
 
-  Write-Action 'character' 'the character list did not respond to select and Start, posted or physical; stopping with a screenshot'
+  Write-Problem 'the character screen did not respond to any of the candidates; the game is left as it is'
   Save-SessionShot $script:MainWindow 'character-stuck'
   return $null
 }
@@ -709,7 +741,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
