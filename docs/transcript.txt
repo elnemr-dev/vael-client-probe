@@ -508,3 +508,27 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\alive_4.png 806x629
 alive t+20 dialog=False
 saved D:\a\vael-client-probe\vael-client-probe\docs\alive_5.png 806x629
 alive t+25 dialog=False
+ create mode 100644 docs/w_RIGHT.png
+ create mode 100644 docs/w_UP.png
+   13783a9..3f523be  main -> main
+evidence pushed: walk
+opening the macro panel and switching Auto-Hunt on
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro_panel_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_toggle_1.png 806x629
+after toggle dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_1.png 806x629
+hunt t+5 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_2.png 806x629
+hunt t+10 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_3.png 806x629
+hunt t+15 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_4.png 806x629
+hunt t+20 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_5.png 806x629
+hunt t+25 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_6.png 806x629
+hunt t+30 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_7.png 806x629
+hunt t+35 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_8.png 806x629
+hunt t+40 dialog=False
