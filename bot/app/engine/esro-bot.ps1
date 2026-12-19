@@ -100,18 +100,32 @@ function Start-Client {
     Write-Problem ('launcher not found at ' + $launcher)
     return $false
   }
-  $running = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($running) {
-    $runningWin = Get-GameWindow $running.Id
-    if ($runningWin) {
-      $script:MainProcess = $running
-      $script:MainWindow = $runningWin.H
-      $script:Rect = Get-Rect $runningWin.H
-      $geometry = Get-ClientGeometry $runningWin
-      Write-Action 'launch' ('using the client that is already running: ' + $geometry)
-      Write-SessionHeader $config $geometry
-      return $true
+  # If the game or its launcher is already up, wait for the game window instead of killing
+  # anything: the launcher may be mid-patch and killing it there could leave the client broken.
+  $clientUp = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue
+  $launcherUp = Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($config.client.launcher)) -ErrorAction SilentlyContinue
+  if ($clientUp -or $launcherUp) {
+    Write-Action 'launch' 'the game or its launcher is already running; waiting for the game window instead of starting it again'
+    for ($w = 0; $w -lt 36; $w++) {
+      $p0 = Get-Process -Name $config.client.process -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($p0) {
+        $w0 = Get-GameWindow $p0.Id
+        if ($w0) {
+          $script:MainProcess = $p0
+          $script:MainWindow = $w0.H
+          $script:Rect = Get-Rect $w0.H
+          $geometry = Get-ClientGeometry $w0
+          Write-Action 'launch' ('using the client that is already running: ' + $geometry)
+          Write-SessionHeader $config $geometry
+          if ($config.client.expectedWindow -and (('' + $w0.W + 'x' + $w0.Hh) -ne $config.client.expectedWindow)) {
+            Write-Problem ('client window is ' + $w0.W + 'x' + $w0.Hh + ' but the coordinates in this bot were measured at ' + $config.client.expectedWindow + '; clicks may land in the wrong place')
+          }
+          return $true
+        }
+      }
+      Start-Sleep -Seconds 5
     }
+    Write-Action 'launch' 'nothing appeared after waiting three minutes; starting the game from scratch'
   }
   Stop-GameProcesses
   for ($attempt = 1; $attempt -le 3; $attempt++) {
