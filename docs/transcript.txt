@@ -552,3 +552,25 @@ evidence pushed: windows
 2026-12-19T17:18:31.939Z LOG STAGE Q8: macro panel, Auto-Hunt on
 saved D:\a\vael-client-probe\vael-client-probe\docs\q8_autohunt.png 806x629
 2026-12-19T17:18:35.899Z LOG capture q8_autohunt dialog=False
+ 2 files changed, 17 insertions(+)
+ create mode 100644 docs/q8_autohunt.png
+   235bb4b..f40f35b  main -> main
+evidence pushed: hunt-on
+2026-12-19T17:18:38.412Z LOG STAGE Q9: hunt for ninety seconds
+saved D:\a\vael-client-probe\vael-client-probe\docs\q9_hunt_1.png 806x629
+2026-12-19T17:18:59.582Z LOG capture q9_hunt_1 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q9_hunt_2.png 806x629
+2026-12-19T17:19:21.300Z LOG capture q9_hunt_2 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q9_hunt_3.png 806x629
+2026-12-19T17:19:45.189Z LOG capture q9_hunt_3 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q9_hunt_4.png 806x629
+2026-12-19T17:20:06.258Z LOG capture q9_hunt_4 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q9_hunt_5.png 806x629
+2026-12-19T17:20:27.775Z LOG capture q9_hunt_5 dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q9_hunt_6.png 806x629
+2026-12-19T17:20:48.428Z LOG capture q9_hunt_6 dialog=False
+2026-12-19T17:20:48.430Z LOG STAGE Q10: close the macro panel, photograph the bag after
+saved D:\a\vael-client-probe\vael-client-probe\docs\q10_panel_closed.png 806x629
+2026-12-19T17:20:50.094Z LOG capture q10_panel_closed dialog=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\q10_bag_after.png 806x629
+2026-12-19T17:20:52.209Z LOG capture q10_bag_after dialog=True
