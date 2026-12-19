@@ -909,30 +909,43 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     $script:tDeath = 0
     Save-Evidence 'world-quiet'
     Write-Output ('after 8s dialog=' + (Test-Dialog $main.H) + ' helper=' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
+    function Log([string]$m) { Write-Output ((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ') + ' LOG ' + $m) }
+    $script:died = 0
+    function Wait-Check([int]$ms) {
+      $el = 0
+      while ($el -lt $ms) {
+        Start-Sleep -Milliseconds 250
+        $el += 250
+        if ($script:died -eq 0) {
+          if (Test-Dialog $main.H) { $script:died = 1; Log ('DISCONNECT-BOX-FIRST-SEEN during wait at +' + $el + 'ms') }
+        }
+      }
+    }
+    Log ('world appears dialog=' + (Test-Dialog $main.H))
     Save-Shot $main.H (Join-Path $docs 'w0.png')
+    Log ('capture w0 written dialog=' + (Test-Dialog $main.H))
     $script:tMove0 = Now-Epoch
-    Write-Output 'arrow direction test starts at once, 3s per arrow, capture after each'
-    $dirs = @(@(0x26,'UP'),@(0x25,'LEFT'),@(0x28,'DOWN'),@(0x27,'RIGHT'))
-    foreach ($d in $dirs) {
+    $seq = @(@(0x26,'UP_long',6000),@(0x26,'UP_2',3000),@(0x26,'UP_3',3000),@(0x28,'DOWN',3000),@(0x25,'LEFT',3000),@(0x27,'RIGHT',3000))
+    foreach ($d in $seq) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 250
+      Log ('KEYDOWN ' + $d[1] + ' hold=' + $d[2] + 'ms dialog-before=' + (Test-Dialog $main.H) + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
       [W]::KeyDown([uint16]$d[0])
-      Start-Sleep -Milliseconds 3000
+      Wait-Check $d[2]
       [W]::KeyUp([uint16]$d[0])
-      Start-Sleep -Milliseconds 600
-      Save-Shot $main.H (Join-Path $docs ('w_' + $d[1] + '.png'))
-      Write-Output ('arrow ' + $d[1] + ' done dialog=' + (Test-Dialog $main.H))
+      Log ('KEYUP ' + $d[1] + ' dialog-after=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 500
+      Save-Shot $main.H (Join-Path $docs ('k_' + $d[1] + '.png'))
+      Log ('capture k_' + $d[1] + ' dialog=' + (Test-Dialog $main.H))
     }
-    Write-Output 'keeping the session alive with a small ground click every 5s'
-    for ($k = 1; $k -le 5; $k++) {
+    for ($k = 1; $k -le 3; $k++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr 400 330 200
-      Start-Sleep -Seconds 5
-      Save-Shot $main.H (Join-Path $docs ('alive_' + $k + '.png'))
-      $dd = Test-Dialog $main.H
-      Write-Output ('alive t+' + ($k * 5) + ' dialog=' + $dd)
-      if ($dd) { break }
+      Log ('CLICK ' + $k + ' at 500,470 dialog-before=' + (Test-Dialog $main.H))
+      Click-Rel $rr 500 470 200
+      Wait-Check 2500
+      Save-Shot $main.H (Join-Path $docs ('click_' + $k + '.png'))
+      Log ('capture click_' + $k + ' dialog=' + (Test-Dialog $main.H))
     }
+    Log ('keyboard section over dialog=' + (Test-Dialog $main.H))
     $script:tMove1 = Now-Epoch
     Save-Evidence 'walk' 
     if (-not (Test-Dialog $main.H)) {
