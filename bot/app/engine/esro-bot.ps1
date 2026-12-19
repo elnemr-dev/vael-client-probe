@@ -119,6 +119,10 @@ $script:Ui = @{
   'char.horse'    = @{ a = 'center';      x = -193;  y = -64.5 }
   'char.cancel'   = @{ a = 'bottomright'; x = -61;   y = -41 }
   'char.select'   = @{ a = 'center';      x = 0;     y = -14.5 }
+  'char.start.a'     = @{ a = 'bottomrightfrac'; x = 0.166; y = 0.060 }
+  'char.start.b'     = @{ a = 'bottomrightfrac'; x = 0.178; y = 0.060 }
+  'char.start.c'     = @{ a = 'bottomrightfrac'; x = 0.154; y = 0.060 }
+  'char.start.d'     = @{ a = 'bottomrightfrac'; x = 0.166; y = 0.045 }
   'char.button.a'    = @{ a = 'bottomcenter'; x = 128; y = -41 }
   'char.button.b'    = @{ a = 'bottomcenter'; x = 200; y = -41 }
   'char.button.c'    = @{ a = 'bottomcenter'; x = 60;  y = -41 }
@@ -147,6 +151,7 @@ function Resolve-Ui($win, [string]$key) {
     'bottomright'  { $px = $win.W + $u.x;   $py = $win.Hh + $u.y }
     'bottomcenter' { $px = $cx + $u.x;      $py = $win.Hh + $u.y }
     'rightcenter'  { $px = $win.W + $u.x;   $py = $cy + $u.y }
+    'bottomrightfrac' { $px = $win.W - [int]($u.x * $win.W); $py = $win.Hh - [int]($u.y * $win.Hh) }
   }
   return @{ x = [int][Math]::Round($px); y = [int][Math]::Round($py) }
 }
@@ -478,8 +483,10 @@ function Invoke-Pin {
     Start-Sleep -Milliseconds 1500
     Save-SessionShot $script:MainWindow 'pin-dialog-physical'
     if (-not (Wait-ScreenChange $before 10 40000)) {
-      Write-Action 'pin' 'the character lock did not open either way: the screen did not change'
-      return $false
+      Write-Action 'pin' 'the character lock did not open either way'
+      Write-Action 'pin' 'his client says "since your PC is a trusted device, your account was unlocked automatically", so no lock is normal here; carrying on to the character screen instead of waiting for one that will never appear'
+      Save-SessionShot $script:MainWindow 'no-character-lock'
+      return $true
     }
   }
   $entered = 0
@@ -556,18 +563,24 @@ function Invoke-CharacterSelect {
   # character is already highlighted when the screen opens. So Select goes first, at three
   # positions across the bottom bar, then the row, then Select again, then Enter. Each step
   # is checked, and the first one that moves the screen wins.
-  Write-Action 'character' 'he named the control: the button on this screen is Select, so the bot aims at it first'
+  # His screenshot settles it: the screen is CHARACTER SELECT, the character is already the
+  # selected one, and the only button that matters is Start, in the bottom right corner
+  # next to Delete and Cancel. Start sits about a sixth of the window's width in from the
+  # right edge, on a bar about six percent of the height above the bottom. The cluster
+  # around it is about twenty pixels wide, so a small error still lands on Start and never
+  # reaches Delete.
+  Write-Action 'character' 'the screen is CHARACTER SELECT with the character already chosen; aiming at the Start button in the bottom right corner'
   $steps = @(
-    @{ key = 'char.button.a';    why = 'the Select button at the bottom centre' },
-    @{ key = 'char.button.b';    why = 'Select, a little further right' },
-    @{ key = 'char.button.c';    why = 'Select, a little further left' },
-    @{ key = 'char.select';      why = 'the character row in the middle of the screen' },
-    @{ key = 'char.button.a';    why = 'Select again, now that a row has been clicked' },
-    @{ key = 'ENTER';            why = 'Enter, in case the character was already selected' },
+    @{ key = 'char.start.a';     why = 'the Start button, measured from his screenshot' },
+    @{ key = 'char.start.b';     why = 'Start, a little further left' },
+    @{ key = 'char.start.c';     why = 'Start, a little further right' },
+    @{ key = 'char.start.d';     why = 'Start, a little higher' },
+    @{ key = 'ENTER';            why = 'Enter, in case the character is already selected' },
+    @{ key = 'char.select';      why = 'the character in the middle of the screen' },
+    @{ key = 'char.start.a';     why = 'Start again, now that the character has been clicked' },
+    @{ key = 'char.button.a';    why = 'the old bottom centre position, as a last resort' },
     @{ key = 'char.select.high'; why = 'the row above the middle, then Enter' },
-    @{ key = 'ENTER';            why = 'Enter after the upper row' },
-    @{ key = 'char.select.low';  why = 'the row below the middle, then Enter' },
-    @{ key = 'ENTER';            why = 'Enter after the lower row' }
+    @{ key = 'ENTER';            why = 'Enter after the upper row' }
   )
 
   for ($round = 1; $round -le 2; $round++) {
