@@ -539,3 +539,16 @@ key DOWN 2.5s done dialog=True
 hold RIGHT fg=True
 saved D:\a\vael-client-probe\vael-client-probe\docs\key_RIGHT_1.png 806x629
 key RIGHT 2.5s done dialog=True
+ create mode 100644 docs/key_RIGHT_1.png
+ create mode 100644 docs/key_UP_1.png
+   6e94b45..ae3d3cc  main -> main
+evidence pushed: keys
+long holds: each arrow 5s, capture after each
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_UP_long.png 806x629
+long UP done dialog=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_LEFT_long.png 806x629
+long LEFT done dialog=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_DOWN_long.png 806x629
+long DOWN done dialog=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\key_RIGHT_long.png 806x629
+long RIGHT done dialog=True
