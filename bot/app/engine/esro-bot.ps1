@@ -13,7 +13,12 @@
 
 param(
   [string]$ConfigPath = '',
-  [string]$LogsRoot = ''
+  [string]$LogsRoot = '',
+  # login: open the client, log in, get through the lock and the character screen, and stop
+  #        with the character standing in the world.
+  # full:  do all of that if it is not already done, then turn Auto-Hunt on and keep the
+  #        session alive.
+  [string]$Mode = 'full'
 )
 
 $ErrorActionPreference = 'Continue'
@@ -97,6 +102,8 @@ $script:NoFocus = $false
 $script:LauncherPid = 0
 $script:ClickMode = 'post'
 $script:LauncherRequired = $false
+$script:StopRequested = $false
+$script:AutoHuntOn = $false
 $script:LaunchPath = ''
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
@@ -748,6 +755,26 @@ function Wait-World([long]$charSelectSignature) {
   return $false
 }
 
+# The Auto-Hunt switch, on or off. Start Bot turns it on; Stop turns it off before the bot
+# goes away, and nothing else is touched.
+function Set-AutoHunt([bool]$on) {
+  $word = 'off'
+  if ($on) { $word = 'on' }
+  [void](Set-Foreground $script:MainWindow)
+  Write-Action 'settings' ('opening the macro panel to turn Auto-Hunt ' + $word)
+  Click-Ui 'macro.open' 'open the macro panel' | Out-Null
+  Start-Sleep -Milliseconds 1500
+  $before = Get-ShotSignature $script:MainWindow
+  Click-Ui 'macro.hunt' ('the Auto-Hunt switch, to turn it ' + $word) | Out-Null
+  Start-Sleep -Milliseconds 1500
+  $changed = Wait-ScreenChange $before 4 3000
+  Write-Action 'settings' ('clicked the Auto-Hunt switch to turn it ' + $word + '; the panel changed: ' + $changed)
+  Save-SessionShot $script:MainWindow ('auto-hunt-' + $word)
+  Click-Ui 'macro.open' 'close the macro panel' | Out-Null
+  Start-Sleep -Milliseconds 800
+  return $changed
+}
+
 function Invoke-MacroSettings {
   [void](Set-Foreground $script:MainWindow)
   Write-Action 'settings' 'opening the macro panel'
@@ -758,6 +785,7 @@ function Invoke-MacroSettings {
   if ($config.features.autoHunt) {
     Write-Action 'settings' 'turning Auto-Hunt on'
     Click-Ui 'macro.hunt' 'the Auto-Hunt switch' | Out-Null
+    $script:AutoHuntOn = $true
     Start-Sleep -Milliseconds 1500
     Save-SessionShot $script:MainWindow 'auto-hunt'
   } else {
@@ -818,6 +846,7 @@ function Watch-Session([int]$minutes) {
     Start-Sleep -Milliseconds 250
     if (Test-Path $stopFile) {
       Write-Action 'watch' 'stop file found, stopping'
+      $script:StopRequested = $true
       return 'stopped'
     }
     if ($minutes -gt 0 -and ((Get-Date) - $started).TotalMinutes -ge $minutes) {
@@ -866,35 +895,62 @@ function Save-SessionBundle {
   return $zip
 }
 
-# ---------------------------------------------------------------- main
+# ---------------------------------------------------------------- the handoff between buttons
 
-# Second check, now that every function in this file has been defined: a missing helper
-# must be found here, not in the middle of a login.
-$botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
-  if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
-}
-if ($botProblems.Count -gt 0) {
-  foreach ($p in $botProblems) { Write-Problem ('engine incomplete: ' + $p) }
-  Write-Action 'start' 'the game was not touched'
-  Write-SessionTail 'stopped: the engine is incomplete'
-  Write-Host ('Log: ' + $script:LogPath)
-  exit 1
+# Start Client leaves the character standing in the world; Start Bot has to know that, so it
+# does not try to log in on top of an already running session. A small file next to the
+# engine records it, and it is only believed while that client process and window still exist.
+$statePath = Join-Path $here 'state.json'
+
+function Save-BotState([string]$stage) {
+  try {
+    $o = @{
+      stage = $stage
+      pid = 0
+      character = [string]$config.character.name
+      at = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    }
+    if ($script:MainProcess) { $o.pid = [int]$script:MainProcess.Id }
+    ($o | ConvertTo-Json) | Set-Content -Path $statePath -Encoding UTF8
+    Write-Detail ('state ' + $stage + ' written for pid ' + $o.pid)
+  } catch { Write-Detail ('could not write the state file: ' + $_) }
 }
 
-$exitCode = 0
-try {
-  $reconnects = 0
-  $attempt = 0
+function Clear-BotState {
+  try { if (Test-Path $statePath) { Remove-Item $statePath -Force } } catch { }
+}
+
+function Test-InWorld {
+  if (-not (Test-Path $statePath)) { return $false }
+  try {
+    $o = Get-Content $statePath -Raw | ConvertFrom-Json
+    if ($o.stage -ne 'in-world') { return $false }
+    $procId = [int]$o.pid
+    if ($procId -le 0) { return $false }
+    $p = Get-Process -Id $procId -ErrorAction SilentlyContinue
+    if (-not $p) {
+      Write-Action 'session' 'the state file says a character is in the world, but that client process has gone'
+      Clear-BotState
+      return $false
+    }
+    if (-not (Find-GameWindow)) {
+      Write-Action 'session' 'the state file says a character is in the world, but no game window is on screen'
+      Clear-BotState
+      return $false
+    }
+    return $true
+  } catch { return $false }
+}
+
+# Gets from nothing to a character standing in the world. Returns $true when it did, and on
+# failure leaves the reason in $script:Result with the client untouched.
+function Enter-World {
   $connRetries = 0
   while ($true) {
-    $attempt = $attempt + 1
-    Write-Action 'session' ('starting session attempt ' + $attempt)
     if (-not (Start-Client)) {
       if ($script:Result -eq 'unknown') { $script:Result = 'stopped: the client would not start' }
       $script:LeaveClientAlone = $true
-      $exitCode = 1
-      break
+      return $false
     }
     if (-not (Invoke-Login)) {
       if ($script:ConnectionFailed -and $connRetries -lt 1) {
@@ -922,14 +978,12 @@ try {
         $script:Result = 'stopped: the login did not go through'
       }
       $script:LeaveClientAlone = $true
-      $exitCode = 1
-      break
+      return $false
     }
     if (-not (Invoke-Pin)) {
       $script:Result = 'stopped: the character lock did not accept the PIN'
       $script:LeaveClientAlone = $true
-      $exitCode = 1
-      break
+      return $false
     }
     Start-Sleep -Seconds 4
     Save-SessionShot $script:MainWindow 'after-pin'
@@ -937,30 +991,86 @@ try {
     if ($null -eq $charSig) {
       $script:Result = 'stopped: the character screen did not respond to the clicks'
       $script:LeaveClientAlone = $true
-      $exitCode = 1
-      break
+      return $false
     }
     if (-not (Wait-World $charSig)) {
       Write-Action 'session' 'could not reach the world on this attempt; the game is left as it is so the screen can be looked at'
       $script:Result = 'stopped: could not reach the world'
       $script:LeaveClientAlone = $true
-      $exitCode = 1
-      break
+      return $false
+    }
+    return $true
+  }
+}
+
+# ---------------------------------------------------------------- main
+
+# Second check, now that every function in this file has been defined: a missing helper
+# must be found here, not in the middle of a login.
+$botProblems = @()
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Enter-World','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+  if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
+}
+if ($botProblems.Count -gt 0) {
+  foreach ($p in $botProblems) { Write-Problem ('engine incomplete: ' + $p) }
+  Write-Action 'start' 'the game was not touched'
+  Write-SessionTail 'stopped: the engine is incomplete'
+  Write-Host ('Log: ' + $script:LogPath)
+  exit 1
+}
+
+$exitCode = 0
+try {
+  $reconnects = 0
+  $attempt = 0
+  Write-Action 'start' ('mode: ' + $Mode)
+  while ($true) {
+    $attempt = $attempt + 1
+    Write-Action 'session' ('starting session attempt ' + $attempt)
+    $resumed = $false
+    if ($Mode -eq 'full' -and (Test-InWorld)) {
+      $up = Get-GameWindowAny
+      if ($up) {
+        Use-GameWindow $up.Win $up.Proc
+        Write-Action 'session' 'a character is already standing in the world from Start Client; taking over from here without logging in again'
+        $resumed = $true
+      }
+    }
+    if (-not $resumed) {
+      if (-not (Enter-World)) { $exitCode = 1; break }
+      Save-BotState 'in-world'
+      if ($Mode -eq 'login') {
+        Write-Action 'session' 'the character is standing in the world; Start Client is done and the game is left running'
+        $script:LeaveClientAlone = $true
+        $script:Result = 'ready: the character is standing in the world'
+        break
+      }
     }
     Invoke-MacroSettings
     $outcome = Watch-Session ([int]$config.session.maxMinutes)
     if ($outcome -eq 'stopped') {
-      $script:Result = 'stopped by the user or by the time limit'
+      if ($script:StopRequested -and $script:AutoHuntOn) {
+        Write-Action 'stop' 'turning Auto-Hunt off before the bot goes away'
+        Set-AutoHunt $false | Out-Null
+        $script:AutoHuntOn = $false
+        Write-Action 'stop' 'Auto-Hunt off, the game is still running'
+      } else {
+        Write-Action 'stop' 'Auto-Hunt was not switched on by this bot, so nothing was switched off; the game is still running'
+      }
+      $script:Result = 'stopped: the bot was stopped, the game is still running'
+      $script:LeaveClientAlone = $true
       break
     }
     Close-Session
     $reconnects = $reconnects + 1
     if (-not $config.session.reconnectOnDrop) {
       $script:Result = 'stopped: the session was dropped and reconnecting is turned off in the config'
+      $script:LeaveClientAlone = $true
       break
     }
     if ($reconnects -gt [int]$config.session.maxReconnects) {
       $script:Result = ('stopped: dropped ' + $reconnects + ' times, which is the limit in the config')
+      $script:LeaveClientAlone = $true
       break
     }
     $delay = [int]$config.session.reconnectDelaySeconds
@@ -975,11 +1085,9 @@ try {
   $script:LeaveClientAlone = $true
   $exitCode = 1
 } finally {
-  if ($script:LeaveClientAlone) {
-    Write-Action 'close' 'the game is being left exactly as it was: the bot stopped on an internal problem, not a normal end'
-  } else {
-    Close-Session
-  }
+  # The client is never closed from here. Stop leaves it running, an internal problem leaves
+  # it running, and the only thing that closes it is a reconnect that needs a fresh login.
+  Write-Action 'close' 'the game is left running exactly as it is'
   if (-not $script:HeaderWritten -and $config) { Write-SessionHeader $config 'client window never appeared' }
   Write-SessionTail $script:Result
   $zip = Save-SessionBundle

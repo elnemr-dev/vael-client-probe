@@ -195,7 +195,7 @@ namespace EsroBot
         TextBox txtName, txtUser, txtPass, txtPin, txtFolder;
         NumericUpDown numReconnects, numDelay;
         CheckBox chkHunt, chkPotion, chkReconnect;
-        FlatButton btnStartClient, btnStop, btnBrowse, btnAdd, btnRemove, btnReveal;
+        FlatButton btnStartClient, btnStartBot, btnStop, btnBrowse, btnAdd, btnRemove, btnReveal;
         RichTextBox log;
         Label lblStatus, lblPath;
         FlatButton tabAccountBtn, tabOptionsBtn;
@@ -218,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.3.1";
+            Text = "ESRO Bot 0.3.2";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -243,15 +243,19 @@ namespace EsroBot
             // top toolbar
             var top = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Theme.Bg };
             var title = new Label { Text = "ESRO BOT", Font = Theme.Title, ForeColor = Theme.Accent, AutoSize = true, Location = new Point(18, 8) };
-            // One button does the whole run: it opens the client, types, chooses the
-            // character, waits for the world and keeps the session alive. He calls this
-            // button the bot, and so it is.
+            // The split he asked for, which is the phBot one:
+            //   Start Client - open the client, log in, get through the lock and the
+            //                  character screen, leave the character standing in the world.
+            //   Start Bot    - turn Auto-Hunt on and keep the session running.
+            //   Stop         - turn Auto-Hunt off, stop, leave the game open.
             btnStartClient = ToolButton(top, "Start Client", 18, 34);
-            btnStartClient.Fill = Theme.Accent; btnStartClient.FillHover = Theme.AccentDark; btnStartClient.Edge = Theme.AccentDark; btnStartClient.TextColor = Color.White;
-            btnStop = ToolButton(top, "Stop", 152, 34);
+            btnStartBot = ToolButton(top, "Start Bot", 132, 34);
+            btnStartBot.Fill = Theme.Accent; btnStartBot.FillHover = Theme.AccentDark; btnStartBot.Edge = Theme.AccentDark; btnStartBot.TextColor = Color.White;
+            btnStop = ToolButton(top, "Stop", 246, 34);
             btnStop.TextColor = Theme.Danger;
             lblStatus = new Label { Text = "Stopped", Font = Theme.Sub, ForeColor = Theme.Muted, AutoSize = false, TextAlign = ContentAlignment.MiddleRight, Size = new Size(220, 34), Location = new Point(ClientSize.Width - 240, 18), Anchor = AnchorStyles.Top | AnchorStyles.Right };
             btnStartClient.Click += delegate { StartClient(); };
+            btnStartBot.Click += delegate { StartBot(); };
             btnStop.Click += delegate { StopBot(); };
             top.Controls.Add(title); top.Controls.Add(lblStatus);
 
@@ -540,17 +544,28 @@ namespace EsroBot
         // session. Nothing else has to be pressed.
         void StartClient()
         {
-            try { StartFlow(); }
+            try { StartFlow("login"); }
             catch (Exception ex)
             {
-                Append("problem", "the run could not start: " + ex.Message);
+                Append("problem", "Start Client could not start: " + ex.Message);
                 LogToFile("StartClient failed: " + ex);
             }
         }
 
-        void StartFlow()
+        void StartBot()
         {
-            Append("start", "Start Client pressed");
+            try { StartFlow("full"); }
+            catch (Exception ex)
+            {
+                Append("problem", "Start Bot could not start: " + ex.Message);
+                LogToFile("StartBot failed: " + ex);
+            }
+        }
+
+        void StartFlow(string mode)
+        {
+            if (mode == "login") Append("start", "Start Client pressed: open, log in and select the character; the game stays open");
+            else Append("start", "Start Bot pressed: Auto-Hunt on and keep the session running");
             if (EngineRunning) { Append("problem", "the bot is already running"); return; }
             Collect();
             var problem = cfg.ValidationMessage(cfg.Active);
@@ -579,7 +594,7 @@ namespace EsroBot
                 ReportIntegrity(gw);
             }
 
-            var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\"";
+            var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\" -Mode " + mode;
             var psi = new ProcessStartInfo("powershell.exe", args);
             psi.UseShellExecute = false;
             psi.RedirectStandardOutput = true;
@@ -606,7 +621,8 @@ namespace EsroBot
                 Append("problem", "could not start the bot: " + ex.Message);
                 return;
             }
-            Append("start", "bot started for " + cfg.Active.Display);
+            if (mode == "login") Append("start", "Start Client is running for " + cfg.Active.Display + "; it stops with the character in the world");
+            else Append("start", "Start Bot is running for " + cfg.Active.Display);
             SetStatus("Bot running", Theme.Accent);
         }
 
@@ -648,12 +664,11 @@ namespace EsroBot
             {
                 try { File.WriteAllText(Path.Combine(BotConfig.EngineDir, "STOP"), ""); } catch { }
                 stopAt = DateTime.Now;
-                Append("stop", "stop requested; the bot is closing the game properly");
+                Append("stop", "stop requested: Auto-Hunt off, the bot stops, the game is left running");
                 SetStatus("Stopping", Theme.Warn);
                 return;
             }
-            CloseGameWindow();
-            Append("stop", "nothing was running");
+            Append("stop", "nothing was running; the game, if it is open, was not touched");
         }
 
         void CloseGameWindow()
@@ -670,12 +685,12 @@ namespace EsroBot
         {
             if (EngineRunning && stopAt != DateTime.MinValue && (DateTime.Now - stopAt).TotalSeconds > 25)
             {
-                try { Append("problem", "the bot did not stop by itself; closing it now"); engine.Kill(); } catch { }
-                CloseGameWindow();
+                try { Append("problem", "the bot did not stop by itself; ending it here. the game is left running."); engine.Kill(); } catch { }
                 stopAt = DateTime.MinValue;
             }
             if (!EngineRunning && lblStatus.Text == "Client starting" && FindGameWindow() != IntPtr.Zero)
                 SetStatus("Client running", Theme.Info);
+            btnStartBot.Enabled = !EngineRunning;
             btnStartClient.Enabled = !EngineRunning;
         }
 
@@ -886,7 +901,7 @@ namespace EsroBot
                 try { File.WriteAllText(Path.Combine(BotConfig.EngineDir, "STOP"), ""); } catch { }
                 for (int i = 0; i < 40 && EngineRunning; i++) { System.Threading.Thread.Sleep(250); Application.DoEvents(); }
                 if (EngineRunning) { try { engine.Kill(); } catch { } }
-                CloseGameWindow();
+                Append("stop", "the window was closed; the game is left running");
             }
             base.OnFormClosing(e);
         }
