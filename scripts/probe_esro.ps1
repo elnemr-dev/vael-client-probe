@@ -43,6 +43,16 @@ public class W {
     a[1].type = 1; a[1].ki.wVk = vk; a[1].ki.dwFlags = 0x0002;
     SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
   }
+  public static void KeyDown(ushort vk) {
+    INPUT[] a = new INPUT[1];
+    a[0].type = 1; a[0].ki.wVk = vk;
+    SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static void KeyUp(ushort vk) {
+    INPUT[] a = new INPUT[1];
+    a[0].type = 1; a[0].ki.wVk = vk; a[0].ki.dwFlags = 0x0002;
+    SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
+  }
 }
 "@
 
@@ -900,16 +910,41 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Evidence 'world-quiet'
     Start-Sleep -Seconds 8
     Write-Output ('after 8s dialog=' + (Test-Dialog $main.H) + ' helper=' + [bool](Get-Process -Name 'MacroAutoLogin' -ErrorAction SilentlyContinue))
-    $walkPts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530))
-    $rnd = New-Object System.Random
-    for ($i = 1; $i -le 26; $i++) {
-      $p = $walkPts[$rnd.Next(0, $walkPts.Count)]
+    Write-Output 'zooming the camera out so a far click is a long stride'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 400), ([int]$rr.T + 300))
+    Start-Sleep -Milliseconds 300
+    for ($z = 1; $z -le 3; $z++) { [Native.Mouse]::mouse_event(0x0800,0,0,-120,0); Start-Sleep -Milliseconds 250 }
+    Start-Sleep -Milliseconds 600
+    Save-Shot $main.H (Join-Path $docs 'zoom_out_1.png')
+    $script:tMove0 = Now-Epoch
+    Write-Output 'keyboard walking test: hold each direction 2.5s, capture after each'
+    $dirs = @(@(0x57,'W'),@(0x41,'A'),@(0x53,'S'),@(0x44,'D'))
+    foreach ($d in $dirs) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr $p[0] $p[1] ($rnd.Next(60, 150))
-      Start-Sleep -Milliseconds ($rnd.Next(420, 640))
-      if ($i -eq 13 -or $i -eq 26) { Save-Shot $main.H (Join-Path $docs ('walk_' + $i + '.png')); Write-Output ('walk ' + $i + ' dialog=' + (Test-Dialog $main.H)) }
+      Start-Sleep -Milliseconds 300
+      Write-Output ('hold ' + $d[1] + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
+      [Native]::KeyDown([uint16]$d[0])
+      Start-Sleep -Milliseconds 2500
+      [Native]::KeyUp([uint16]$d[0])
+      Start-Sleep -Milliseconds 700
+      Save-Shot $main.H (Join-Path $docs ('key_' + $d[1] + '_1.png'))
+      Write-Output ('key ' + $d[1] + ' 2.5s done dialog=' + (Test-Dialog $main.H))
     }
-    Save-Evidence 'walk'
+    Save-Evidence 'keys'
+    Write-Output 'long holds: W 6s then S 6s, capture after each'
+    foreach ($d in @(@(0x57,'W'),@(0x53,'S'))) {
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 300
+      [Native]::KeyDown([uint16]$d[0])
+      Start-Sleep -Milliseconds 6000
+      [Native]::KeyUp([uint16]$d[0])
+      Start-Sleep -Milliseconds 800
+      Save-Shot $main.H (Join-Path $docs ('key_' + $d[1] + '_long.png'))
+      Write-Output ('long ' + $d[1] + ' done dialog=' + (Test-Dialog $main.H))
+    }
+    $script:tMove1 = Now-Epoch
+    Save-Evidence 'walk' 
     if (-not (Test-Dialog $main.H)) {
       Write-Output 'opening the macro panel and switching Auto-Hunt on'
       [W]::SetForegroundWindow($main.H) | Out-Null
@@ -938,6 +973,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     if (Test-Path 'C:\evidence\login.pcap') { Write-Output ('login.pcap bytes=' + (Get-Item 'C:\evidence\login.pcap').Length) }
     Dump-Packets 'session' $script:tSession0 (Now-Epoch)
     if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
+    if ($script:tMove0) { Dump-Packets 'move' $script:tMove0 $script:tMove1 }
     if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 30) ($script:tDeath + 5) }
     Save-Evidence 'packets'
     Write-Output 'packet stage done, finishing the run here'
