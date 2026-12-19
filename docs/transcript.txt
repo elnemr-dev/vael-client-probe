@@ -458,3 +458,9 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\enter_2.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\enter_3.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
 world-entry sequence done: cs_list, sel_1, enter_1..4 captured
+[main 4834869] stage world-entry
+ 55 files changed, 349 insertions(+)
+   8f4fb54..4834869  main -> main
+evidence pushed: world-entry
+in game: 60 seconds of doing nothing at all, connection checked every 5 seconds
+saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
