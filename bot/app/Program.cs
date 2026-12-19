@@ -218,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.3.3";
+            Text = "ESRO Bot 0.3.4";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -602,7 +602,7 @@ namespace EsroBot
                 // The engine launches the game itself, so this is the only thing that happens
                 // here: say what was seen and let the engine do the work. Calling the button
                 // handler from inside it was an endless loop, and that is what he saw.
-                Append("client", "no game window is open (" + winNote + "); the bot will start the client itself, directly first and through Silkroad.exe if it cannot reach the server");
+                Append("client", "no game window is open (" + winNote + "); the bot will start the game through Silkroad.exe, which is the only path that reaches the server here");
                 AppendWindowDump();
             }
             else

@@ -101,7 +101,6 @@ $script:IntegrityBlocked = $false
 $script:NoFocus = $false
 $script:LauncherPid = 0
 $script:ClickMode = 'post'
-$script:LauncherRequired = $false
 $script:StopRequested = $false
 $script:AutoHuntOn = $false
 $script:LaunchPath = ''
@@ -265,22 +264,18 @@ function Start-Client {
 
   Stop-GameProcesses
 
-  # 2. He asked for the client itself to be started, not the launcher, so the direct start
-  # goes first. The launcher is kept as the fallback because a direct start has already
-  # produced "Failed to connect to server (C8)" on this machine once: if that happens the
-  # main loop closes the client, sets LauncherRequired, and comes back here.
-  $order = @()
-  if ($script:LauncherRequired) {
-    Write-Action 'launch' 'the direct client could not reach the server last time, so the launcher goes first'
-    $order += $config.client.launcher
-  } else {
-    foreach ($exe in @('sro_client.exe', 'SRO_Client_VTX.exe')) {
-      if (Test-Path (Join-Path $clientRoot $exe)) { $order += $exe }
-    }
-    Write-Action 'launch' 'starting the client directly first, as he asked; the launcher is the fallback if it cannot reach the server'
-    $order += $config.client.launcher
-  }
+  # 2. The launcher, and only the launcher. A direct start of SRO_Client_VTX.exe has now
+  # produced "Failed to connect to server (C8)" twice on this machine, once typed by hand and
+  # once by the bot, while every run that reached the world went through Silkroad.exe. So
+  # the direct path is gone rather than kept as a hopeful first try.
+  $order = @($config.client.launcher)
+  Write-Action 'launch' 'starting through Silkroad.exe; a direct client start gives C8 on this server, so it is not tried'
   $order = @($order | Where-Object { $_ -and (Test-Path (Join-Path $clientRoot $_)) })
+  if ($order.Count -eq 0) {
+    Write-Problem ('the launcher ' + $config.client.launcher + ' is not in ' + $clientRoot + '; there is no other way in')
+    $script:Result = 'stopped: the launcher is missing from the game folder'
+    return $false
+  }
 
   foreach ($exe in $order) {
     $path = Join-Path $clientRoot $exe
@@ -408,7 +403,28 @@ function Write-InputRefused([string]$what) {
   Save-SessionShot $script:MainWindow 'input-refused'
 }
 
+# The login form can be on screen with no server connection behind it - that is the C8
+# state, and the client says so in red at the bottom of the form and in its own log. Typing
+# into that form wastes the run and makes the log read as if the credentials failed.
+function Test-LoginFormDead {
+  for ($i = 0; $i -lt 3; $i++) {
+    $text = Find-ClientLogText $clientRoot 'Failed to connect'
+    if ($text -ne '') { return ('the client log says: ' + $text) }
+    if (-not (Test-RedStatusLine $script:MainWindow)) { return '' }
+    if ($i -lt 2) { Start-Sleep -Seconds 4 }
+  }
+  return 'a red status line is showing along the bottom of the login screen'
+}
+
 function Invoke-Login {
+  $dead = Test-LoginFormDead
+  if ($dead -ne '') {
+    $script:ConnectionFailed = $true
+    Write-Action 'login' ('the login screen is not connected to the server: ' + $dead)
+    Write-Action 'login' 'nothing was typed, because the form could not accept a login anyway'
+    Save-SessionShot $script:MainWindow 'connect-failed-before-typing'
+    return $false
+  }
   if (-not (Assert-Foreground 'typing the login')) {
     Write-Problem 'the game window did not come to the foreground, so every keystroke would land in another window. nothing was typed.'
     Save-SessionShot $script:MainWindow 'no-focus'
@@ -955,12 +971,7 @@ function Enter-World {
     if (-not (Invoke-Login)) {
       if ($script:ConnectionFailed -and $connRetries -lt 1) {
         $connRetries = $connRetries + 1
-        if ($script:LaunchPath -and $script:LaunchPath -like 'the client started directly*') {
-          $script:LauncherRequired = $true
-          Write-Action 'login' 'the directly started client could not reach the server (C8); closing it and starting through Silkroad.exe instead'
-        } else {
-          Write-Action 'login' 'closing the game and trying the connection once more'
-        }
+        Write-Action 'login' 'the launcher brought the client up but it could not reach the server (C8); closing it and starting it once more through Silkroad.exe'
         Close-Session
         Start-Sleep -Seconds 10
         continue
@@ -1008,7 +1019,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Enter-World','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Test-LoginFormDead','Enter-World','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
