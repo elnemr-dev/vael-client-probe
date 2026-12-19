@@ -491,7 +491,10 @@ try {
   pktmon stop 2>&1 | Select-Object -Last 2
   pktmon etl2txt C:\evidence\login.etl -o C:\evidence\login.txt 2>&1 | Select-Object -Last 2
   pktmon etl2pcap C:\evidence\login.etl -o C:\evidence\login.pcap 2>&1 | Select-Object -Last 2
-  if (Test-Path 'C:\evidence\login.pcap') { Write-Output ("login.pcap bytes=" + (Get-Item 'C:\evidence\login.pcap').Length) }
+  if (Test-Path 'C:\evidence\login.pcap') {
+    Write-Output ("login.pcap bytes=" + (Get-Item 'C:\evidence\login.pcap').Length)
+    Copy-Item 'C:\evidence\login.pcap' (Join-Path $docs 'login.pcap') -Force -ErrorAction SilentlyContinue
+  }
   if (Test-Path 'C:\evidence\login.txt') { Write-Output ("login.txt bytes=" + (Get-Item 'C:\evidence\login.txt').Length) }
   Copy-Item 'C:\evidence\login.txt' (Join-Path $docs 'login_capture.txt') -Force -ErrorAction SilentlyContinue
 } catch { Write-Output ("ERR capture " + $_) }
