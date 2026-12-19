@@ -366,3 +366,83 @@ macro helper present after kill: False
 no setting dir at D:\esro\client\ESRO\ESRO\setting
 [main 11d1a4d] stage helper-state
  14 files changed, 905 deletions(-)
+   e130986..11d1a4d  main -> main
+evidence pushed: helper-state
+
+===== login input =====
+foreground match: True
+login form signature 1558951
+login attempt 1
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_id_1.png 806x629
+id field delta=3158
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed_1.png 806x629
+credentials submitted
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_result_1.png 806x629
+after submit delta_vs_form=201491
+screen changed after login, going on
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed.png 806x629
+CREATE PIN: clicking the button seen at 537,588, then fallbacks
+baseline signature 1357460
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_1.png 806x629
+try 1 at 537,588 delta=186509 other_windows=0
+dialog detected at try 1
+pin dialog opened=True
+pin dialog wording is recorded in create_pin.png
+saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+entering the secondary PIN on the keypad, long gap for a repeated key
+pin digit count 4
+box baseline 75763
+position 1 press 1 box delta=2688
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_1.png 806x629
+position 1 registered, box now shows 1 of 4
+position 2 press 1 box delta=4038
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_2.png 806x629
+position 2 registered, box now shows 2 of 4
+position 3 press 1 box delta=4038
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_3.png 806x629
+position 3 registered, box now shows 3 of 4
+position 4 press 1 box delta=2778
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_pos_4.png 806x629
+position 4 registered, box now shows 4 of 4
+digits registered 4 of 4
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_remember.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_1.png 806x629
+lock try 1 delta_vs_charselect=657674
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_2.png 806x629
+lock try 2 delta_vs_charselect=549347
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_3.png 806x629
+lock try 3 delta_vs_charselect=557211
+saved D:\a\vael-client-probe\vael-client-probe\docs\pin_done.png 806x629
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\charselect_after_pin.png 806x629
+after the PIN: waiting for the character screen to settle
+saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_3.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_8.png 806x629
+wait deltas: 3->8 5408
+clicking the horse piece to leave region select
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_2.png 806x629
+leaving the creation screen with Cancel to reach the character list
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_list_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_list_2.png 806x629
+selecting Capo080 then trying a double click and Enter to enter the world
+saved D:\a\vael-client-probe\vael-client-probe\docs\sel_1.png 806x629
+clicking Start now that the character is selected
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_2.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_3.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\enter_4.png 806x629
+world-entry sequence done: cs_list, sel_1, enter_1..4 captured
