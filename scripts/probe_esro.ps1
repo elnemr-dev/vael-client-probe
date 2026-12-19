@@ -100,7 +100,7 @@ function Click-Rel($rr,[int]$x,[int]$y,[int]$settleMs=500) {
   [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
 }
 
-function Dump-Packets([string]$name, [double]$t0, [double]$t1) {
+function Dump-Packets([string]$name, [double]$t0, [double]$t1, [int]$maxLines = 6000) {
   try {
     $pcap = 'C:\evidence\login.pcap'
     if (-not (Test-Path $pcap)) { Write-Output ("no pcap for " + $name); return }
@@ -112,7 +112,7 @@ function Dump-Packets([string]$name, [double]$t0, [double]$t1) {
     if (-not $exe) { Write-Output 'python not found on the runner'; return }
     $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\parse_pcap.py'
     if (-not (Test-Path $script)) { Write-Output ('parser missing: ' + $script); return }
-    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max 6000 2>&1 | ForEach-Object { Write-Output $_ }
+    & $exe $script $pcap $out --from "$t0" --to "$t1" --ports 18017 --max $maxLines 2>&1 | ForEach-Object { Write-Output $_ }
     if (Test-Path $out) { Write-Output ("packets written: " + $out) } else { Write-Output ("packets missing: " + $name) }
   } catch { Write-Output ("ERR packets " + $name + " " + $_) }
 }
@@ -925,26 +925,54 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Shot $main.H (Join-Path $docs 'w0.png')
     Log ('capture w0 written dialog=' + (Test-Dialog $main.H))
     $script:tMove0 = Now-Epoch
-    $seq = @(@(0x26,'UP_long',6000),@(0x26,'UP_2',3000),@(0x26,'UP_3',3000),@(0x28,'DOWN',3000),@(0x25,'LEFT',3000),@(0x27,'RIGHT',3000))
-    foreach ($d in $seq) {
+    function RightDrag([int]$dx, [int]$dy, [int]$steps) {
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 400), ([int]$rr.T + 300))
+      Start-Sleep -Milliseconds 200
+      [Native.Mouse]::mouse_event(0x0008,0,0,0,0)
+      Start-Sleep -Milliseconds 120
+      $sx = [int]($dx / $steps); $sy = [int]($dy / $steps)
+      for ($s = 1; $s -le $steps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -band 0xFFFFFFFF),[uint32]([int64]$sy -band 0xFFFFFFFF),0,0); Start-Sleep -Milliseconds 45 }
+      Start-Sleep -Milliseconds 120
+      [Native.Mouse]::mouse_event(0x0010,0,0,0,0)
+      Start-Sleep -Milliseconds 250
+    }
+    Save-Shot $main.H (Join-Path $docs 'c0.png')
+    Log ('capture c0 dialog=' + (Test-Dialog $main.H))
+    $turns = @(@(-150,0,'dragL150_a'),@(-150,0,'dragL150_b'),@(-150,0,'dragL150_c'))
+    foreach ($t in $turns) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('KEYDOWN ' + $d[1] + ' hold=' + $d[2] + 'ms dialog-before=' + (Test-Dialog $main.H) + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
-      [W]::KeyDown([uint16]$d[0])
-      Wait-Check $d[2]
-      [W]::KeyUp([uint16]$d[0])
-      Log ('KEYUP ' + $d[1] + ' dialog-after=' + (Test-Dialog $main.H))
+      Log ('RIGHTDRAG ' + $t[2] + ' dx=' + $t[0] + ' dialog-before=' + (Test-Dialog $main.H))
+      RightDrag $t[0] $t[1] 5
+      Log ('RIGHTDRAG done ' + $t[2] + ' dialog=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 400
+      Save-Shot $main.H (Join-Path $docs ('turn_' + $t[2] + '.png'))
+      Log ('capture turn_' + $t[2] + ' dialog=' + (Test-Dialog $main.H))
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Log ('KEYDOWN UP after ' + $t[2] + ' dialog-before=' + (Test-Dialog $main.H) + ' fg=' + ([W]::GetForegroundWindow() -eq $main.H))
+      [W]::KeyDown([uint16]0x26)
+      Wait-Check 900
+      [W]::KeyUp([uint16]0x26)
+      Log ('KEYUP UP after ' + $t[2] + ' dialog-after=' + (Test-Dialog $main.H))
       Start-Sleep -Milliseconds 500
-      Save-Shot $main.H (Join-Path $docs ('k_' + $d[1] + '.png'))
-      Log ('capture k_' + $d[1] + ' dialog=' + (Test-Dialog $main.H))
+      Save-Shot $main.H (Join-Path $docs ('turn_' + $t[2] + '_up.png'))
+      Log ('capture turn_' + $t[2] + '_up dialog=' + (Test-Dialog $main.H))
     }
-    for ($k = 1; $k -le 3; $k++) {
+    Log 'WALK TEST: nine UP presses'
+    for ($i = 1; $i -le 9; $i++) {
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Log ('CLICK ' + $k + ' at 500,470 dialog-before=' + (Test-Dialog $main.H))
-      Click-Rel $rr 500 470 200
-      Wait-Check 2500
-      Save-Shot $main.H (Join-Path $docs ('click_' + $k + '.png'))
-      Log ('capture click_' + $k + ' dialog=' + (Test-Dialog $main.H))
+      Log ('KEYDOWN UP press ' + $i + ' dialog-before=' + (Test-Dialog $main.H))
+      [W]::KeyDown([uint16]0x26)
+      Wait-Check 900
+      [W]::KeyUp([uint16]0x26)
+      Log ('KEYUP UP press ' + $i + ' dialog-after=' + (Test-Dialog $main.H))
+      Start-Sleep -Milliseconds 350
+      if (($i % 3) -eq 0) {
+        Save-Shot $main.H (Join-Path $docs ('walk_' + $i + '.png'))
+        Log ('capture walk_' + $i + ' dialog=' + (Test-Dialog $main.H))
+      }
     }
+    Save-Shot $main.H (Join-Path $docs 'walk_end.png')
+    Log ('capture walk_end dialog=' + (Test-Dialog $main.H))
     Log ('keyboard section over dialog=' + (Test-Dialog $main.H))
     $script:tMove1 = Now-Epoch
     Save-Evidence 'walk' 
@@ -977,6 +1005,7 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Dump-Packets 'session' $script:tSession0 (Now-Epoch)
     if ($script:tHunt0) { Dump-Packets 'hunt' $script:tHunt0 $script:tHunt1 }
     if ($script:tMove0) { Dump-Packets 'move' $script:tMove0 $script:tMove1 }
+    Dump-Packets 'cal' ($script:tSession0 - 30) ((Now-Epoch) + 5) 30000
     if ($script:tDeath -gt 0) { Dump-Packets 'predeath' ($script:tDeath - 30) ($script:tDeath + 5) }
     Save-Evidence 'packets'
     Write-Output 'packet stage done, finishing the run here'
