@@ -464,3 +464,20 @@ clicking the macro button at 778,313 (right-side cluster, second row, third butt
 saved D:\a\vael-client-probe\vael-client-probe\docs\macro_1.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\macro_2.png 806x629
 macro window captured as macro_1 and macro_2
+ create mode 100644 docs/macro_1_screen.png
+ create mode 100644 docs/macro_2.png
+   6d4fab9..4381124  main -> main
+evidence pushed: macro-open
+toggling the macro window closed again
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro_closed.png 806x629
+walking out of Jangan: repeated ground clicks south of the character, no teleport
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_9.png 806x629
+walk step 9
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_18.png 806x629
+walk step 18
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_27.png 806x629
+walk step 27
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_36.png 806x629
+walk step 36
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_45.png 806x629
+walk step 45
