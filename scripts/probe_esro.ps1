@@ -723,50 +723,54 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Save-Shot $main.H (Join-Path $docs 'charselect_after_pin.png')
     Save-Desktop (Join-Path $docs 'charselect_after_pin_screen.png')
-    Write-Output 'after the PIN: waiting for the character slots to draw before clicking anything'
+    Write-Output 'after the PIN: waiting for the character screen to settle'
     Start-Sleep -Seconds 3
     Save-Shot $main.H (Join-Path $docs 'nav_wait_3.png')
     $sig3 = Get-ShotSig $main.H
     Start-Sleep -Seconds 5
     Save-Shot $main.H (Join-Path $docs 'nav_wait_8.png')
     $sig8 = Get-ShotSig $main.H
-    Start-Sleep -Seconds 7
-    Save-Shot $main.H (Join-Path $docs 'nav_wait_15.png')
-    Save-Desktop (Join-Path $docs 'nav_wait_15_screen.png')
-    $sig15 = Get-ShotSig $main.H
-    Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3) + " 8->15 " + [Math]::Abs($sig15 - $sig8))
-    $settled = ([Math]::Abs($sig8 - $sig3) -lt 60000 -and [Math]::Abs($sig15 - $sig8) -lt 60000)
-    Write-Output ("screen settled=" + $settled)
-    if (-not $settled) {
-      Write-Output 'the screen was still changing while we waited; capturing once more instead of clicking'
-      Start-Sleep -Seconds 5
-      Save-Shot $main.H (Join-Path $docs 'nav_wait_20.png')
-    } else {
-      Write-Output 'screen static; trying the dial first, then the map labels and pieces'
-      $navSig = $sig15
-      $navPoints = @(@(540,215),@(383,420),@(665,330),@(300,270),@(565,265))
-      $navNo = 0
-      foreach ($np in $navPoints) {
-        $navNo = $navNo + 1
-        [W]::SetForegroundWindow($main.H) | Out-Null
-        Start-Sleep -Milliseconds 300
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $np[0]), ([int]$rr.T + $np[1]))
-        Start-Sleep -Milliseconds 500
-        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-        Start-Sleep -Milliseconds 180
-        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-        Start-Sleep -Seconds 3
-        Save-Shot $main.H (Join-Path $docs ("nav_" + $navNo + ".png"))
-        Save-Desktop (Join-Path $docs ("nav_" + $navNo + "_screen.png"))
-        $navNow = Get-ShotSig $main.H
-        $navDl = [Math]::Abs($navNow - $navSig)
-        Write-Output ("nav click " + $np[0] + "," + $np[1] + " delta=" + $navDl)
-        if ($navDl -gt 200000) { Write-Output ("screen changed after nav click " + $navNo); break }
-      }
-    }
-    Start-Sleep -Seconds 2
-    Save-Shot $main.H (Join-Path $docs 'nav_final.png')
-    Save-Desktop (Join-Path $docs 'nav_final_screen.png')
+    Start-Sleep -Seconds 5
+    Save-Shot $main.H (Join-Path $docs 'nav_wait_13.png')
+    $sig13 = Get-ShotSig $main.H
+    Write-Output ("wait deltas: 3->8 " + [Math]::Abs($sig8 - $sig3) + " 8->13 " + [Math]::Abs($sig13 - $sig8))
+    Write-Output 'clicking the Western piece first, then the round dial that opens character creation'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 300), ([int]$rr.T + 270))
+    Start-Sleep -Milliseconds 500
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'race_west.png')
+    Save-Desktop (Join-Path $docs 'race_west_screen.png')
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 540), ([int]$rr.T + 215))
+    Start-Sleep -Milliseconds 500
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'create_open.png')
+    Save-Desktop (Join-Path $docs 'create_open_screen.png')
+    Write-Output 'typing the character name'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 270), ([int]$rr.T + 212))
+    Start-Sleep -Milliseconds 400
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Milliseconds 700
+    [W]::TypeText('Capo080')
+    Start-Sleep -Milliseconds 800
+    Save-Shot $main.H (Join-Path $docs 'name_typed.png')
+    Save-Desktop (Join-Path $docs 'name_typed_screen.png')
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 267), ([int]$rr.T + 237))
+    Start-Sleep -Milliseconds 400
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'unique_check.png')
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 400
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 5
+    Save-Shot $main.H (Join-Path $docs 'after_confirm.png')
+    Save-Desktop (Join-Path $docs 'after_confirm_screen.png')
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   } else { Write-Output ('PIN entry skipped: ESRO_PIN set=' + [bool]$env:ESRO_PIN + ' dialog_opened=' + $opened) }
   Start-Sleep -Seconds 22
