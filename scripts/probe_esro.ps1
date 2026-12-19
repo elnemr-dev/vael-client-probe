@@ -767,17 +767,23 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     }
     Save-Shot $main.H (Join-Path $docs 'weapon_staff_selected.png')
     Save-Desktop (Join-Path $docs 'weapon_staff_selected_screen.png')
-    Write-Output 'confirming the character'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
-    Start-Sleep -Milliseconds 500
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 6
-    Save-Shot $main.H (Join-Path $docs 'after_create_confirm.png')
-    Save-Desktop (Join-Path $docs 'after_create_confirm_screen.png')
-    Start-Sleep -Seconds 6
-    Save-Shot $main.H (Join-Path $docs 'after_create_confirm2.png')
-    Save-Desktop (Join-Path $docs 'after_create_confirm2_screen.png')
+    Write-Output 'confirm needs a Protector; probing the three model buttons and the model itself'
+    $probe = @(@(675,490),@(710,490),@(745,490),@(500,300),@(600,250))
+    $pNo = 0
+    foreach ($pp in $probe) {
+      $pNo = $pNo + 1
+      [W]::SetForegroundWindow($main.H) | Out-Null
+      Start-Sleep -Milliseconds 400
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pp[0]), ([int]$rr.T + $pp[1]))
+      Start-Sleep -Milliseconds 500
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Seconds 3
+      Save-Shot $main.H (Join-Path $docs ("protector_probe_" + $pNo + ".png"))
+      Save-Desktop (Join-Path $docs ("protector_probe_" + $pNo + "_screen.png"))
+      Write-Output ("protector probe " + $pNo + " at " + $pp[0] + "," + $pp[1])
+    }
+    Write-Output 'no confirm in this run: the Protector step is unresolved'
+    Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
