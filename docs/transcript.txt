@@ -483,3 +483,117 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 480559a] stage world-quiet
+ 2 files changed, 113 insertions(+)
+   c1c001d..480559a  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T13:34:24.721Z LOG world appears dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T13:34:25.101Z LOG capture w0 written dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s0_spawn.png 806x629
+2026-12-19T13:34:25.482Z LOG capture s0_spawn dialog=False
+2026-12-19T13:34:25.484Z LOG STAGE 0: one step to clear the spawn point, so the rotation stage happens in the open
+2026-12-19T13:34:25.705Z LOG KEYDOWN UP stage0_step dialog-before=False fg=True
+2026-12-19T13:34:27.353Z LOG KEYUP UP stage0_step dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s_stage0_step.png 806x629
+2026-12-19T13:34:28.258Z LOG capture s_stage0_step dialog=False
+2026-12-19T13:34:28.265Z LOG STAGE 1: rotation only, no arrow pressed at all
+saved D:\a\vael-client-probe\vael-client-probe\docs\s1_before.png 806x629
+2026-12-19T13:34:28.576Z LOG capture s1_before dialog=False
+2026-12-19T13:34:28.814Z LOG RIGHTDRAG s1 dx=-120 dialog-before=False
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-20" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+2026-12-19T13:34:31.196Z LOG RIGHTDRAG s1 done dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s1_after_drag.png 806x629
+2026-12-19T13:34:31.989Z LOG capture s1_after_drag dialog=False
+2026-12-19T13:34:32.004Z LOG STAGE 2: one UP press with the facing set by stage 1
+2026-12-19T13:34:32.258Z LOG KEYDOWN UP stage2_step dialog-before=False fg=True
+2026-12-19T13:34:34.004Z LOG KEYUP UP stage2_step dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s_stage2_step.png 806x629
+2026-12-19T13:34:34.941Z LOG capture s_stage2_step dialog=False
+2026-12-19T13:34:34.957Z LOG STAGE 3: rotate the other way by a different angle, then one UP press
+saved D:\a\vael-client-probe\vael-client-probe\docs\s3_before.png 806x629
+2026-12-19T13:34:35.321Z LOG capture s3_before dialog=False
+2026-12-19T13:34:35.495Z LOG RIGHTDRAG s3 dx=+240 dialog-before=False
+2026-12-19T13:34:36.686Z LOG RIGHTDRAG s3 done dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\s3_after_drag.png 806x629
+2026-12-19T13:34:37.559Z LOG capture s3_after_drag dialog=False
+2026-12-19T13:34:37.781Z LOG KEYDOWN UP stage3_step dialog-before=False fg=True
+2026-12-19T13:34:38.305Z LOG DISCONNECT-BOX-FIRST-SEEN during wait at +250ms
+2026-12-19T13:34:39.336Z LOG KEYUP UP stage3_step dialog-after=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\s_stage3_step.png 806x629
+2026-12-19T13:34:40.400Z LOG capture s_stage3_step dialog=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\s9_final.png 806x629
+2026-12-19T13:34:40.940Z LOG capture s9_final dialog=True
+2026-12-19T13:34:41.153Z LOG keyboard section over dialog=True
