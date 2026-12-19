@@ -482,3 +482,23 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: 90 seconds idle, dialog check and helper poll every 5 seconds
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 739fe68] stage world-quiet
+ 3 files changed, 111 insertions(+)
+   6c7daab..739fe68  main -> main
+evidence pushed: world-quiet
+dialog present at entry: False helper present: False
+idle t+5s dialog=False helper=False tcp=True epoch=1797677995.207
+idle t+10s dialog=False helper=False tcp=True epoch=1797678000.502
+idle t+15s dialog=False helper=False tcp=True epoch=1797678005.86
+idle t+20s dialog=False helper=False tcp=True epoch=1797678011.125
+idle t+25s dialog=False helper=False tcp=True epoch=1797678016.476
+idle t+30s dialog=False helper=False tcp=True epoch=1797678021.967
+idle t+35s dialog=False helper=False tcp=True epoch=1797678027.332
+idle t+40s dialog=False helper=False tcp=True epoch=1797678032.718
+idle t+45s dialog=False helper=False tcp=True epoch=1797678037.973
+idle t+50s dialog=False helper=False tcp=True epoch=1797678043.308
+idle t+55s dialog=False helper=False tcp=True epoch=1797678048.755
+idle t+60s dialog=False helper=False tcp=False epoch=1797678054.423
+idle t+65s dialog=True helper=False tcp=False epoch=1797678059.689
+DISCONNECT DIALOG at idle t+65
+saved D:\a\vael-client-probe\vael-client-probe\docs\idle_end.png 806x629
