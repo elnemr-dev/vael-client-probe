@@ -1,0 +1,378 @@
+**********************
+PowerShell transcript start
+Start time: 20261219120627
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
+Process ID: 8052
+PSVersion: 7.6.11
+PSEdition: Core
+GitCommitId: 7.6.11
+OS: Microsoft Windows 10.0.26100
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+
+===== state =====
+resolved client root from cache: D:\esro\client\ESRO
+client present: True
+
+===== protector strings =====
+text files scanned: 14
+no Protector text in txt/dat/xml files
+
+===== inventory =====
+MISSING sro_client.exe
+PRESENT silkroad.exe 2408448
+PRESENT replacer.exe 2289664
+PRESENT MaxiGuard.dll 18916864
+PRESENT GFXFileManager.dll 458752
+PRESENT srwb.dll 65536
+PRESENT WebView2Loader.dll 116288
+PRESENT d3dx9_43.dll 1998168
+PRESENT d3dx9.dll 2686808
+--- top level files
+
+Name                   Length
+----                   ------
+d3dx9_43.dll          1998168
+d3dx9.dll             2686808
+Data.pk2           5097824256
+GFXFileManager.dll     458752
+MacroAutoLogin.exe      65024
+Map.pk2            1346527232
+MaxiGuard.dll        18916864
+Media.pk2          1221267456
+Music.pk2            81432576
+Particles.pk2       223399936
+Replacer.exe          2289664
+silkcfg.dat                23
+Silkroad.exe          2408448
+SRO_Client_VTX.exe   11489280
+srwb.dll                65536
+Vortex.dll             806912
+WebView2Loader.dll     116288
+
+--- first 30 entries, two levels
+
+FullName                                               Length
+--------                                               ------
+D:\esro\client\ESRO\setting
+D:\esro\client\ESRO\d3dx9_43.dll                       1998168
+D:\esro\client\ESRO\d3dx9.dll                          2686808
+D:\esro\client\ESRO\Data.pk2                           5097824256
+D:\esro\client\ESRO\GFXFileManager.dll                 458752
+D:\esro\client\ESRO\MacroAutoLogin.exe                 65024
+D:\esro\client\ESRO\Map.pk2                            1346527232
+D:\esro\client\ESRO\MaxiGuard.dll                      18916864
+D:\esro\client\ESRO\Media.pk2                          1221267456
+D:\esro\client\ESRO\Music.pk2                          81432576
+D:\esro\client\ESRO\Particles.pk2                      223399936
+D:\esro\client\ESRO\Replacer.exe                       2289664
+D:\esro\client\ESRO\silkcfg.dat                        23
+D:\esro\client\ESRO\Silkroad.exe                       2408448
+D:\esro\client\ESRO\SRO_Client_VTX.exe                 11489280
+D:\esro\client\ESRO\srwb.dll                           65536
+D:\esro\client\ESRO\Vortex.dll                         806912
+D:\esro\client\ESRO\WebView2Loader.dll                 116288
+D:\esro\client\ESRO\setting\chop.dat                   5
+D:\esro\client\ESRO\setting\ExtraMenu.dat              5
+D:\esro\client\ESRO\setting\FPSPingPos.dat             8
+D:\esro\client\ESRO\setting\GameStatus.dat             20
+D:\esro\client\ESRO\setting\gmwpfort.dat               1336
+D:\esro\client\ESRO\setting\settingsv2.json            307
+D:\esro\client\ESRO\setting\SilkStallOption.dat        1
+D:\esro\client\ESRO\setting\SRChattingBlockingList.dat 8
+D:\esro\client\ESRO\setting\SRExtQSOption.dat          10
+D:\esro\client\ESRO\setting\SRExtQSOption2.dat         24
+D:\esro\client\ESRO\setting\SRExtQSOption3.dat         10
+D:\esro\client\ESRO\setting\SROptionSet.dat            681
+
+
+===== runtimes =====
+ - vcredist2012 v11.0.61031.20230518
+ - vcredist2013 v12.0.40660.20180427
+ - vcredist2015 v14.0.24215.20170201
+ - vcredist2017 v14.16.27052
+ - vcredist-all v1.0.1
+ The install of directx was successful.
+  Software installed as 'exe', install location is likely default.
+
+Chocolatey installed 1/1 packages.
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+
+===== dep =====
+
+nx                      OptOut
+sro_client.exe DEP.Enable=OFF
+silkroad.exe DEP.Enable=OFF
+replacer.exe DEP.Enable=OFF
+
+===== registry =====
+registry set
+
+===== compat =====
+compat set
+
+===== prestart =====
+prestart check ok: no game processes, gateway port free
+
+===== strings =====
+--- exe files in client root
+
+
+Name                 Length
+----                 ------
+MacroAutoLogin.exe    65024
+Replacer.exe        2289664
+Silkroad.exe        2408448
+SRO_Client_VTX.exe 11489280
+
+--- strings of Silkroad.exe (1 hits)
+ShellExecuteA
+--- strings of Vortex.dll (14 hits)
+worker started, hNet=%p err=%lu
+CIFTranslateLauncher
+VortexTranslate.dat
+Vortex.log
+launcher=%p button=%p window=%p
+client language -> %s (restart needed)
+client language %s: loader ran %d times, UIIT_STT_WINDOWMODE starts U+%04X U+%04X
+sight range: unexpected bytes at %08X, not patched
+.\setting\CPSQuickStart.ini
+D:\devkit\BinOut\ESRO\RelWithDebInfo\Vortex.pdb
+Vortex.dll
+.?AVCIFTranslateLauncher@@
+UpdateWindow
+GetStartupInfoA
+--- strings of SRO_Client_VTX.exe (40 hits)
+Script File : %s Start
+Script : China Jangan Create Start
+Script : Europ Intro Create Start
+prim\snd\ui\countstart.wav
+Restart Request : Type(%d)
+Silkroad Online Launcher
+SilkErrSender.exe
+Please Execute the "Silkroad.exe."
+Start Program
+StartWeapon
+StartCharacter
+StartProcess
+CPSQuickStart::OnCreate (%d)
+------Client_Start_Content_sucess------
+CPSQuickStart
+CPSRestart::OnCreate (%d)
+CPSRestart
+IEXPLORE.EXE
+interface\loading\start_loading_%02d.ddj
+Teleport Casting Start
+Recovery Structure Casting Start
+???????? ???? ?????? ???????? -TicketTimeUpdate-
+OnMyCharacterEntered - Start
+Start Of Scan: %d components
+Start of Image
+Start Of Frame 0x%02x: width=%u, height=%u, components=%d
+Define Restart Interval %u
+Not a JPEG file: starts with 0x%02x 0x%02x
+'%s' is not a valid register name.  Registers must start with v_, r_, c_, b_, or i_ depending on the register type.
+DISP_CHANGE_NOTUPDATED
+DISP_CHANGE_RESTART
+ShellExecuteA
+Start Log...
+cmd.exe
+Create Shader Start
+ai_start
+ProgramUpdate
+Replacer.exe
+SMCReplacer.exe
+D:\vss-od\Silkroad\Client\Out\SRO_Client.pdb
+
+===== quickstart =====
+CPSQuickStart.ini not present before patch
+
+===== launcher =====
+    None
+--- version-ish files
+--- strings in silkroad.exe
+https://enigmaprotector.com/taggant/user.crl0
+https://enigmaprotector.com/taggant/spv.crl0
+launcher pid=7300
+launcher window at 2s: Silkroad Online Launcher 1000x501
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_2s.png 1000x501
+launcher window at 6s: Silkroad Online Launcher 1000x501
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_6s.png 1000x501
+launcher has no visible window at 10s
+launcher exited at 10s code=0
+launcher has no visible window at 20s
+launcher exited at 20s code=0
+launcher has no visible window at 30s
+launcher exited at 30s code=0
+--- waiting for patch to finish (no Replacer, no writes for 20s)
+patch watch t+5s replacer=False writes=0 quiet=5
+patch watch t+10s replacer=False writes=0 quiet=10
+patch watch t+15s replacer=False writes=0 quiet=15
+patch watch t+20s replacer=False writes=0 quiet=20
+patch finished: no patch process and no writes for 20s
+--- files touched by the patch
+
+Name                   Length LastWriteTime
+----                   ------ -------------
+Media.pk2          1304199168 12/19/2026 12:09:17 PM
+SRO_Client_VTX.exe   11485184 12/19/2026 12:09:15 PM
+Vortex.dll             704512 12/19/2026 12:09:15 PM
+
+CPSQuickStart.ini not present after patch
+--- launch strings in Silkroad.exe
+ShellExecuteA
+--- launch strings in Replacer.exe
+ShellExecuteA
+--- launcher starts, expecting START; up to 3 attempts
+attempt 1: launcher pid=4192
+attempt 1: launcher window Silkroad Online Launcher 1000x501
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1.png 1000x501
+attempt 1: clicked at 485,475
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1_after.png 1x1
+attempt 1: client spawned pid=5336
+
+===== launcher capture =====
+Log file: C:\evidence\launcher.etl (No events lost)
+Formatted file:      C:\evidence\launcher.txt
+launcher capture bytes=87651590
+
+===== procmon =====
+
+procmon present: True
+
+===== pe =====
+Characteristics=0x0123 LARGE_ADDRESS_AWARE=True
+
+===== launch =====
+pre-launch check ok: D:\esro\client\ESRO\SRO_Client_VTX.exe 11485184 bytes
+procmon started
+using launcher-spawned client pid=5336
+pid=5336
+
+  Id ProcessName    Responding MainWindowTitle
+  -- -----------    ---------- ---------------
+5336 SRO_Client_VTX      False SRO_Client
+
+--- loaded modules
+
+ModuleName
+----------
+SRO_Client_VTX.exe
+msvcrt.dll
+d3d9.dll
+MaxiGuard.dll
+d3dx9_43.dll
+GFXFileManager.dll
+d3d10warp.dll
+D3DREF9.DLL
+
+
+===== procmon export =====
+trace.csv bytes=219685722
+"12:10:44.4575289 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,020,032, Length: 4,096"
+"12:10:44.4582868 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,020,032, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+"12:10:44.4595252 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,024,128, Length: 4,096"
+"12:10:44.4595567 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,024,128, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+"12:10:44.4616034 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,028,224, Length: 4,096"
+"12:10:44.4616325 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,028,224, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+"12:10:44.4623267 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,032,320, Length: 4,096"
+"12:10:44.4623561 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,032,320, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+"12:10:44.4644068 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,036,416, Length: 4,096"
+"12:10:44.4644356 PM","SRO_Client_VTX.exe","5336","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 4,367,036,416, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+
+===== client windows =====
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\before.png 806x629
+clicked centre of client window
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_form.png 806x629
+pressed Enter to select the server
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_server_select.png 806x629
+clicked the server row
+saved D:\a\vael-client-probe\vael-client-probe\docs\server_row_click.png 806x629
+clicked Select on the server list
+saved D:\a\vael-client-probe\vael-client-probe\docs\after_select_click.png 806x629
+screen size before=1101168 after=880502
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+
+Title       Class         W  Hh   Vis
+-----       -----         -  --   ---
+ESRO 110    MaxiGuard   806 629  True
+MSCTFIME UI MSCTFIME UI   0   0 False
+Default IME IME           0   0 False
+
+clicked the ID field on the login form
+saved D:\a\vael-client-probe\vael-client-probe\docs\login_form_focus.png 806x629
+
+===== macro =====
+Packet Filters:
+    None
+pktmon capture started
+macro pid=1124
+
+Title                                       Class                                          W  Hh   Vis
+-----                                       -----                                          -  --   ---
+Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466  True
+                                            WindowsForms10.Window.0.app.0.141b42a_r7_ad1 136  39 False
+.NET-BroadcastEventWindow.4.0.0.0.141b42a.0 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0    0   0 False
+GDI+ Window (MacroAutoLogin.exe)            GDI+ Hook Window Class                         1   1 False
+MSCTFIME UI                                 MSCTFIME UI                                    0   0 False
+Default IME                                 IME                                            0   0 False
+Default IME                                 IME                                            0   0 False
+
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro.png 673x466
+macro alive=True
+helper discovery before killing it
+
+ProcessId       : 1124
+ParentProcessId : 8052
+CommandLine     : "D:\esro\client\ESRO\MacroAutoLogin.exe"
+
+--- scheduled tasks mentioning macro or esro
+--- run keys
+
+AzureArcSetup  : C:\Windows\AzureArcSetup\Systray\AzureArcSysTray.exe
+SecurityHealth : C:\Windows\system32\SecurityHealthSystray.exe
+PSPath         : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Run
+PSParentPath   : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion
+PSChildName    : Run
+PSDrive        : HKLM
+PSProvider     : Microsoft.PowerShell.Core\Registry
+
+--- services mentioning macro or esro
+killing the macro helper tree before we log in
+SUCCESS: The process with PID 1124 (child process of PID 8052) has been terminated.
+Stop-Process: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:621
+Line |
+ 621 |  … ntinue | ForEach-Object { try { Stop-Process -Id $_.Id -Force } catch …
+     |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find a process with the process identifier 1124.
+Stop-Process: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:621
+Line |
+ 621 |  … ntinue | ForEach-Object { try { Stop-Process -Id $_.Id -Force } catch …
+     |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find a process with the process identifier 1124.
+
+macro helper present after kill: False
+no setting dir at D:\esro\client\ESRO\ESRO\setting
+[main 4fae617] stage helper-state
+ 16 files changed, 714 deletions(-)
