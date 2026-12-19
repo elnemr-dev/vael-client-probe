@@ -783,33 +783,25 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'sel_1.png')
     Save-Desktop (Join-Path $docs 'sel_1_screen.png')
-    Write-Output 'double clicking the character'
+    Write-Output 'clicking Start now that the character is selected'
     [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 300
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 60; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Milliseconds 120
-    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 60; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-    Start-Sleep -Seconds 4
-    Save-Shot $main.H (Join-Path $docs 'dbl_1.png')
-    Save-Desktop (Join-Path $docs 'dbl_1_screen.png')
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 531), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 600
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 5
+    Save-Shot $main.H (Join-Path $docs 'enter_1.png')
+    Save-Desktop (Join-Path $docs 'enter_1_screen.png')
     Start-Sleep -Seconds 8
-    Save-Shot $main.H (Join-Path $docs 'dbl_2.png')
-    Save-Desktop (Join-Path $docs 'dbl_2_screen.png')
+    Save-Shot $main.H (Join-Path $docs 'enter_2.png')
+    Save-Desktop (Join-Path $docs 'enter_2_screen.png')
     Start-Sleep -Seconds 10
-    Save-Shot $main.H (Join-Path $docs 'dbl_3.png')
-    Save-Desktop (Join-Path $docs 'dbl_3_screen.png')
-    Write-Output 'pressing Enter with the character selected'
-    [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 500
-    Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-    Start-Sleep -Seconds 6
-    Save-Shot $main.H (Join-Path $docs 'key_1.png')
-    Save-Desktop (Join-Path $docs 'key_1_screen.png')
-    Start-Sleep -Seconds 8
-    Save-Shot $main.H (Join-Path $docs 'key_2.png')
-    Save-Desktop (Join-Path $docs 'key_2_screen.png')
-    Write-Output 'world-entry sequence done: sel_1, dbl_1..3, key_1..2 captured'
+    Save-Shot $main.H (Join-Path $docs 'enter_3.png')
+    Save-Desktop (Join-Path $docs 'enter_3_screen.png')
+    Start-Sleep -Seconds 10
+    Save-Shot $main.H (Join-Path $docs 'enter_4.png')
+    Save-Desktop (Join-Path $docs 'enter_4_screen.png')
+    Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
