@@ -667,3 +667,16 @@ End time: 2026-12-19 22:15:43Z
 "Sat 12/19/2026 @ 22:04:53.06 --> Not configuring Software Inventory Logging as it is not enabled."
 [main 5882162] stage world-entry-drop-check
  1 file changed, 7 insertions(+)
+
+   5edca9f..5882162  main -> main
+evidence pushed: world-entry-drop-check
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T22:17:02.622Z LOG capture w0 written dialog=False
+2026-12-19T22:17:02.623Z LOG STAGE Q0: photograph the world
+saved D:\a\vael-client-probe\vael-client-probe\docs\q0_world.png 806x629
+2026-12-19T22:17:02.844Z LOG capture q0_world dialog=False
+2026-12-19T22:17:02.844Z LOG STAGE Q1: bag before, gold read
+saved D:\a\vael-client-probe\vael-client-probe\docs\q1_bag_before.png 806x629
+2026-12-19T22:17:04.904Z LOG capture q1_bag_before dialog=False
+[main ee59526] stage gold-before
+ 4 files changed, 154 insertions(+)
