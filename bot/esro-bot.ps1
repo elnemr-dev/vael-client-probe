@@ -91,6 +91,8 @@ $script:Rect = $null
 $script:Result = 'unknown'
 $script:HeaderWritten = $false
 $script:LeaveClientAlone = $false
+$script:InputRefused = $false
+$script:IntegrityBlocked = $false
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
 # measured client window: the middle of it, or one of its edges. The offsets are the
@@ -175,6 +177,13 @@ function Use-GameWindow($win, $proc) {
   $script:Rect = Get-Rect $win.H
   $geometry = Get-ClientGeometry $win
   Write-Action 'launch' ('this is the game window: ' + (Describe-Window $win))
+  $il = Get-IntegrityLine $win.Pid
+  Write-Action 'launch' $il.Line
+  if ($il.Higher) {
+    Write-Problem ('the game runs at a higher integrity level than this bot, so Windows will drop every click and keystroke it sends. run the game and the bot at the same level: either start the game from the bot, or run the bot as administrator too')
+  } elseif ($il.Unreadable) {
+    Write-Action 'launch' 'the game process would not let itself be opened to read its level, which usually means it runs higher than this bot; if the fields stay empty, that is the first thing to check'
+  }
   Write-Action 'launch' ('using the game window: ' + $geometry)
   Write-SessionHeader $config $geometry
   Write-Action 'launch' ('every click is computed from this window: ' + $win.W + 'x' + $win.Hh)
@@ -282,9 +291,59 @@ function Wait-ScreenChange([long]$before, [int]$seconds, [long]$threshold) {
   return $false
 }
 
+# Types into one field and proves the field changed. The first attempt uses the ordinary
+# unicode path; if nothing lands, the second uses real scan codes, which is what a client
+# that reads the keyboard directly needs. If neither lands, it says which of the two causes
+# it is instead of pressing on.
+function Set-FieldText([string]$text, [int]$x, [int]$y, [int]$w, [int]$h, [string]$what) {
+  $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
+  [W]::TypeText($text)
+  Start-Sleep -Milliseconds 700
+  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field'); return $true }
+
+  Write-Action 'login' ('the ' + $what + ' did not land on the first attempt; clearing the field and typing it again as raw scan codes')
+  [W]::KeyCombo(0x11, 0x41) | Out-Null
+  Start-Sleep -Milliseconds 250
+  [W]::Key(0x2E) | Out-Null
+  Start-Sleep -Milliseconds 250
+  $sig0 = Get-RegionSig $script:MainWindow $x $y $w $h
+  [W]::TypeTextScan($text)
+  Start-Sleep -Milliseconds 700
+  $sig1 = Get-RegionSig $script:MainWindow $x $y $w $h
+  if ($sig1 -ne $sig0) { Write-Action 'login' ('the ' + $what + ' went into the field on the second attempt, as scan codes'); return $true }
+
+  Write-InputRefused $what
+  return $false
+}
+
+function Write-InputRefused([string]$what) {
+  $fg = 'no'
+  try { if ([W]::GetForegroundWindow() -eq $script:MainWindow) { $fg = 'yes' } } catch { }
+  $il = Get-IntegrityLine $script:Window.Pid
+  Write-Action 'login' ('the window took the click but not the ' + $what + '. in the foreground: ' + $fg + '. ' + $il.Line)
+  if ($il.Higher) {
+    Write-Problem ('the ' + $what + ' did not land because the game runs at a higher integrity level than this bot and Windows drops input that crosses upward. start the game from the bot, or run the bot as administrator')
+  } elseif ($il.Unreadable) {
+    Write-Problem ('the ' + $what + ' did not land and the game''s integrity level could not be read, which usually means the game runs higher than this bot. run both at the same level')
+  } else {
+    Write-Problem ('the ' + $what + ' did not land even though the window is in the foreground and both processes run at the same integrity level. this client does not read ordinary Windows input (raw input or DirectInput), and retrying will not change that')
+  }
+  $script:InputRefused = $true
+  Save-SessionShot $script:MainWindow 'input-refused'
+}
+
 function Invoke-Login {
   [void](Set-Foreground $script:MainWindow)
   $focused = ([W]::GetForegroundWindow() -eq $script:MainWindow)
+  $il = Get-IntegrityLine $script:Window.Pid
+  if ($il.Higher) {
+    Write-Action 'login' $il.Line
+    Write-Problem 'the game runs higher than this bot, so every click and keystroke would be dropped; not typing into a window that cannot hear it'
+    Save-SessionShot $script:MainWindow 'integrity-mismatch'
+    $script:IntegrityBlocked = $true
+    return $false
+  }
   $before = Get-ShotSignature $script:MainWindow
   if ($focused) {
     Write-Action 'login' 'typing the account name and password'
@@ -303,28 +362,15 @@ function Invoke-Login {
   Start-Sleep -Milliseconds 250
   $sigEmpty = Get-RegionSig $script:MainWindow ($pt.x - 100) ($pt.y - 12) 200 24
 
-  [W]::TypeText($config.account.username)
-  Start-Sleep -Milliseconds 700
-  $sigTyped = Get-RegionSig $script:MainWindow ($pt.x - 100) ($pt.y - 12) 200 24
-  if ($sigTyped -eq $sigEmpty) {
-    Write-Action 'login' 'the account field did not take the typed name; stopping instead of pressing on'
-    Save-SessionShot $script:MainWindow 'account-field-empty'
+  if (-not (Set-FieldText $config.account.username ($pt.x - 100) ($pt.y - 12) 200 24 'account name')) {
     return $false
   }
-  Write-Action 'login' 'the account name went into the field'
 
   Invoke-ClientKey 0x09 'tab to the password field'
   Start-Sleep -Milliseconds 400
-  $sigBeforePw = Get-RegionSig $script:MainWindow ($pt.x - 100) $pt.y 200 90
-  [W]::TypeText($config.account.password)
-  Start-Sleep -Milliseconds 700
-  $sigAfterPw = Get-RegionSig $script:MainWindow ($pt.x - 100) $pt.y 200 90
-  if ($sigAfterPw -eq $sigBeforePw) {
-    Write-Action 'login' 'the password field did not take the typed password; stopping instead of pressing on'
-    Save-SessionShot $script:MainWindow 'password-field-empty'
+  if (-not (Set-FieldText $config.account.password ($pt.x - 100) $pt.y 200 90 'password')) {
     return $false
   }
-  Write-Action 'login' 'the password went into the field'
 
   Invoke-ClientKey 0x0D 'submit the login form'
   $changed = Wait-ScreenChange $before 20 100000
@@ -562,7 +608,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-IntegrityLine','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -595,7 +641,11 @@ try {
         Start-Sleep -Seconds 10
         continue
       }
-      if ($script:ConnectionFailed) {
+      if ($script:IntegrityBlocked) {
+        $script:Result = 'stopped: the game and the bot run at different integrity levels'
+      } elseif ($script:InputRefused) {
+        $script:Result = 'stopped: the client did not accept the typed input'
+      } elseif ($script:ConnectionFailed) {
         Write-Action 'login' 'the client could not reach the server twice; stopping instead of retrying again'
         $script:Result = 'stopped: the client could not reach the server'
       } else {

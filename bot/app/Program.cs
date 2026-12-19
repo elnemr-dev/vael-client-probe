@@ -109,6 +109,62 @@ namespace EsroBot
         }
     }
 
+    // Windows lets a window be read from any integrity level but silently drops synthetic
+    // input that crosses from a lower level to a higher one. Reading both levels is how a
+    // "window found, text never arrived" case is told apart from a client that ignores
+    // ordinary Windows input altogether.
+    static class Integrity
+    {
+        [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool CloseHandle(IntPtr h);
+        [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr proc, uint access, out IntPtr token);
+        [DllImport("advapi32.dll", SetLastError = true)] static extern bool GetTokenInformation(IntPtr token, int cls, IntPtr info, int len, out int ret);
+        [DllImport("advapi32.dll")] static extern byte GetSidSubAuthorityCount(IntPtr sid);
+        [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, int index);
+
+        public static int Rid(int pid)
+        {
+            IntPtr p = OpenProcess(0x1000, false, pid);
+            if (p == IntPtr.Zero) p = OpenProcess(0x0400, false, pid);
+            if (p == IntPtr.Zero) return -1;
+            IntPtr tok = IntPtr.Zero;
+            try
+            {
+                if (!OpenProcessToken(p, 0x0008, out tok)) return -1;
+                int len = 0;
+                GetTokenInformation(tok, 25, IntPtr.Zero, 0, out len);
+                if (len <= 0) return -1;
+                IntPtr buf = Marshal.AllocHGlobal(len);
+                try
+                {
+                    int ret = 0;
+                    if (!GetTokenInformation(tok, 25, buf, len, out ret)) return -1;
+                    IntPtr sid = Marshal.ReadIntPtr(buf);
+                    if (sid == IntPtr.Zero) return -1;
+                    byte count = GetSidSubAuthorityCount(sid);
+                    if (count == 0) return -1;
+                    IntPtr sub = GetSidSubAuthority(sid, count - 1);
+                    if (sub == IntPtr.Zero) return -1;
+                    return Marshal.ReadInt32(sub);
+                }
+                finally { Marshal.FreeHGlobal(buf); }
+            }
+            finally { if (tok != IntPtr.Zero) CloseHandle(tok); CloseHandle(p); }
+        }
+
+        public static string Name(int pid)
+        {
+            int r = Rid(pid);
+            if (r < 0) return "unreadable (the process refused to be opened, which usually means it runs higher than this one)";
+            if (r >= 0x5000) return "protected (0x" + r.ToString("X") + ")";
+            if (r >= 0x4000) return "system";
+            if (r >= 0x3000) return "high (elevated)";
+            if (r >= 0x2000) return "medium (normal)";
+            if (r >= 0x1000) return "low";
+            return "untrusted";
+        }
+    }
+
     class MainForm : Form
     {
         BotConfig cfg = new BotConfig();
@@ -139,7 +195,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.2.1";
+            Text = "ESRO Bot 0.2.2";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -479,7 +535,11 @@ namespace EsroBot
                 Append("client", "no game window is open (" + winNote + "); starting the client first");
                 StartClient();
             }
-            else Append("client", "the game is already open, using " + gw.Describe());
+            else
+            {
+                Append("client", "the game is already open, using " + gw.Describe());
+                ReportIntegrity(gw);
+            }
 
             var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\"";
             var psi = new ProcessStartInfo("powershell.exe", args);
@@ -568,6 +628,7 @@ namespace EsroBot
             if (gw != null)
             {
                 Append("client", "found the game window already open, not starting another: " + gw.Describe());
+                ReportIntegrity(gw);
                 SetForegroundWindow(gw.H);
                 return;
             }
@@ -799,6 +860,28 @@ namespace EsroBot
             Append("windows", "what is on screen (" + list.Count + " windows):");
             for (int i = 0; i < list.Count && i < 6; i++)
                 AppendRaw("            " + list[i].Describe() + (list[i].Mine ? "   <- this bot" : ""));
+        }
+
+        // Says plainly which level each side runs at, and refuses to pretend that typing
+        // into a window that cannot receive it will work.
+        void ReportIntegrity(WinInfo gw)
+        {
+            int myPid = Process.GetCurrentProcess().Id;
+            int mine = Integrity.Rid(myPid);
+            int game = Integrity.Rid(gw.Pid);
+            Append("client", "integrity: the game is " + Integrity.Name(gw.Pid) + "; this app is " + Integrity.Name(myPid));
+            if (game >= 0 && mine >= 0 && game > mine)
+            {
+                Append("problem", "the game runs at a higher integrity level than this app, so Windows will drop every click and keystroke the bot sends. Start the game from this app, or run this app as administrator.");
+                SetStatus("Integrity mismatch", Theme.Warn);
+                MessageBox.Show(this,
+                    "The game is running at a higher integrity level than this app.\n\nWindows will ignore the bot's clicks and keystrokes. Close the game and press Start Client here so both run at the same level, or run this app as administrator.",
+                    "EsroBot", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else if (game < 0)
+            {
+                Append("problem", "the game process would not let itself be opened to read its level, which usually means it runs higher than this app");
+            }
         }
 
         IntPtr FindGameWindow()

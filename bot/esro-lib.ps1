@@ -47,6 +47,29 @@ public class W {
       SendInput(2, a, Marshal.SizeOf(typeof(INPUT)));
     }
   }
+  [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
+  [DllImport("user32.dll")] public static extern short VkKeyScan(char c);
+  static void ScanKey(ushort vk, bool down) {
+    ushort sc = (ushort)MapVirtualKey(vk, 0);
+    INPUT[] a = new INPUT[1];
+    a[0].type = 1; a[0].ki.wVk = 0; a[0].ki.wScan = sc;
+    a[0].ki.dwFlags = 0x0008 | (down ? 0u : 0x0002u);
+    SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
+  }
+  // The unicode path above is what an ordinary window reads. A client that reads the
+  // keyboard as raw scan codes ignores it, so this second path presses real scan codes
+  // with the shift state the character needs. Still plain SendInput, nothing clever.
+  public static void TypeTextScan(string s) {
+    foreach (char c in s) {
+      short vk = VkKeyScan(c);
+      if (vk == -1) continue;
+      bool shift = ((vk >> 8) & 1) == 1;
+      if (shift) ScanKey(0x10, true);
+      ScanKey((ushort)(vk & 0xFF), true);
+      ScanKey((ushort)(vk & 0xFF), false);
+      if (shift) ScanKey(0x10, false);
+    }
+  }
   public static void Key(ushort vk) {
     INPUT[] a = new INPUT[2];
     a[0].type = 1; a[0].ki.wVk = vk;
@@ -74,18 +97,72 @@ public class W {
 }
 "@
 
+# The integrity level of a process: Windows lets a window be read from any level, but it
+# silently drops synthetic input that crosses from a lower level to a higher one. Reading
+# both levels is how a "window found, text never arrived" case is told apart from a client
+# that does not read ordinary Windows input at all.
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class Guard {
+  [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool CloseHandle(IntPtr h);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr proc, uint access, out IntPtr token);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool GetTokenInformation(IntPtr token, int cls, IntPtr info, int len, out int ret);
+  [DllImport("advapi32.dll")] static extern byte GetSidSubAuthorityCount(IntPtr sid);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, int index);
+
+  public static int Rid(int pid) {
+    IntPtr p = OpenProcess(0x1000, false, pid);          // PROCESS_QUERY_LIMITED_INFORMATION
+    if (p == IntPtr.Zero) p = OpenProcess(0x0400, false, pid);   // PROCESS_QUERY_INFORMATION
+    if (p == IntPtr.Zero) return -1;
+    IntPtr tok = IntPtr.Zero;
+    try {
+      if (!OpenProcessToken(p, 0x0008, out tok)) return -1;      // TOKEN_QUERY
+      int len = 0;
+      GetTokenInformation(tok, 25, IntPtr.Zero, 0, out len);     // TokenIntegrityLevel
+      if (len <= 0) return -1;
+      IntPtr buf = Marshal.AllocHGlobal(len);
+      try {
+        int ret = 0;
+        if (!GetTokenInformation(tok, 25, buf, len, out ret)) return -1;
+        IntPtr sid = Marshal.ReadIntPtr(buf);
+        if (sid == IntPtr.Zero) return -1;
+        byte count = GetSidSubAuthorityCount(sid);
+        if (count == 0) return -1;
+        IntPtr sub = GetSidSubAuthority(sid, count - 1);
+        if (sub == IntPtr.Zero) return -1;
+        return Marshal.ReadInt32(sub);
+      } finally { Marshal.FreeHGlobal(buf); }
+    } finally { if (tok != IntPtr.Zero) CloseHandle(tok); CloseHandle(p); }
+  }
+
+  public static string Name(int pid) {
+    int r = Rid(pid);
+    if (r < 0) return "unreadable (the process refused to be opened, which usually means it runs higher than this one)";
+    if (r >= 0x5000) return "protected (0x" + r.ToString("X") + ")";
+    if (r >= 0x4000) return "system";
+    if (r >= 0x3000) return "high (elevated)";
+    if (r >= 0x2000) return "medium (normal)";
+    if (r >= 0x1000) return "low";
+    return "untrusted";
+  }
+}
+"@
+
 # Checks that everything this engine needs actually exists before it touches the game.
 # Returns a list of problems; an empty list means the engine is complete.
 function Test-Engine {
   $problems = @()
   if (-not ('W' -as [type])) { return @('the native window type W did not compile') }
+  if (-not ('Guard' -as [type])) { $problems += 'the integrity helper Guard did not compile' }
   foreach ($m in @('mouse_event','PrintWindow','SetForegroundWindow','PostMessage','ShowWindow','GetForegroundWindow','EnumWindows','GetWindowRect','GetWindowText','GetClassName','IsWindowVisible','GetWindowThreadProcessId')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($m in @('TypeText','Key','KeyDown','KeyUp','KeyCombo')) {
+  foreach ($m in @('TypeText','TypeTextScan','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Describe-Window','Test-GameWindow','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Describe-Window','Test-GameWindow','Get-IntegrityLine','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -93,7 +170,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.2.1'
+$script:BotVersion = '0.2.2'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -254,6 +331,27 @@ function Get-SelfPids {
   }
   $script:SelfPids = $set
   return $set
+}
+
+# Both integrity levels in one line, plus whether the other process sits higher than this
+# one. Windows drops synthetic input that crosses upward, so "higher" is the case where
+# typing would silently do nothing.
+function Get-IntegrityLine($otherPid) {
+  $other = -1
+  $mine = -1
+  try { $other = [Guard]::Rid([int]$otherPid) } catch { }
+  try { $mine = [Guard]::Rid([int]$PID) } catch { }
+  $gameName = 'unknown'
+  $myName = 'unknown'
+  try { $gameName = [Guard]::Name([int]$otherPid) } catch { }
+  try { $myName = [Guard]::Name([int]$PID) } catch { }
+  return @{
+    Line = ('integrity: the game is ' + $gameName + '; this bot is ' + $myName)
+    Other = $other
+    Mine = $mine
+    Higher = ($other -ge 0 -and $mine -ge 0 -and $other -gt $mine)
+    Unreadable = ($other -lt 0)
+  }
 }
 
 function Describe-Window($w) {
