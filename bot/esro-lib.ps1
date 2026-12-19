@@ -31,6 +31,30 @@ public class W {
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint attach, uint attachTo, bool join);
+  [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+  public static bool ForceForeground(IntPtr h) {
+    ShowWindow(h, 9);
+    SetForegroundWindow(h);
+    BringWindowToTop(h);
+    System.Threading.Thread.Sleep(300);
+    if (GetForegroundWindow() == h) return true;
+    // Windows refuses SetForegroundWindow to a process that does not own the foreground.
+    // Attaching to the foreground thread's input queue is the documented way round it.
+    IntPtr fg = GetForegroundWindow();
+    uint other = 0;
+    GetWindowThreadProcessId(fg, out other);
+    uint mine = GetCurrentThreadId();
+    if (other != 0 && other != mine) {
+      AttachThreadInput(other, mine, true);
+      SetForegroundWindow(h);
+      BringWindowToTop(h);
+      System.Threading.Thread.Sleep(300);
+      AttachThreadInput(other, mine, false);
+    }
+    return GetForegroundWindow() == h;
+  }
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] i, int s);
@@ -193,7 +217,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.3.4'
+$script:BotVersion = '0.3.5'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -608,13 +632,11 @@ function Test-DisconnectBox($handle) {
 # ---------------------------------------------------------------- input
 
 function Set-Foreground($handle) {
-  # Windows often refuses SetForegroundWindow to a background process on the first call,
-  # so this tries a few times and reports what actually happened.
+  # Windows refuses SetForegroundWindow to a process that does not already own the
+  # foreground, so this uses the thread-attach route as well, and says whether it worked.
   for ($i = 0; $i -lt 3; $i++) {
-    [void][W]::ShowWindow($handle, 9)
-    [void][W]::SetForegroundWindow($handle)
+    if ([W]::ForceForeground($handle)) { return $true }
     Start-Sleep -Milliseconds 400
-    if ([W]::GetForegroundWindow() -eq $handle) { return $true }
   }
   return $false
 }

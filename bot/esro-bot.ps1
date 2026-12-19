@@ -572,6 +572,12 @@ function Measure-Screen([string]$label) {
         }
         if ($n -gt 0) { $parts += ($band[0] + ' ' + [int]($sum / $n)) }
       }
+      $overall = 0
+      $n2 = 0
+      foreach ($pv in $parts) { $overall += [int](($pv -split ' ')[1]); $n2++ }
+      if ($n2 -gt 0 -and [int]($overall / $n2) -lt 3) {
+        return 'unavailable: the capture came back black, so PrintWindow could not read this window'
+      }
       return ($parts -join ', ')
     } finally { $bmp.Dispose() }
   } catch { return ('could not measure the screen: ' + $_) }
@@ -631,7 +637,9 @@ function Find-BottomButtons([string]$path) {
 }
 
 function Invoke-CharacterSelect {
-  [void](Assert-Foreground 'selecting the character')
+  if (-not (Assert-Foreground 'selecting the character')) {
+    Write-Action 'character' ('the game window would not take the focus; the window that has it is ' + (Describe-Foreground) + '. posted clicks may still land, so carrying on.')
+  }
   Start-Sleep -Seconds 2
   Save-SessionShot $script:MainWindow 'character-screen'
   $measure = Measure-Screen 'character'
@@ -673,7 +681,12 @@ function Invoke-CharacterSelect {
       return $beforeBtn
     }
     Write-Action 'character' 'the posted click on the found button did nothing; trying it with the real cursor'
-    Invoke-ClientClick $script:Rect $startBtn.x $startBtn.y 'the Start button found in the screenshot' 400
+    if (-not (Set-Foreground $script:MainWindow)) {
+      Write-Action 'character' ('the game window will not take the focus, so a real click would land in ' + (Describe-Foreground) + '; not clicking blind')
+    } else {
+      Invoke-ClientClick $script:Rect $startBtn.x $startBtn.y 'the Start button found in the screenshot' 400
+      Write-Action 'character' ('the cursor had to move for this one: ' + $startBtn.x + ',' + $startBtn.y)
+    }
     if (Wait-ScreenChange $beforeBtn 10 40000) {
       Write-Action 'character' 'the screen moved after the real click on the found button'
       return $beforeBtn
@@ -738,9 +751,28 @@ function Invoke-CharacterSelect {
         Click-Ui $st.key $st.why | Out-Null
       }
       $changed = Wait-ScreenChange $before 8 40000
-      Write-Action 'character' ('candidate ' + $st.key + ' (' + $st.why + '): the screen changed: ' + $changed)
+      Write-Action 'character' ('candidate ' + $st.key + ' (' + $st.why + '), posted click: the screen changed: ' + $changed)
       if ($changed) {
         Write-Action 'character' ('this is the one that moved the screen: ' + $st.key)
+        return $before
+      }
+      if ($st.key -eq 'ENTER') { continue }
+
+      # The character screen's buttons may ignore posted clicks the way the PIN confirm
+      # button does, so the same point gets one real click - but only with the game in front,
+      # or the click lands in whatever window does have the focus.
+      if (-not (Set-Foreground $script:MainWindow)) {
+        Write-Action 'character' ('the game window will not take the focus, so a real click would land in ' + (Describe-Foreground) + '; skipping the real click for this candidate')
+        continue
+      }
+      $pt2 = Resolve-Ui $script:Window $st.key
+      Invoke-ClientClick $script:Rect $pt2.x $pt2.y ($st.why + ', with the real cursor') 400
+      Write-Action 'character' ('the posted click did not move the screen, so the cursor had to move for this one: ' + $st.key + ' at ' + $pt2.x + ',' + $pt2.y)
+      $changed2 = Wait-ScreenChange $before 8 40000
+      Write-Action 'character' ('candidate ' + $st.key + ' (' + $st.why + '), real click: the screen changed: ' + $changed2)
+      if ($changed2) {
+        $script:ClickMode = 'physical'
+        Write-Action 'character' 'this screen ignores posted clicks, so every later click in this run will move the cursor and say so'
         return $before
       }
     }
