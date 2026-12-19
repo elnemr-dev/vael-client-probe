@@ -85,7 +85,7 @@ function Test-Engine {
   foreach ($m in @('TypeText','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Describe-Window','Test-GameWindow','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -93,7 +93,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.1.0'
+$script:BotVersion = '0.2.1'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -226,28 +226,74 @@ function Get-TopWindows {
     [void][W]::GetWindowThreadProcessId($h, [ref]$procId)
     $pname = ''
     try { $pname = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName } catch { }
-    $list.Add([pscustomobject]@{ H = $h; Title = $sb.ToString(); Class = $cb2.ToString(); W = $w; Hh = $hh; L = $r.L; T = $r.T; Pid = $procId; Proc = $pname })
+    $list.Add([pscustomobject]@{ H = $h; Title = $sb.ToString(); Class = $cb2.ToString(); W = $w; Hh = $hh; L = $r.L; T = $r.T; Pid = $procId; Proc = $pname; Vis = $true })
     return $true
   }
   [void][W]::EnumWindows($cb, [IntPtr]::Zero)
   return $list
 }
 
-# Finds the game window without depending on one exact process or class name: the ESRO
-# client's class is MaxiGuard and its title carries the character and the server, so the
-# match is scored on the process we started, the class, the title and the process name,
-# and the largest window wins.
+# The processes that can never be the game: this engine, the app that started it, and the
+# shells around them. The bot's own window title says "ESRO BOT", so any search that only
+# reads window text finds the bot itself and then waits for a login form that never comes.
+# The exclusion is by process id, not by text.
+function Get-SelfPids {
+  if ($script:SelfPids) { return $script:SelfPids }
+  $set = New-Object System.Collections.Generic.List[int]
+  $set.Add([int]$PID)
+  $cur = [int]$PID
+  for ($i = 0; $i -lt 5; $i++) {
+    $parent = 0
+    try {
+      $row = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $cur) -ErrorAction Stop
+      if ($row) { $parent = [int]$row.ParentProcessId }
+    } catch { $parent = 0 }
+    if ($parent -le 0) { break }
+    if ($set.Contains($parent)) { break }
+    $set.Add($parent); $cur = $parent
+  }
+  $script:SelfPids = $set
+  return $set
+}
+
+function Describe-Window($w) {
+  if (-not $w) { return 'nothing' }
+  return ('pid ' + $w.Pid + ' ' + $w.Proc + ', class "' + $w.Class + '", ' + $w.W + 'x' + $w.Hh + ', title "' + $w.Title + '"')
+}
+
+# A game window is the client's own window: class MaxiGuard, process SRO_Client_VTX or
+# sro_client. The launcher's window is not it, and neither is anything this bot owns.
+function Test-GameWindow($w, $selfPids, $searchStart) {
+  if (-not $w) { return $false }
+  if (-not $w.Vis) { return $false }
+  if ($w.W -lt 400 -or $w.Hh -lt 300) { return $false }
+  if ($w.Pid -le 0) { return $false }
+  if ($selfPids -contains $w.Pid) { return $false }
+  if ($w.Proc -match '(?i)^(esro_?bot|powershell|pwsh|conhost|cmd|windowsterminal|explorer|wscript)$') { return $false }
+  # a window whose process started after this search began cannot be the one we want
+  try {
+    $p = Get-Process -Id $w.Pid -ErrorAction Stop
+    if ($p.StartTime -gt $searchStart.AddSeconds(1)) { return $false }
+  } catch { }
+  if ($w.Class -match '(?i)maxiguard') { return $true }
+  if ($w.Proc -match '(?i)sro_?client|vtx|macroautologin|maxiguard|replacer') { return $true }
+  return $false
+}
+
+# Finds the game window without depending on one exact process or class name. The match is
+# scored on the class and the process name, and the largest candidate wins.
 function Find-GameWindow([int]$preferPid = 0) {
+  $searchStart = Get-Date
+  $selfPids = @(Get-SelfPids)
   $best = $null
   $bestScore = 0
   foreach ($w in @(Get-TopWindows)) {
-    $score = 0
-    if ($preferPid -gt 0 -and $w.Pid -eq $preferPid) { $score += 100 }
+    if (-not (Test-GameWindow $w $selfPids $searchStart)) { continue }
+    $score = [int](($w.W * $w.Hh) / 100000)
     if ($w.Class -match '(?i)maxiguard') { $score += 60 }
-    if (($w.Class + ' ' + $w.Title) -match '(?i)sro|esro|silk|maxiguard') { $score += 40 }
-    if ($w.Proc -match '(?i)sro|client|vtx|silk') { $score += 30 }
-    if ($score -le 0) { continue }
-    $score = $score + [int](($w.W * $w.Hh) / 100000)
+    if ($w.Proc -match '(?i)sro_?client') { $score += 50 }
+    if ($w.Proc -match '(?i)vtx') { $score += 50 }
+    if ($preferPid -gt 0 -and $w.Pid -eq $preferPid) { $score += 100 }
     if ($score -gt $bestScore) { $bestScore = $score; $best = $w }
   }
   return $best
@@ -255,13 +301,16 @@ function Find-GameWindow([int]$preferPid = 0) {
 
 function Dump-Windows([string]$why) {
   try {
+    $self = @(Get-SelfPids)
     $wins = @(Get-TopWindows | Sort-Object -Property @{Expression = { $_.W * $_.Hh }} -Descending)
     Write-Action 'windows' ('what is on screen ' + $why + ' (' + $wins.Count + ' windows):')
     $n = 0
     foreach ($w in $wins) {
       $n = $n + 1
-      if ($n -gt 8) { break }
-      Write-Action 'windows' ('   ' + $w.Proc + '  class=' + $w.Class + '  ' + $w.W + 'x' + $w.Hh + '  title="' + $w.Title + '"')
+      if ($n -gt 10) { break }
+      $mine = ''
+      if ($self -contains $w.Pid) { $mine = '   <- this bot' }
+      Write-Action 'windows' ('   pid ' + $w.Pid + '  ' + $w.Proc + '  class="' + $w.Class + '"  ' + $w.W + 'x' + $w.Hh + '  title="' + $w.Title + '"' + $mine)
     }
   } catch { Write-Detail ('window dump failed ' + $_) }
 }

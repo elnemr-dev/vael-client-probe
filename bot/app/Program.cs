@@ -130,6 +130,7 @@ namespace EsroBot
         [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
@@ -138,7 +139,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.2";
+            Text = "ESRO Bot 0.2.1";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -471,11 +472,14 @@ namespace EsroBot
 
             File.WriteAllText(BotConfig.RunConfigPath, cfg.ToEngineJson(cfg.Active), new UTF8Encoding(false));
 
-            if (FindGameWindow() == IntPtr.Zero)
+            string winNote;
+            var gw = FindGameWindowInfo(out winNote);
+            if (gw == null)
             {
-                Append("client", "the game is not running, launching it first");
+                Append("client", "no game window is open (" + winNote + "); starting the client first");
                 StartClient();
             }
+            else Append("client", "the game is already open, using " + gw.Describe());
 
             var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + EngineScript + "\" -ConfigPath \"" + BotConfig.RunConfigPath + "\" -LogsRoot \"" + BotConfig.LogsDir + "\"";
             var psi = new ProcessStartInfo("powershell.exe", args);
@@ -559,13 +563,18 @@ namespace EsroBot
                 return;
             }
             SaveSettings();
-            if (FindGameWindow() != IntPtr.Zero)
+            string winNote;
+            var gw = FindGameWindowInfo(out winNote);
+            if (gw != null)
             {
-                Append("client", "the game is already running");
-                SetForegroundWindow(FindGameWindow());
+                Append("client", "found the game window already open, not starting another: " + gw.Describe());
+                SetForegroundWindow(gw.H);
                 return;
             }
-            // the client itself first, the launcher only as a fallback
+            Append("client", "no game window on screen (" + winNote + "); starting the client");
+            AppendWindowDump();
+            // the launcher first: it patches the client and sets up the gateway the client
+            // needs, and a direct client start lands on "Failed to connect to server (C8)".
             string[] order = new string[] { "Silkroad.exe", "sro_client.exe", "SRO_Client_VTX.exe" };
             bool launched = false;
             foreach (var name in order)
@@ -663,34 +672,140 @@ namespace EsroBot
 
         // ------------------------------------------------------------------ window search
 
-        IntPtr FindGameWindow()
+        class WinInfo
         {
-            // Scored, not exact: the ESRO client's class is MaxiGuard and its title carries
-            // the character and the server, so a strict match misses it.
-            IntPtr best = IntPtr.Zero;
+            public IntPtr H;
+            public int Pid;
+            public string Proc = "", Class = "", Title = "";
+            public int W, Hh;
+            public bool Mine;
+            public string Describe()
+            {
+                return "pid " + Pid + " " + Proc + ", class \"" + Class + "\", " + W + "x" + Hh + ", title \"" + Title + "\"";
+            }
+        }
+
+        static bool IsOurProcessName(string proc)
+        {
+            switch (proc.ToLowerInvariant())
+            {
+                case "esrobot": case "powershell": case "pwsh": case "conhost":
+                case "cmd": case "windowsterminal": case "explorer": case "wscript":
+                    return true;
+            }
+            return false;
+        }
+
+        // The game window is the client's own window. This app's title is "ESRO Bot 0.2.1",
+        // which carries "SRO", so a search that only reads window text picks the bot itself
+        // and then waits for a login form that will never appear. The exclusion is by process
+        // id and window handle, never by narrowing the text: a candidate must be visible,
+        // must belong to a process that is not this app and not one of its shells, must not
+        // have been started after the search began, and must look like the client
+        // (class MaxiGuard, or process SRO_Client_VTX / sro_client / MacroAutoLogin).
+        WinInfo FindGameWindowInfo(out string note)
+        {
+            DateTime searchStart = DateTime.UtcNow;
+            int selfPid = Process.GetCurrentProcess().Id;
+            IntPtr selfHandle = Handle;
+            WinInfo best = null;
             int bestScore = 0;
+            int checkedCount = 0, ownCount = 0;
             EnumWindows(delegate (IntPtr h, IntPtr l)
             {
+                if (h == selfHandle) { ownCount++; return true; }
                 if (!IsWindowVisible(h)) return true;
+                RECT r;
+                if (!GetWindowRect(h, out r)) return true;
+                int w = r.R - r.L, hh = r.B - r.T;
+                if (w < 400 || hh < 300) return true;
+                int pid = 0;
+                GetWindowThreadProcessId(h, out pid);
+                if (pid <= 0) return true;
+                if (pid == selfPid) { ownCount++; return true; }
+                string proc = "";
+                DateTime started = DateTime.MinValue;
+                bool haveStart = false;
+                try
+                {
+                    using (var p = Process.GetProcessById(pid))
+                    {
+                        proc = p.ProcessName;
+                        try { started = p.StartTime.ToUniversalTime(); haveStart = true; } catch { }
+                    }
+                }
+                catch { return true; }
+                if (IsOurProcessName(proc)) { ownCount++; return true; }
+                if (haveStart && started > searchStart.AddSeconds(1)) return true;
+                checkedCount++;
+
                 var cls = new StringBuilder(256);
                 GetClassName(h, cls, 256);
                 var ttl = new StringBuilder(256);
                 GetWindowText(h, ttl, 256);
-                RECT r;
-                if (!GetWindowRect(h, out r)) return true;
-                int w = r.R - r.L;
-                int hh = r.B - r.T;
-                if (w < 120 || hh < 120) return true;
-                string both = (cls.ToString() + " " + ttl.ToString()).ToLowerInvariant();
-                int score = 0;
-                if (both.Contains("maxiguard")) score += 60;
-                if (both.Contains("sro") || both.Contains("esro") || both.Contains("silk")) score += 40;
-                if (score <= 0) return true;
-                score += (w * hh) / 100000;
-                if (score > bestScore) { bestScore = score; best = h; }
+                string c = cls.ToString(), t = ttl.ToString();
+                bool isClient = c.ToLowerInvariant().Contains("maxiguard")
+                    || proc.IndexOf("sro", StringComparison.OrdinalIgnoreCase) >= 0
+                    || proc.IndexOf("vtx", StringComparison.OrdinalIgnoreCase) >= 0
+                    || proc.IndexOf("macroautologin", StringComparison.OrdinalIgnoreCase) >= 0
+                    || proc.IndexOf("maxiguard", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!isClient) return true;
+
+                int score = (w * hh) / 100000;
+                if (c.ToLowerInvariant().Contains("maxiguard")) score += 60;
+                if (proc.IndexOf("sro", StringComparison.OrdinalIgnoreCase) >= 0) score += 50;
+                if (proc.IndexOf("vtx", StringComparison.OrdinalIgnoreCase) >= 0) score += 50;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = new WinInfo { H = h, Pid = pid, Proc = proc, Class = c, Title = t, W = w, Hh = hh };
+                }
                 return true;
             }, IntPtr.Zero);
+
+            note = checkedCount + " other window(s) checked, " + ownCount + " skipped as the bot's own";
+            if (best == null) note = "no game window found: " + note;
             return best;
+        }
+
+        // What is on screen, so a failed search names its surroundings instead of leaving
+        // the user to guess. The bot's own windows are marked, not hidden.
+        void AppendWindowDump()
+        {
+            var list = new System.Collections.Generic.List<WinInfo>();
+            int selfPid = Process.GetCurrentProcess().Id;
+            IntPtr selfHandle = Handle;
+            EnumWindows(delegate (IntPtr h, IntPtr l)
+            {
+                if (h == selfHandle || !IsWindowVisible(h)) return true;
+                RECT r;
+                if (!GetWindowRect(h, out r)) return true;
+                int w = r.R - r.L, hh = r.B - r.T;
+                if (w < 200 || hh < 150) return true;
+                int pid = 0;
+                GetWindowThreadProcessId(h, out pid);
+                if (pid <= 0) return true;
+                string proc = "";
+                try { using (var p = Process.GetProcessById(pid)) proc = p.ProcessName; } catch { return true; }
+                var cls = new StringBuilder(256);
+                GetClassName(h, cls, 256);
+                var ttl = new StringBuilder(256);
+                GetWindowText(h, ttl, 256);
+                bool mine = pid == selfPid || IsOurProcessName(proc);
+                list.Add(new WinInfo { H = h, Pid = pid, Proc = proc, Class = cls.ToString(), Title = ttl.ToString(), W = w, Hh = hh, Mine = mine });
+                return true;
+            }, IntPtr.Zero);
+            list.Sort(delegate (WinInfo a, WinInfo b) { return (b.W * b.Hh).CompareTo(a.W * a.Hh); });
+            Append("windows", "what is on screen (" + list.Count + " windows):");
+            for (int i = 0; i < list.Count && i < 6; i++)
+                AppendRaw("            " + list[i].Describe() + (list[i].Mine ? "   <- this bot" : ""));
+        }
+
+        IntPtr FindGameWindow()
+        {
+            string note;
+            var w = FindGameWindowInfo(out note);
+            return w == null ? IntPtr.Zero : w.H;
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

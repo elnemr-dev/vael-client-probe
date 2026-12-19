@@ -174,6 +174,7 @@ function Use-GameWindow($win, $proc) {
   $script:Window = $win
   $script:Rect = Get-Rect $win.H
   $geometry = Get-ClientGeometry $win
+  Write-Action 'launch' ('this is the game window: ' + (Describe-Window $win))
   Write-Action 'launch' ('using the game window: ' + $geometry)
   Write-SessionHeader $config $geometry
   Write-Action 'launch' ('every click is computed from this window: ' + $win.W + 'x' + $win.Hh)
@@ -182,15 +183,30 @@ function Use-GameWindow($win, $proc) {
 function Start-Client {
   # 1. anything already up is adopted, never killed: the launcher may be mid-patch.
   $up = Get-GameWindowAny
-  if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
-  if (Get-Process -Name 'Silkroad' -ErrorAction SilentlyContinue) {
-    Write-Action 'launch' 'the launcher is already running; waiting for the game window instead of starting it again'
-    for ($w = 0; $w -lt 36; $w++) {
-      Start-Sleep -Seconds 5
+  if ($up) {
+    Write-Action 'launch' ('the game is already open, using it instead of starting another: ' + (Describe-Window $up.Win))
+    Use-GameWindow $up.Win $up.Proc
+    return $true
+  }
+  Write-Action 'launch' 'no game window is on screen yet'
+  # a launcher or a client already on its way up is left alone: it may be patching or loading
+  $starting = @(Get-Process -Name 'Silkroad', 'sro_client', 'SRO_Client_VTX' -ErrorAction SilentlyContinue)
+  if ($starting.Count -gt 0) {
+    $names = (($starting | ForEach-Object { $_.ProcessName + ' (pid ' + $_.Id + ')' }) -join ', ')
+    Write-Action 'launch' ('these are already running: ' + $names + '; waiting for the game window instead of starting anything again')
+    for ($w = 0; $w -lt 90; $w++) {
+      Start-Sleep -Seconds 2
       $up = Get-GameWindowAny
-      if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
+      if ($up) {
+        Write-Action 'launch' ('the game window came up: ' + (Describe-Window $up.Win))
+        Use-GameWindow $up.Win $up.Proc
+        return $true
+      }
+      if (($w % 15) -eq 0) { Dump-Windows ('while waiting for a window from ' + $names) }
+      $still = @(Get-Process -Name 'Silkroad', 'sro_client', 'SRO_Client_VTX' -ErrorAction SilentlyContinue)
+      if ($still.Count -eq 0) { Write-Action 'launch' 'they all exited without showing a game window'; break }
     }
-    Write-Action 'launch' 'nothing appeared after three minutes of waiting'
+    Write-Action 'launch' 'no game window after three minutes of waiting'
   }
 
   Stop-GameProcesses
@@ -546,7 +562,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
