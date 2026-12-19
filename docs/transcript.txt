@@ -474,3 +474,9 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\after_confirm_2.png 1x1
    040a928..1f5c17d  main -> main
 evidence pushed: after-confirm
 saved D:\a\vael-client-probe\vael-client-probe\docs\field_quiet_1.png 1x1
+[main 35336c5] stage field-quiet
+ 3 files changed, 7 insertions(+)
+   1f5c17d..35336c5  main -> main
+evidence pushed: field-quiet
+opening the macro panel outside the city
+saved D:\a\vael-client-probe\vael-client-probe\docs\macro_field_1.png 1x1
