@@ -136,3 +136,18 @@ it counts only when the traffic shows it: the 0x7074 with that target's id, the 
 Measured on his captures: 0x7074 carries [u16 counter][01][04][u32 skill][01][u32 target];
 the server answers with 0xb074 carrying 00 00 01 01 on both observed attacks. His two skills,
 10111 and 10239, are the same numbers as lskill0 and lskill1 in his old bot's config.
+
+## What the client's protection is (2026-12-20)
+
+MaxiGuard.dll carries an enigmaprotector.com string, so the guard is packed with Enigma
+Protector. That explains why nothing readable sits inside it, and it is worth remembering
+before anyone plans to read strings out of the guard again.
+
+The folder also holds both SRO_Client.exe and SRO_Client_VTX.exe; which one the launcher runs
+is recorded in every session log ("the client command line" line), so the log answers it
+rather than a guess.
+
+The server address is not in any text file the search could see. The one configuration-shaped
+hit is alconfig.txt beside MacroAutoLogin.exe, which carries 18017 as a 16-bit big-endian
+value. Everything else the byte search found was the two-byte pattern 0x46 0x61 occurring by
+chance in dlls, exes, jpgs and the archives.

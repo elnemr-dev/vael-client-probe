@@ -444,6 +444,11 @@ function Initialize-EsroNet {
     $etw = $script:EsroEtwSource -replace '(?m)^using [^;]+;\s*$', ''
     $source = $source + "`n" + $etw
   }
+  if ($script:EsroRelaySource) {
+    # and the relay, which owns the byte stream when the client is pointed at it
+    $relay = $script:EsroRelaySource -replace '(?m)^using [^;]+;\s*$', ''
+    $source = $source + "`n" + $relay
+  }
   Add-Type -TypeDefinition $source -Language CSharp
 }
 
@@ -562,6 +567,7 @@ function Initialize-Pktmon([int]$port) {
   } catch { Write-Net ('adapters: could not be listed: ' + $_.Exception.Message) }
 
   $script:NetComp = 'all'
+  if ($script:RelayActive) { return '' }
   if ($script:SessionDir) {
     Write-Net ('the raw captures from this run are kept in ' + (Join-Path $script:SessionDir 'captures') + ' so the traffic can be read again afterwards; up to 80 cycles are kept')
   }

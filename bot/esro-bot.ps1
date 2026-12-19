@@ -26,6 +26,7 @@ $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-lib.ps1')
 . (Join-Path $here 'esro-net.ps1')
+. (Join-Path $here 'esro-relay.ps1')
 
 # ---------------------------------------------------------------- config
 
@@ -1364,6 +1365,30 @@ try {
     }
     # Start reading the client's own connection. This line was missing, which is why the
     # reading window in his log ran with no reader behind it and printed nothing at all.
+    # The relay is started before anything else touches the client, because the client has to
+    # find it already listening. It is off unless the config turns it on.
+    if (-not $script:RelayActive -and $config.relay -and $config.relay.enabled -and $config.relay.serverHost) {
+      try {
+        Initialize-EsroNet
+        $script:Relay = New-Object EsroRelay
+        $script:Relay.Start([int]$config.relay.listenPort, $config.relay.serverHost, [int]$config.relay.serverPort)
+        $script:RelayActive = $true
+        Write-Action 'relay' ('listening on ' + $script:Relay.ListenOn + ' and forwarding to ' + $script:Relay.Target + '; the client must be pointed at this address for it to be used')
+      } catch {
+        Write-Action 'relay' ('the relay did not start (' + $_.Exception.Message + '); the run carries on without it')
+        $script:RelayActive = $false
+      }
+    }
+    # If the client has been pointed at the relay, the relay is the reader: it owns the byte
+    # stream, so there are no capture cycles and nothing to inject into.
+    if ($script:RelayActive -and -not $script:Net) {
+      try {
+        Initialize-EsroNet
+        $script:Net = New-Object EsroNet
+        $script:Net.StartPassive('127.0.0.1', [int]$config.relay.listenPort, $config.relay.serverHost, [int]$config.relay.serverPort)
+        Write-Net $script:Relay.Status()
+      } catch { Write-Action 'net' ('the relay reader could not start (' + $_.Exception.Message + ')') }
+    }
     if (-not $script:Net -and $script:MainProcess) {
       try { Write-Net (Start-EsroNet $script:MainProcess.Id) }
       catch { Write-Action 'net' ('the reader could not start (' + $_.Exception.Message + '); the run carries on without it') }

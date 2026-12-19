@@ -7,7 +7,7 @@
     <RootNamespace>EsroBot</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>esro.ico</ApplicationIcon>
-    <Version>0.7.2</Version>
+    <Version>0.7.3</Version>
     <Company>EsroBot</Company>
     <Product>ESRO Bot</Product>
     <DebugType>none</DebugType>
@@ -23,5 +23,7 @@
     <EmbeddedResource Include="engine\esro-bot.ps1" LogicalName="esro-bot.ps1" />
     <EmbeddedResource Include="engine\esro-lib.ps1" LogicalName="esro-lib.ps1" />
     <EmbeddedResource Include="engine\esro-net.ps1" LogicalName="esro-net.ps1" />
+    <EmbeddedResource Include="engine\esro-etw.ps1" LogicalName="esro-etw.ps1" />
+    <EmbeddedResource Include="engine\esro-relay.ps1" LogicalName="esro-relay.ps1" />
   </ItemGroup>
 </Project>
