@@ -14,17 +14,20 @@ import argparse
 
 
 def read_pcap(path):
+    """Return (list of (ts, usec, frame), linktype). Handles classic pcap and pcapng."""
     with open(path, 'rb') as f:
         data = f.read()
     if len(data) < 24:
         return [], 0
+    if data[:4] == b'\x0a\x0d\x0d\x0a':
+        return read_pcapng(data)
     magic = data[:4]
     if magic == b'\xd4\xc3\xb2\xa1':
         endian = '<'
     elif magic == b'\xa1\xb2\xc3\xd4':
         endian = '>'
     elif magic == b'\x4d\x3c\xb2\xa1':
-        endian = '<'  # nanosecond, little endian
+        endian = '<'
     elif magic == b'\xa1\xb2\x3c\x4d':
         endian = '>'
     else:
@@ -40,6 +43,37 @@ def read_pcap(path):
         out.append((ts, tu, data[pos:pos + caplen]))
         pos += caplen
     return out, linktype
+
+
+def read_pcapng(data):
+    pos = 0
+    endian = '<'
+    linktypes = []
+    out = []
+    while pos + 12 <= len(data):
+        btype = struct.unpack(endian + 'I', data[pos:pos + 4])[0]
+        if data[pos:pos + 4] == b'\x0a\x0d\x0d\x0a':
+            bom = data[pos + 8:pos + 12]
+            if bom == b'\x4d\x3c\x2b\x1a':
+                endian = '<'
+            elif bom == b'\x1a\x2b\x3c\x4d':
+                endian = '>'
+            btype = 0x0a0d0d0a
+        blen = struct.unpack(endian + 'I', data[pos + 4:pos + 8])[0]
+        if blen < 12 or pos + blen > len(data):
+            break
+        body = data[pos + 8:pos + blen - 4]
+        if btype == 1 and len(body) >= 8:
+            lt = struct.unpack(endian + 'H', body[0:2])[0]
+            linktypes.append(lt)
+        elif btype == 6 and len(body) >= 20:
+            iface, ts_high, ts_low, caplen, origlen = struct.unpack(endian + 'IIIII', body[0:20])
+            ts = ((ts_high << 32) | ts_low) / 1000000.0
+            pkt = body[20:20 + caplen]
+            out.append((int(ts), int(round((ts - int(ts)) * 1000000)), pkt))
+        pos += blen
+    lt = linktypes[0] if linktypes else 1
+    return out, lt
 
 
 def tcp_payload(frame, linktype):
