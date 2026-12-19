@@ -2,111 +2,169 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+using EsroPk2;
 
 namespace EsroServerFind
 {
-    // Finds where the client gets its server address from. It reads files and writes one
-    // report; it never writes to them, and it never touches the game process.
+    // Finds where the client gets its server address from. Read only: it opens files and the
+    // registry, writes one report, and never modifies anything.
     static class Program
     {
         static readonly List<string> report = new List<string>();
         static void W(string s) { Console.WriteLine(s); report.Add(s); }
 
+        static byte[] IpBytes(string ip)
+        {
+            var parts = ip.Split('.');
+            var b = new byte[4];
+            for (int i = 0; i < 4; i++) b[i] = byte.Parse(parts[i]);
+            return b;
+        }
+
+        static int Find(byte[] hay, byte[] needle)
+        {
+            for (int i = 0; i + needle.Length <= hay.Length; i++)
+            {
+                bool ok = true;
+                for (int j = 0; j < needle.Length; j++) if (hay[i + j] != needle[j]) { ok = false; break; }
+                if (ok) return i;
+            }
+            return -1;
+        }
+
         static void Main(string[] args)
         {
             try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
             string folder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
-            if (args.Length > 0 && args[0] == "-folder" && args.Length > 1) folder = args[1];
+            if (args.Length > 1 && args[0] == "-folder") folder = args[1];
 
-            W("EsroServerFind 1.0");
+            W("EsroServerFind 2.0");
             W("folder: " + folder);
             W("");
-            if (!Directory.Exists(folder)) { W("that folder does not exist."); Pause(); return; }
 
-            // The address and port this client actually connects to, as seen in the traffic.
-            string[] needles = new string[] { "51.254.3.210", "18017", "254.3.210" };
-            var hits = new List<string>();
+            string ip = "51.254.3.210";
+            int port = 18017;
+            byte[] ipLe = IpBytes(ip); Array.Reverse(ipLe);          // network order as written
+            byte[] ipPlain = IpBytes(ip);
+            byte[] ipRev = (byte[])ipPlain.Clone(); Array.Reverse(ipRev);
+            byte[] portLe = new byte[] { (byte)(port & 0xff), (byte)(port >> 8) };
+            byte[] portBe = new byte[] { (byte)(port >> 8), (byte)(port & 0xff) };
 
-            string[] files;
+            string[] files = new string[0];
             try { files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories); }
-            catch (Exception e) { W("could not list the folder: " + e.Message); Pause(); return; }
-
+            catch (Exception e) { W("could not list the folder: " + e.Message); }
             W("files in the folder tree: " + files.Length);
-            W("looking for the server address and port in every file, text or binary, as ASCII and as UTF-16");
             W("");
 
+            W("--- 1. the address as raw bytes, in every byte order, and the port as 16-bit");
+            int byteHits = 0;
             foreach (var f in files)
             {
-                long len = 0;
-                try { len = new FileInfo(f).Length; } catch { continue; }
-                if (len > 64L * 1024 * 1024) continue;
-                byte[] data;
-                try { data = File.ReadAllBytes(f); } catch { continue; }
-                string ascii = Encoding.ASCII.GetString(data);
-                string uni = Encoding.Unicode.GetString(data);
-                foreach (var needle in needles)
+                long len = 0; try { len = new FileInfo(f).Length; } catch { continue; }
+                if (len > 96L * 1024 * 1024) continue;
+                byte[] data; try { data = File.ReadAllBytes(f); } catch { continue; }
+                var hits = new List<string>();
+                if (Find(data, ipPlain) >= 0) hits.Add("address, network order");
+                if (Find(data, ipRev) >= 0) hits.Add("address, reversed");
+                bool p1 = Find(data, portBe) >= 0, p2 = Find(data, portLe) >= 0;
+                if (p1) hits.Add("port 18017 big-endian");
+                if (p2) hits.Add("port 18017 little-endian");
+                if (hits.Count > 0)
                 {
-                    int i = ascii.IndexOf(needle, StringComparison.Ordinal);
-                    if (i >= 0)
+                    byteHits++;
+                    W("HIT " + f);
+                    W("   " + string.Join(", ", hits.ToArray()));
+                }
+            }
+            if (byteHits == 0) W("   nothing: the address does not appear as raw bytes in any file either");
+
+            W("");
+            W("--- 2. hostname-shaped strings that could be the server");
+            var seen = new HashSet<string>();
+            var re = new Regex(@"[A-Za-z0-9][A-Za-z0-9\-\.]{3,60}\.(com|net|org|info|biz|ru|tr|eg|to|io|gg|xyz|online|site|pw|tk|co|me)", RegexOptions.IgnoreCase);
+            foreach (var f in files)
+            {
+                long len = 0; try { len = new FileInfo(f).Length; } catch { continue; }
+                if (len > 96L * 1024 * 1024) continue;
+                byte[] data; try { data = File.ReadAllBytes(f); } catch { continue; }
+                string text = Encoding.ASCII.GetString(data);
+                foreach (Match m in re.Matches(text))
+                {
+                    string s = m.Value.ToLowerInvariant();
+                    if (!seen.Add(s)) continue;
+                    W("   " + s + "   in " + f);
+                }
+            }
+            if (seen.Count == 0) W("   nothing that looks like a hostname");
+
+            W("");
+            W("--- 3. the registry");
+            string[] keys = new string[] {
+                @"SOFTWARE\\Silkroad", @"SOFTWARE\\Joymax", @"SOFTWARE\\ESRO", @"SOFTWARE\\WOW6432Node\\Silkroad",
+                @"SOFTWARE\\WOW6432Node\\Joymax", @"SOFTWARE\\WOW6432Node\\ESRO" };
+            foreach (var root in new RegistryKey[] { Registry.LocalMachine, Registry.CurrentUser })
+            {
+                foreach (var k in keys)
+                {
+                    try
                     {
-                        hits.Add(f);
-                        W("HIT " + f);
-                        W("   as text: " + Snippet(ascii, i, 80));
-                        break;
+                        using (var key = root.OpenSubKey(k))
+                        {
+                            if (key == null) continue;
+                            W("   key " + root.Name + "\\" + k);
+                            foreach (var name in key.GetValueNames())
+                                W("      " + name + " = " + key.GetValue(name));
+                            foreach (var sub in key.GetSubKeyNames()) W("      subkey " + sub);
+                        }
                     }
-                    int j = uni.IndexOf(needle, StringComparison.Ordinal);
-                    if (j >= 0)
-                    {
-                        hits.Add(f);
-                        W("HIT " + f);
-                        W("   as UTF-16: " + Snippet(uni, j, 80));
-                        break;
-                    }
+                    catch { }
                 }
             }
 
             W("");
-            if (hits.Count == 0)
+            W("--- 4. the archives, if the tables are readable");
+            foreach (var name in new string[] { "Media.pk2", "Data.pk2" })
             {
-                W("No file in the folder contains that address or port as text.");
-                W("That means the client does not read it from a plain file in this folder: it is compiled in, or it comes from the server list inside an archive, or it is built at launch.");
+                var p = Path.Combine(folder, name);
+                if (!File.Exists(p)) continue;
+                W("   " + name);
+                try
+                {
+                    using (var pk = new Pk2(p))
+                    {
+                        string unlock = pk.Unlock("169841");
+                        W("      key 169841: " + unlock.Split('\n')[0]);
+                        var lines = new List<string>();
+                        var found = new List<Entry>();
+                        pk.Walk(lines, found, 40);
+                        foreach (var e in found)
+                        {
+                            if (e.Name == null) continue;
+                            var n = e.Name.ToLowerInvariant();
+                            if (n.Contains("division") || n.Contains("gateport") || n.Contains("server"))
+                            {
+                                W("      entry " + e.Name + "  " + e.Size + " bytes");
+                                try
+                                {
+                                    var bytes = pk.ReadFile(e);
+                                    if (bytes != null)
+                                    {
+                                        string txt = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 400));
+                                        W("        " + txt.Replace("\r", " ").Replace("\n", " "));
+                                    }
+                                }
+                                catch (Exception ex) { W("        could not read it: " + ex.Message); }
+                            }
+                        }
+                    }
+                }
+                catch (Exception e) { W("      could not open: " + e.Message); }
             }
-            else
-            {
-                W("Files that contain the address or port: " + hits.Count);
-                foreach (var h in hits) W("   " + h);
-                W("");
-                W("If one of these is a small configuration file, pointing it at 127.0.0.1 is a configuration change and the relay becomes possible. If the hits are only inside executables or archives, it is not.");
-            }
-
-            // Also name the small configuration files that exist, so we know what is there even
-            // when they do not contain the address.
-            W("");
-            W("--- the configuration-shaped files that exist in the folder");
-            string[] names = new string[] { "silkcfg.dat", "divisioninfo.txt", "gateport.txt", "server.ini", "sro.ini", "config.ini", "Silkroad.ini", "silkroad.ini", "Media.pk2", "Data.pk2" };
-            foreach (var n in names)
-            {
-                var p = Path.Combine(folder, n);
-                if (File.Exists(p)) W("   " + n + "  " + new FileInfo(p).Length + " bytes");
-            }
-            foreach (var f in Directory.GetFiles(folder, "*.ini"))
-                W("   " + Path.GetFileName(f) + "  " + new FileInfo(f).Length + " bytes");
 
             Write(folder);
             Pause();
-        }
-
-        static string Snippet(string s, int at, int span)
-        {
-            int a = Math.Max(0, at - 30);
-            int b = Math.Min(s.Length, at + span);
-            var sb = new StringBuilder();
-            for (int i = a; i < b; i++)
-            {
-                char c = s[i];
-                sb.Append(c >= 32 && c < 127 ? c : '.');
-            }
-            return sb.ToString();
         }
 
         static void Write(string folder)
