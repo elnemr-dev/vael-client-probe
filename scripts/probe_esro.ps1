@@ -852,37 +852,51 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     Save-Desktop (Join-Path $docs 'enter_4_screen.png')
     Write-Output 'world-entry sequence done: cs_list, sel_1, enter_1..4 captured'
     Save-Evidence 'world-entry'
-    Write-Output 'in game: quiet capture, then an idle watch with a connection check every 15 seconds'
-    Start-Sleep -Seconds 3
+    Write-Output 'in game: 30 second idle watch with a connection check every 5 seconds'
+    Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'world_quiet_1.png')
     Save-Desktop (Join-Path $docs 'world_quiet_1_screen.png')
     $script:tSession0 = Now-Epoch
     Save-Evidence 'world-quiet'
-    Write-Output ('alive at start: ' + (Test-Alive $proc.Id))
-    for ($k = 1; $k -le 8; $k++) {
-      Start-Sleep -Seconds 15
+    Write-Output ('alive at world entry: ' + (Test-Alive $proc.Id))
+    $script:diedAt = -1
+    for ($k = 1; $k -le 6; $k++) {
+      Start-Sleep -Seconds 5
       $a = Test-Alive $proc.Id
-      Write-Output ('idle t+' + ($k * 15) + 's alive=' + $a)
-      if ($k -eq 4 -or $k -eq 8) { Save-Shot $main.H (Join-Path $docs ('idle_' + $k + '.png')) }
-      if (-not $a) { Write-Output 'connection lost during the idle watch'; break }
+      Write-Output ('idle t+' + ($k * 5) + 's alive=' + $a)
+      if (-not $a) { $script:diedAt = $k * 5; Write-Output ('connection lost while idle at t+' + ($k * 5)); break }
     }
+    Save-Shot $main.H (Join-Path $docs 'idle_30.png')
+    Save-Desktop (Join-Path $docs 'idle_30_screen.png')
     Save-Evidence 'idle-watch'
-    Write-Output 'walking south out of Jangan: ground clicks, captures every 10 steps, connection checked at each capture'
-    $walkXs = @(600,500,700)
-    $walkYs = @(505,520,480)
-    for ($i = 1; $i -le 120; $i++) {
+    if ($script:diedAt -gt 0) {
+      Write-Output 'the link died while idle, so the clicking is not the cause'
+    } else {
+      Write-Output 'survived 30 seconds idle, now walking with human-paced clicks'
+    }
+    $walkPts = @(@(600,505),@(690,485),@(520,515),@(640,500),@(560,530))
+    $rnd = New-Object System.Random
+    $aliveWalk = 0
+    for ($i = 1; $i -le 40; $i++) {
+      if (-not (Test-Alive $proc.Id)) { Write-Output ('connection lost before walk step ' + $i); $aliveWalk = 0; break }
+      $p = $walkPts[$rnd.Next(0, $walkPts.Count)]
       [W]::SetForegroundWindow($main.H) | Out-Null
-      Click-Rel $rr $walkXs[$i % 3] $walkYs[$i % 3] 200
-      Start-Sleep -Milliseconds 1300
+      Click-Rel $rr $p[0] $p[1] ($rnd.Next(60, 160))
+      $aliveWalk = $i
+      $d = $rnd.Next(450, 750)
+      if ($i % 7 -eq 0) { $d = $rnd.Next(1800, 3200) }
+      Start-Sleep -Milliseconds $d
       if ($i % 10 -eq 0) {
         $a = Test-Alive $proc.Id
         Save-Shot $main.H (Join-Path $docs ('walk_out_' + $i + '.png'))
         Write-Output ('walk step ' + $i + ' alive=' + $a)
-        if (-not $a) { Write-Output 'connection lost during the walk'; break }
+        if (-not $a) { Write-Output ('connection lost during the walk at step ' + $i); break }
       }
-      if ($i -eq 60) { Save-Evidence 'walk-out-1' }
     }
+    Write-Output ('walk clicks sent: ' + $aliveWalk)
+    Save-Shot $main.H (Join-Path $docs 'walk_end.png')
     Save-Evidence 'walk-out-1'
+
 
     Start-Sleep -Seconds 2
     Save-Shot $main.H (Join-Path $docs 'field_quiet_1.png')
