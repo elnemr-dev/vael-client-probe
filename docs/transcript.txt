@@ -464,3 +464,30 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: 60 seconds of doing nothing at all, connection checked every 5 seconds
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main d719ac0] stage world-quiet
+ 3 files changed, 111 insertions(+)
+   4834869..d719ac0  main -> main
+evidence pushed: world-quiet
+alive at world entry: True
+idle t+5s alive=True
+idle t+10s alive=True
+idle t+15s alive=True
+idle t+20s alive=True
+idle t+25s alive=True
+idle t+30s alive=True
+idle t+35s alive=True
+idle t+40s alive=True
+idle t+45s alive=True
+idle t+50s alive=True
+idle t+55s alive=False
+LINK DIED at idle t+55
+saved D:\a\vael-client-probe\vael-client-probe\docs\idle_end.png 806x629
+ create mode 100644 docs/idle_end.png
+ create mode 100644 docs/idle_end_screen.png
+   d719ac0..7b9999f  main -> main
+evidence pushed: idle-60
+packet stage done, finishing the run here
+**********************
+PowerShell transcript end
+End time: 20261219101608
+**********************
