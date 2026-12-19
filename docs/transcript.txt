@@ -501,3 +501,30 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 26b3401] stage world-quiet
+ 2 files changed, 22 insertions(+)
+   b210dfa..26b3401  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T17:18:03.767Z LOG world appears dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T17:18:03.989Z LOG capture w0 written dialog=False
+2026-12-19T17:18:04.000Z LOG STAGE Q0: photograph the world
+saved D:\a\vael-client-probe\vael-client-probe\docs\q0_world.png 806x629
+2026-12-19T17:18:04.211Z LOG capture q0_world dialog=False
+2026-12-19T17:18:04.217Z LOG STAGE Q1: bag before
+saved D:\a\vael-client-probe\vael-client-probe\docs\q1_bag_before.png 806x629
+2026-12-19T17:18:06.340Z LOG capture q1_bag_before dialog=False
+2026-12-19T17:18:07.397Z LOG STAGE Q2: macro panel
+saved D:\a\vael-client-probe\vael-client-probe\docs\q2_macro.png 806x629
+2026-12-19T17:18:09.343Z LOG capture q2_macro dialog=False
+2026-12-19T17:18:09.353Z LOG STAGE Q3: Auto-Potion, HP slider aim 70
+saved D:\a\vael-client-probe\vael-client-probe\docs\q3_potion_open.png 806x629
+2026-12-19T17:18:11.611Z LOG capture q3_potion_open dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q3_potion_hp.png 806x629
+2026-12-19T17:18:13.229Z LOG capture q3_potion_hp dialog=False
+2026-12-19T17:18:13.237Z LOG STAGE Q4: MP slider aim 55 on the lower track row
+saved D:\a\vael-client-probe\vael-client-probe\docs\q4_potion_mp.png 806x629
+2026-12-19T17:18:14.752Z LOG capture q4_potion_mp dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\q4_potion_confirmed.png 806x629
+2026-12-19T17:18:16.657Z LOG capture q4_potion_confirmed dialog=False
