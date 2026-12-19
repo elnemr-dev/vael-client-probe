@@ -93,12 +93,11 @@ $client = Join-Path $root 'client'
 $exePath = Join-Path $client 'SRO_Client_VTX.exe'
 
 Step 'state'
-if (-not (Test-Path $exePath)) {
-  $pre = Get-ChildItem -Path $client -Recurse -Filter 'Data.pk2' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($pre -and $pre.DirectoryName -ne $client) {
-    Write-Output ("pre-flattening cached client from " + $pre.DirectoryName)
-    Copy-Item -Path (Join-Path $pre.DirectoryName '*') -Destination $client -Recurse -Force
-  }
+$pre = Get-ChildItem -Path $client -Recurse -Filter 'Data.pk2' -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($pre -and $pre.DirectoryName -ne $client) {
+  Write-Output ("resolved client root from cache: " + $pre.DirectoryName)
+  $client = $pre.DirectoryName
+  $exePath = Join-Path $client 'SRO_Client_VTX.exe'
 }
 Write-Output ("client present: " + (Test-Path $exePath))
 
@@ -130,9 +129,10 @@ if (-not (Test-Path $exePath)) {
   Write-Output ("7z exit=" + $LASTEXITCODE)
   $found = Get-ChildItem -Path $client -Recurse -Filter 'Data.pk2' -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($found -and $found.DirectoryName -ne $client) {
-    Write-Output ("flattening client from " + $found.DirectoryName)
-    Copy-Item -Path (Join-Path $found.DirectoryName '*') -Destination $client -Recurse -Force
-  } else { Write-Output "no nested client folder found" }
+    Write-Output ("resolved client root after extraction: " + $found.DirectoryName)
+    $client = $found.DirectoryName
+    $exePath = Join-Path $client 'SRO_Client_VTX.exe'
+  } else { Write-Output "client files found directly in " + $client }
   Write-Output ("RESOLVED client root=" + $client + " exe=" + $exePath + " present=" + (Test-Path $exePath))
   Remove-Item $rar -Force -ErrorAction SilentlyContinue
 }
