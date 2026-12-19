@@ -7,7 +7,7 @@ $docs = Join-Path $env:GITHUB_WORKSPACE 'docs'
 New-Item -ItemType Directory -Force $docs | Out-Null
 try { Start-Transcript -Path (Join-Path $docs 'transcript.txt') -Force | Out-Null } catch { }
 
-# TEMPORARY raw socket probe, remove after reading the result
+# TEMPORARY raw socket probe v2, remove after reading the result
 & (Join-Path $PSScriptRoot 'pktmon_format_probe.ps1')
 exit 0
 
