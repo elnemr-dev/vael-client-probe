@@ -800,7 +800,7 @@ function Start-EsroWatch {
   $script:Watch.StartPassive('0.0.0.0', 0, '', '')
   $script:Watch.Watch = $true
   Remove-Item $script:WatchEtl, $script:WatchPcap -Force -ErrorAction SilentlyContinue
-  $start = & pktmon start --capture --pkt-size 512 --comp $script:NetComp --file $script:WatchEtl 2>&1
+  $start = & pktmon start --capture --pkt-size 0 --comp $script:NetComp --file $script:WatchEtl 2>&1
   $text = ($start -join ' ')
   $size = 0
   try { $size = (Get-Item $script:WatchEtl -ErrorAction Stop).Length } catch { }
@@ -836,6 +836,14 @@ function Stop-EsroWatch {
   $lines += ('watch finished: ' + $count + ' packet(s) read from ' + $etlSize + ' bytes of capture, ' + $script:Watch.WatchSummary())
   foreach ($l in $script:Watch.DrainWatch()) { $lines += $l }
   foreach ($l in $script:Watch.WatchFlowReport()) { $lines += $l }
+  # The capture is turned into text here and now: no file has to leave the machine for the
+  # gateway connection to be readable.
+  try {
+    $frameText = Write-EsroGatewayFrames -CapturePath $script:WatchPcap -GatewayPort 11101 -AgentPort 18017 -GatewayLimit 120 -AgentLimit 20
+    foreach ($l in ($frameText -split "`r?`n")) { $lines += ('  | ' + $l) }
+  } catch {
+    $lines += ('the frames could not be written out: ' + $_.Exception.Message)
+  }
   try { & pktmon filter remove 2>&1 | Out-Null } catch { }
   foreach ($l in $lines) { Write-Action 'watch' $l }
   $script:Watch = $null

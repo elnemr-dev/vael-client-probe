@@ -30,6 +30,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-redirect.ps1')
 . (Join-Path $here 'esro-gateway.ps1')
 . (Join-Path $here 'esro-hosts.ps1')
+. (Join-Path $here 'esro-frames.ps1')
 
 # ---------------------------------------------------------------- config
 
@@ -1311,7 +1312,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents','Start-EsroGateway','Stop-EsroGateway','Get-EsroGatewayEvents','Add-EsroHostsEntry','Remove-EsroHostsEntry','Get-EsroHostsState')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents','Start-EsroGateway','Stop-EsroGateway','Get-EsroGatewayEvents','Add-EsroHostsEntry','Remove-EsroHostsEntry','Get-EsroHostsState','Write-EsroGatewayFrames')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -1522,6 +1523,9 @@ try {
   # The client is never closed from here. Stop leaves it running, an internal problem leaves
   # it running, and the only thing that closes it is a reconnect that needs a fresh login.
   try { Stop-EsroNet } catch { }
+  # If the watch is still open, close it here too: a run that never reached the world still
+  # holds the gateway connection, and that is exactly the run we most need to read.
+  try { if ($script:Watch) { Write-Action 'watch' (Stop-EsroWatch) } } catch { }
   # Anything this run changed on the machine is put back here, whatever happened above.
   try {
     if ($script:Gateway) { Write-Action 'gateway' ('gateway relay stopped: ' + (Stop-EsroGateway)) }

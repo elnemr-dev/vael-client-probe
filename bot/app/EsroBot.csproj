@@ -28,6 +28,7 @@
     <EmbeddedResource Include="engine\esro-redirect.ps1" LogicalName="esro-redirect.ps1" />
     <EmbeddedResource Include="engine\esro-gateway.ps1" LogicalName="esro-gateway.ps1" />
     <EmbeddedResource Include="engine\esro-hosts.ps1" LogicalName="esro-hosts.ps1" />
+    <EmbeddedResource Include="engine\esro-frames.ps1" LogicalName="esro-frames.ps1" />
     <EmbeddedResource Include="driver\WinDivert.dll" LogicalName="EsroBot.WinDivert.dll" />
     <EmbeddedResource Include="driver\WinDivert64.sys" LogicalName="EsroBot.WinDivert64.sys" />
     <EmbeddedResource Include="driver\windivertctl.exe" LogicalName="EsroBot.windivertctl.exe" />
