@@ -495,6 +495,14 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
   Start-Sleep -Seconds 8
   Save-Shot $main.H (Join-Path $docs 'login_typed.png')
   Save-Desktop (Join-Path $docs 'login_typed_screen.png')
+  Write-Output 'clicking CREATE PIN on the character select screen'
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 539), ([int]$rr.T + 628))
+  Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 150; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+  Start-Sleep -Seconds 3
+  Save-Shot $main.H (Join-Path $docs 'create_pin.png')
+  Save-Desktop (Join-Path $docs 'create_pin_screen.png')
+  Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
   Start-Sleep -Seconds 22
   Save-Shot $main.H (Join-Path $docs 'after.png')
   Save-Desktop (Join-Path $docs 'after_screen.png')
