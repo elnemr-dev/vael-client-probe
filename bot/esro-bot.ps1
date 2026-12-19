@@ -94,6 +94,7 @@ $script:LeaveClientAlone = $false
 $script:InputRefused = $false
 $script:IntegrityBlocked = $false
 $script:NoFocus = $false
+$script:LauncherPid = 0
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
 # measured client window: the middle of it, or one of its edges. The offsets are the
@@ -204,15 +205,18 @@ function Start-Client {
   if ($starting.Count -gt 0) {
     $names = (($starting | ForEach-Object { $_.ProcessName + ' (pid ' + $_.Id + ')' }) -join ', ')
     Write-Action 'launch' ('these are already running: ' + $names + '; waiting for the game window instead of starting anything again')
+    $silk = @($starting | Where-Object { $_.ProcessName -eq 'Silkroad' } | Select-Object -First 1)
+    if ($silk) { $script:LauncherPid = [int]$silk.Id }
     for ($w = 0; $w -lt 90; $w++) {
       Start-Sleep -Seconds 2
+      Write-WindowPoll ($w + 1) ('a window from ' + $names)
       $up = Get-GameWindowAny
       if ($up) {
         Write-Action 'launch' ('the game window came up: ' + (Describe-Window $up.Win))
         Use-GameWindow $up.Win $up.Proc
         return $true
       }
-      if (($w % 15) -eq 0) { Dump-Windows ('while waiting for a window from ' + $names) }
+      if ($w -eq 4 -or $w -eq 29) { Dump-Windows ('while waiting for a window from ' + $names) }
       $still = @(Get-Process -Name 'Silkroad', 'sro_client', 'SRO_Client_VTX' -ErrorAction SilentlyContinue)
       if ($still.Count -eq 0) { Write-Action 'launch' 'they all exited without showing a game window'; break }
     }
@@ -243,15 +247,22 @@ function Start-Client {
     catch { Write-Action 'launch' ($exe + ' would not start: ' + $_.Exception.Message); continue }
 
     $got = $false
+    if ($p) {
+      Write-Action 'launch' ($exe + ' started, pid ' + $p.Id)
+      if ($exe -eq $config.client.launcher) { $script:LauncherPid = [int]$p.Id }
+    } else {
+      Write-Action 'launch' ($exe + ' started but Windows did not give back a process for it')
+    }
     # The launcher patches before it hands over, which can take minutes; a direct client
     # start is either quick or broken.
     $waitTicks = 30
     if ($exe -eq $config.client.launcher) { $waitTicks = 150 }
     for ($t = 0; $t -lt $waitTicks; $t++) {
       Start-Sleep -Seconds 2
+      Write-WindowPoll ($t + 1) ('a window from ' + $exe)
       $up = Get-GameWindowAny $p.Id
       if ($up) { $got = $true; break }
-      if ($t -eq 5 -or $t -eq 15 -or $t -eq 29) { Dump-Windows ('while waiting for ' + $exe + ' at ' + ($t * 2) + 's') }
+      if ($t -eq 4 -or $t -eq 14 -or $t -eq 29) { Dump-Windows ('while waiting for ' + $exe + ' at ' + ($t * 2) + 's') }
       if ($exe -eq $config.client.launcher -and ($t % 15) -eq 0) {
         $lw = @(Get-ClientWindows $p.Id | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
         if ($lw.Count -gt 0) { Write-Action 'launch' ('the launcher window is up: ' + $lw[0].Title + '; waiting for it to hand over to the game') }
@@ -609,7 +620,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {

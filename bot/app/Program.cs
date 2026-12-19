@@ -16,8 +16,19 @@ namespace EsroBot
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // A crash used to leave nothing behind. Anything that escapes now lands in
+            // app.log next to the settings, so the next run can be read afterwards.
+            Application.ThreadException += delegate (object s2, System.Threading.ThreadExceptionEventArgs e2)
+            {
+                MainForm.LogToFile("CRASH " + e2.Exception);
+                MessageBox.Show(e2.Exception.ToString(), "EsroBot");
+            };
+            AppDomain.CurrentDomain.UnhandledException += delegate (object s2, UnhandledExceptionEventArgs e2)
+            {
+                MainForm.LogToFile("CRASH " + e2.ExceptionObject);
+            };
             try { Application.Run(new MainForm()); }
-            catch (Exception ex) { MessageBox.Show(ex.ToString(), "EsroBot"); }
+            catch (Exception ex) { MainForm.LogToFile("CRASH " + ex); MessageBox.Show(ex.ToString(), "EsroBot"); }
         }
     }
 
@@ -167,6 +178,18 @@ namespace EsroBot
 
     class MainForm : Form
     {
+        public static void LogToFile(string line)
+        {
+            try
+            {
+                Directory.CreateDirectory(BotConfig.AppDataDir);
+                File.AppendAllText(Path.Combine(BotConfig.AppDataDir, "app.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + line + Environment.NewLine,
+                    new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
         BotConfig cfg = new BotConfig();
         ListBox lstChars;
         TextBox txtName, txtUser, txtPass, txtPin, txtFolder;
@@ -195,7 +218,7 @@ namespace EsroBot
 
         public MainForm()
         {
-            Text = "ESRO Bot 0.2.3";
+            Text = "ESRO Bot 0.2.4";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Body;
@@ -513,6 +536,17 @@ namespace EsroBot
 
         void StartBot()
         {
+            try { StartBotCore(); }
+            catch (Exception ex)
+            {
+                Append("problem", "the bot could not start: " + ex.Message);
+                LogToFile("StartBot failed: " + ex);
+            }
+        }
+
+        void StartBotCore()
+        {
+            Append("start", "Start Bot pressed");
             if (EngineRunning) { Append("problem", "the bot is already running"); return; }
             Collect();
             var problem = cfg.ValidationMessage(cfg.Active);
@@ -561,6 +595,7 @@ namespace EsroBot
                 engine.Start();
                 engine.BeginOutputReadLine();
                 engine.BeginErrorReadLine();
+                Append("start", "the engine is running as pid " + engine.Id);
             }
             catch (Exception ex)
             {
@@ -569,6 +604,11 @@ namespace EsroBot
             }
             Append("start", "bot started for " + cfg.Active.Display);
             SetStatus("Bot running", Theme.Accent);
+        }
+
+        void PostAppend(string area, string text)
+        {
+            try { BeginInvoke(new Action(delegate { Append(area, text); })); } catch { }
         }
 
         void Post(string line)
@@ -655,7 +695,33 @@ namespace EsroBot
                 }
                 catch (Exception ex) { Append("problem", "could not launch " + name + ": " + ex.Message); }
             }
-            if (!launched) Append("problem", "no client executable was found in the game folder");
+            if (!launched) { Append("problem", "no client executable was found in the game folder"); return; }
+
+            // Watch for the window and say so on every attempt. A wait that prints nothing
+            // is what made the last runs unreadable, so this thread logs even when it finds
+            // nothing, and the engine logs its own wait as well.
+            var watcher = new System.Threading.Thread(PollForWindow);
+            watcher.IsBackground = true;
+            watcher.Start();
+        }
+
+        void PollForWindow()
+        {
+            for (int i = 1; i <= 90; i++)
+            {
+                System.Threading.Thread.Sleep(2000);
+                string note;
+                var w = FindGameWindowInfo(out note);
+                PostAppend("wait", "attempt " + i + " at " + (i * 2) + "s: " + note);
+                if (w != null)
+                {
+                    PostAppend("client", "the game window is up: " + w.Describe());
+                    try { BeginInvoke(new Action(delegate { ReportIntegrity(w); SetStatus("Client running", Theme.Info); })); } catch { }
+                    return;
+                }
+                if (i == 5) { try { BeginInvoke(new Action(AppendWindowDump)); } catch { } }
+            }
+            PostAppend("problem", "no game window after three minutes; the bot keeps looking for it on its own");
         }
 
         void CloseGameWindow()
@@ -697,6 +763,7 @@ namespace EsroBot
 
         void AppendRaw(string line)
         {
+            LogToFile(line);
             if (log == null) return;
             Color color = Theme.Text;
             var l = line.ToLowerInvariant();
@@ -746,17 +813,6 @@ namespace EsroBot
             }
         }
 
-        static bool IsOurProcessName(string proc)
-        {
-            switch (proc.ToLowerInvariant())
-            {
-                case "esrobot": case "powershell": case "pwsh": case "conhost":
-                case "cmd": case "windowsterminal": case "explorer": case "wscript":
-                    return true;
-            }
-            return false;
-        }
-
         // The game window is the client's own window. This app's title is "ESRO Bot 0.2.1",
         // which carries "SRO", so a search that only reads window text picks the bot itself
         // and then waits for a login form that will never appear. The exclusion is by process
@@ -796,7 +852,6 @@ namespace EsroBot
                     }
                 }
                 catch { return true; }
-                if (IsOurProcessName(proc)) { ownCount++; return true; }
                 if (haveStart && started > searchStart.AddSeconds(1)) return true;
                 checkedCount++;
 
@@ -826,6 +881,7 @@ namespace EsroBot
 
             note = checkedCount + " other window(s) checked, " + ownCount + " skipped as the bot's own";
             if (best == null) note = "no game window found: " + note;
+            else note = note + "; best match score " + bestScore + ": " + best.Describe();
             return best;
         }
 
@@ -852,7 +908,7 @@ namespace EsroBot
                 GetClassName(h, cls, 256);
                 var ttl = new StringBuilder(256);
                 GetWindowText(h, ttl, 256);
-                bool mine = pid == selfPid || IsOurProcessName(proc);
+                bool mine = pid == selfPid;
                 list.Add(new WinInfo { H = h, Pid = pid, Proc = proc, Class = cls.ToString(), Title = ttl.ToString(), W = w, Hh = hh, Mine = mine });
                 return true;
             }, IntPtr.Zero);

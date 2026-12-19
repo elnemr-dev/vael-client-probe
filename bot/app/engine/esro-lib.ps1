@@ -162,7 +162,7 @@ function Test-Engine {
   foreach ($m in @('TypeText','TypeTextScan','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Describe-Window','Test-GameWindow','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Get-SelfPids','Get-DescendantPids','Describe-Window','Test-GameWindow','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -170,7 +170,7 @@ function Test-Engine {
 
 # ---------------------------------------------------------------- logging
 
-$script:BotVersion = '0.2.3'
+$script:BotVersion = '0.2.4'
 $script:LogPath = $null
 $script:DetailPath = $null
 $script:SessionDir = $null
@@ -315,11 +315,14 @@ function Get-TopWindows {
 # reads window text finds the bot itself and then waits for a login form that never comes.
 # The exclusion is by process id, not by text.
 function Get-SelfPids {
+  # Only this engine and the app that started it. Not a name blocklist: marking explorer as
+  # ours because its name appeared in a list is how a dump becomes untrustworthy, and how a
+  # real game window could be thrown away one day.
   if ($script:SelfPids) { return $script:SelfPids }
   $set = New-Object System.Collections.Generic.List[int]
   $set.Add([int]$PID)
   $cur = [int]$PID
-  for ($i = 0; $i -lt 5; $i++) {
+  for ($i = 0; $i -lt 2; $i++) {
     $parent = 0
     try {
       $row = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $cur) -ErrorAction Stop
@@ -331,6 +334,31 @@ function Get-SelfPids {
   }
   $script:SelfPids = $set
   return $set
+}
+
+# Every process whose parent chain reaches the launcher we started. The client on his
+# machine is SRO_Client_VTX.exe started by Silkroad.exe, and its name is not something to
+# depend on, so being a child of our launcher is the reliable signal.
+function Get-DescendantPids([int]$rootPid) {
+  $out = New-Object System.Collections.Generic.List[int]
+  if ($rootPid -le 0) { return $out }
+  $table = @{}
+  try {
+    foreach ($row in @(Get-CimInstance Win32_Process -ErrorAction Stop)) {
+      $table[[int]$row.ProcessId] = [int]$row.ParentProcessId
+    }
+  } catch { return $out }
+  foreach ($procId in @($table.Keys)) {
+    $cur = $procId
+    for ($i = 0; $i -lt 8; $i++) {
+      if (-not $table.ContainsKey($cur)) { break }
+      $parent = $table[$cur]
+      if ($parent -eq $rootPid) { $out.Add($procId); break }
+      if ($parent -le 0 -or $parent -eq $cur) { break }
+      $cur = $parent
+    }
+  }
+  return $out
 }
 
 # Both integrity levels in one line, plus whether the other process sits higher than this
@@ -361,19 +389,19 @@ function Describe-Window($w) {
 
 # A game window is the client's own window: class MaxiGuard, process SRO_Client_VTX or
 # sro_client. The launcher's window is not it, and neither is anything this bot owns.
-function Test-GameWindow($w, $selfPids, $searchStart) {
+function Test-GameWindow($w, $selfPids, $searchStart, $launcherPids = @()) {
   if (-not $w) { return $false }
   if (-not $w.Vis) { return $false }
   if ($w.W -lt 400 -or $w.Hh -lt 300) { return $false }
   if ($w.Pid -le 0) { return $false }
   if ($selfPids -contains $w.Pid) { return $false }
-  if ($w.Proc -match '(?i)^(esro_?bot|powershell|pwsh|conhost|cmd|windowsterminal|explorer|wscript)$') { return $false }
   # a window whose process started after this search began cannot be the one we want
   try {
     $p = Get-Process -Id $w.Pid -ErrorAction Stop
     if ($p.StartTime -gt $searchStart.AddSeconds(1)) { return $false }
   } catch { }
   if ($w.Class -match '(?i)maxiguard') { return $true }
+  if ($launcherPids -contains $w.Pid) { return $true }
   if ($w.Proc -match '(?i)sro_?client|vtx|macroautologin|maxiguard|replacer') { return $true }
   return $false
 }
@@ -383,18 +411,35 @@ function Test-GameWindow($w, $selfPids, $searchStart) {
 function Find-GameWindow([int]$preferPid = 0) {
   $searchStart = Get-Date
   $selfPids = @(Get-SelfPids)
+  $launcherPids = @(Get-DescendantPids ([int]$script:LauncherPid))
   $best = $null
   $bestScore = 0
   foreach ($w in @(Get-TopWindows)) {
-    if (-not (Test-GameWindow $w $selfPids $searchStart)) { continue }
+    if (-not (Test-GameWindow $w $selfPids $searchStart $launcherPids)) { continue }
     $score = [int](($w.W * $w.Hh) / 100000)
     if ($w.Class -match '(?i)maxiguard') { $score += 60 }
+    if ($launcherPids -contains $w.Pid) { $score += 50 }
     if ($w.Proc -match '(?i)sro_?client') { $score += 50 }
     if ($w.Proc -match '(?i)vtx') { $score += 50 }
     if ($preferPid -gt 0 -and $w.Pid -eq $preferPid) { $score += 100 }
     if ($score -gt $bestScore) { $bestScore = $score; $best = $w }
   }
   return $best
+}
+
+# One line per poll, so a wait can never be silent again: how many windows were on screen,
+# how many were skipped as our own, how many belong to the launcher, and the best candidate
+# with its score.
+function Write-WindowPoll([int]$n, [string]$what) {
+  $wins = @(Get-TopWindows)
+  $self = @(Get-SelfPids)
+  $desc = @(Get-DescendantPids ([int]$script:LauncherPid))
+  $mine = 0
+  foreach ($w in $wins) { if ($self -contains $w.Pid) { $mine++ } }
+  $best = Find-GameWindow
+  $tail = 'nothing that looks like the game yet'
+  if ($best) { $tail = (Describe-Window $best) }
+  Write-Action 'wait' ('attempt ' + $n + ' for ' + $what + ': ' + $wins.Count + ' window(s) on screen, ' + $mine + ' skipped as our own, ' + $desc.Count + ' from the launcher; best candidate: ' + $tail)
 }
 
 function Dump-Windows([string]$why) {
