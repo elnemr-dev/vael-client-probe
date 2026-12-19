@@ -617,9 +617,17 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     $pinText = [string]$env:ESRO_PIN
     Write-Output ("pin digit count " + $pinText.Length)
     [W]::SetForegroundWindow($main.H) | Out-Null
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 800
+    Write-Output 'clearing the box before typing'
+    for ($c = 1; $c -le 2; $c++) {
+      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 399), ([int]$rr.T + 393))
+      Start-Sleep -Milliseconds 400
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 900
+    }
+    Save-Shot $main.H (Join-Path $docs 'pin_cleared.png')
     $boxSig = Get-RegionSig $main.H 288 232 68 36
-    Write-Output ("box baseline " + $boxSig)
+    Write-Output ("box baseline after clear " + $boxSig)
     $good = 0
     $digitNo = 0
     foreach ($ch in $pinText.ToCharArray()) {
@@ -628,46 +636,43 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
       if (-not $keypad.ContainsKey($key)) { Write-Output ("digit " + $digitNo + " is not on the keypad, stopping"); break }
       $pt = $keypad[$key]
       $done = $false
-      for ($try = 1; $try -le 3; $try++) {
+      for ($try = 1; $try -le 5; $try++) {
         [W]::SetForegroundWindow($main.H) | Out-Null
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0] - 6), ([int]$rr.T + $pt[1] - 6))
+        Start-Sleep -Milliseconds 350
         [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pt[0]), ([int]$rr.T + $pt[1]))
-        Start-Sleep -Milliseconds 300
-        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 140; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
         Start-Sleep -Milliseconds 700
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 300; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Milliseconds 1300
         $now = Get-RegionSig $main.H 288 232 68 36
         $dl = [Math]::Abs($now - $boxSig)
         Write-Output ("digit " + $digitNo + " try " + $try + " box delta=" + $dl)
         if ($dl -gt 40) { $done = $true; $boxSig = $now; $good = $good + 1; break }
-        Start-Sleep -Milliseconds 400
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 420), ([int]$rr.T + 200))
+        Start-Sleep -Milliseconds 600
       }
       Save-Shot $main.H (Join-Path $docs ("pin_digit_" + $digitNo + ".png"))
-      if (-not $done) { Write-Output ("digit " + $digitNo + " did not register after three clicks, stopping"); break }
+      if (-not $done) { Write-Output ("digit " + $digitNo + " did not register after five clicks, stopping"); break }
     }
     Write-Output ("digits registered " + $good + " of " + $pinText.Length)
     if ($good -eq $pinText.Length) {
       [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 293), ([int]$rr.T + 444))
-      Start-Sleep -Milliseconds 250
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 140; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Milliseconds 600
+      Start-Sleep -Milliseconds 400
+      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 250; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+      Start-Sleep -Milliseconds 900
       Save-Shot $main.H (Join-Path $docs 'pin_remember.png')
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 330), ([int]$rr.T + 375))
-      Start-Sleep -Milliseconds 250
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 140; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Seconds 3
-      Save-Shot $main.H (Join-Path $docs 'pin_lock_1.png')
-      Save-Desktop (Join-Path $docs 'pin_lock_1_screen.png')
-      $sigAfter = Get-ShotSig $main.H
-      $backToSelect = [Math]::Abs($sigAfter - $sig0)
-      Write-Output ("after Lock delta_vs_charselect=" + $backToSelect)
-      if ($backToSelect -gt 30000) {
-        Write-Output 'dialog still on screen after Lock; clicking Lock once more'
+      for ($lt = 1; $lt -le 3; $lt++) {
         [W]::SetForegroundWindow($main.H) | Out-Null
         [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 330), ([int]$rr.T + 375))
-        Start-Sleep -Milliseconds 300
-        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 140; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+        Start-Sleep -Milliseconds 500
+        [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 300; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
         Start-Sleep -Seconds 3
-        Save-Shot $main.H (Join-Path $docs 'pin_lock_2.png')
-        Save-Desktop (Join-Path $docs 'pin_lock_2_screen.png')
+        Save-Shot $main.H (Join-Path $docs ("pin_lock_" + $lt + ".png"))
+        Save-Desktop (Join-Path $docs ("pin_lock_" + $lt + "_screen.png"))
+        $sigAfter = Get-ShotSig $main.H
+        $dl2 = [Math]::Abs($sigAfter - $sig0)
+        Write-Output ("lock try " + $lt + " delta_vs_charselect=" + $dl2)
+        if ($dl2 -lt 30000) { Write-Output 'dialog closed, PIN accepted'; break }
       }
     } else {
       Write-Output 'not all digits registered, leaving the PIN dialog untouched'
