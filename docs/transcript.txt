@@ -468,3 +468,18 @@ idle t+20s alive=True
 idle t+25s alive=True
 idle t+30s alive=True
 saved D:\a\vael-client-probe\vael-client-probe\docs\idle_30.png 806x629
+ create mode 100644 docs/idle_30.png
+ create mode 100644 docs/idle_30_screen.png
+   706a943..2b41c95  main -> main
+evidence pushed: idle-watch
+survived 30 seconds idle, now walking with human-paced clicks
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_10.png 806x629
+walk step 10 alive=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_20.png 806x629
+walk step 20 alive=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_30.png 806x629
+walk step 30 alive=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_out_40.png 806x629
+walk step 40 alive=True
+walk clicks sent: 40
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_end.png 806x629
