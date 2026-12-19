@@ -58,6 +58,14 @@ public class W {
     a[0].type = 1; a[0].ki.wVk = vk;
     SendInput(1, a, Marshal.SizeOf(typeof(INPUT)));
   }
+  public static void KeyCombo(ushort mod, ushort vk) {
+    INPUT[] a = new INPUT[4];
+    a[0].type = 1; a[0].ki.wVk = mod;
+    a[1].type = 1; a[1].ki.wVk = vk;
+    a[2].type = 1; a[2].ki.wVk = vk; a[2].ki.dwFlags = 0x0002;
+    a[3].type = 1; a[3].ki.wVk = mod; a[3].ki.dwFlags = 0x0002;
+    SendInput(4, a, Marshal.SizeOf(typeof(INPUT)));
+  }
   public static void KeyUp(ushort vk) {
     INPUT[] a = new INPUT[1];
     a[0].type = 1; a[0].ki.wVk = vk; a[0].ki.dwFlags = 0x0002;
@@ -74,10 +82,10 @@ function Test-Engine {
   foreach ($m in @('mouse_event','PrintWindow','SetForegroundWindow','PostMessage','ShowWindow','GetForegroundWindow','EnumWindows','GetWindowRect','GetWindowText','GetClassName','IsWindowVisible','GetWindowThreadProcessId')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($m in @('TypeText','Key','KeyDown','KeyUp')) {
+  foreach ($m in @('TypeText','Key','KeyDown','KeyUp','KeyCombo')) {
     if (-not ([W].GetMethod($m))) { $problems += ('W.' + $m + ' is missing') }
   }
-  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock')) {
+  foreach ($f in @('Write-Action','Write-Detail','Start-Logging','Get-GameWindow','Test-DisconnectBox','Invoke-ClientClick','Measure-SliderRow','Save-Shot','Get-ShotSignature','Get-Sock','Get-RegionSig','Test-RedStatusLine','Find-ClientLogText')) {
     if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $problems += ('function ' + $f + ' is missing') }
   }
   return $problems
@@ -200,6 +208,64 @@ function Get-ClientWindows($processId) {
   return $found
 }
 
+# Every visible top-level window worth looking at, with its process, class, title and size.
+function Get-TopWindows {
+  $list = New-Object System.Collections.Generic.List[object]
+  $cb = [W+EnumProc]{
+    param($h, $l)
+    if (-not [W]::IsWindowVisible($h)) { return $true }
+    $sb = New-Object System.Text.StringBuilder 256
+    [void][W]::GetWindowText($h, $sb, 256)
+    $cb2 = New-Object System.Text.StringBuilder 256
+    [void][W]::GetClassName($h, $cb2, 256)
+    $r = New-Object W+RECT
+    [void][W]::GetWindowRect($h, [ref]$r)
+    $w = $r.R - $r.L; $hh = $r.B - $r.T
+    if ($w -lt 120 -or $hh -lt 120) { return $true }
+    $procId = 0
+    [void][W]::GetWindowThreadProcessId($h, [ref]$procId)
+    $pname = ''
+    try { $pname = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName } catch { }
+    $list.Add([pscustomobject]@{ H = $h; Title = $sb.ToString(); Class = $cb2.ToString(); W = $w; Hh = $hh; L = $r.L; T = $r.T; Pid = $procId; Proc = $pname })
+    return $true
+  }
+  [void][W]::EnumWindows($cb, [IntPtr]::Zero)
+  return $list
+}
+
+# Finds the game window without depending on one exact process or class name: the ESRO
+# client's class is MaxiGuard and its title carries the character and the server, so the
+# match is scored on the process we started, the class, the title and the process name,
+# and the largest window wins.
+function Find-GameWindow([int]$preferPid = 0) {
+  $best = $null
+  $bestScore = 0
+  foreach ($w in @(Get-TopWindows)) {
+    $score = 0
+    if ($preferPid -gt 0 -and $w.Pid -eq $preferPid) { $score += 100 }
+    if ($w.Class -match '(?i)maxiguard') { $score += 60 }
+    if (($w.Class + ' ' + $w.Title) -match '(?i)sro|esro|silk|maxiguard') { $score += 40 }
+    if ($w.Proc -match '(?i)sro|client|vtx|silk') { $score += 30 }
+    if ($score -le 0) { continue }
+    $score = $score + [int](($w.W * $w.Hh) / 100000)
+    if ($score -gt $bestScore) { $bestScore = $score; $best = $w }
+  }
+  return $best
+}
+
+function Dump-Windows([string]$why) {
+  try {
+    $wins = @(Get-TopWindows | Sort-Object -Property @{Expression = { $_.W * $_.Hh }} -Descending)
+    Write-Action 'windows' ('what is on screen ' + $why + ' (' + $wins.Count + ' windows):')
+    $n = 0
+    foreach ($w in $wins) {
+      $n = $n + 1
+      if ($n -gt 8) { break }
+      Write-Action 'windows' ('   ' + $w.Proc + '  class=' + $w.Class + '  ' + $w.W + 'x' + $w.Hh + '  title="' + $w.Title + '"')
+    }
+  } catch { Write-Detail ('window dump failed ' + $_) }
+}
+
 function Get-GameWindow($processId) {
   $wins = Get-ClientWindows $processId
   $cand = $wins | Where-Object { $_.Vis -and $_.W -gt 400 -and $_.Hh -gt 300 } | Sort-Object -Property @{Expression={$_.W * $_.Hh}} -Descending
@@ -218,6 +284,30 @@ function Save-Shot($handle, $path) {
   $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
   $bmp.Dispose()
   Write-Detail ('shot ' + $path + ' ' + $w + 'x' + $h)
+}
+
+function Get-RegionSig($handle, $rx, $ry, $rw, $rh) {
+  try {
+    $r = New-Object W+RECT
+    [void][W]::GetWindowRect($handle, [ref]$r)
+    $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [void][W]::PrintWindow($handle, $hdc, 2)
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $sum = [int64]0
+    $x0 = [Math]::Max([int]$rx, 0); $y0 = [Math]::Max([int]$ry, 0)
+    $x1 = [Math]::Min([int]($rx + $rw), $w - 1); $y1 = [Math]::Min([int]($ry + $rh), $h - 1)
+    for ($y = $y0; $y -lt $y1; $y += 2) {
+      for ($x = $x0; $x -lt $x1; $x += 2) {
+        $px = $bmp.GetPixel($x, $y)
+        $sum += ($px.R + 2 * $px.G + 3 * $px.B)
+      }
+    }
+    $bmp.Dispose()
+    return $sum
+  } catch { return [int64]0 }
 }
 
 function Save-SessionShot($handle, [string]$name) {
@@ -354,6 +444,47 @@ function Get-GameSocket($processId) {
     if (-not $c) { return 'none' }
     return ((@($c) | ForEach-Object { '' + $_.RemoteAddress + ':' + $_.RemotePort + '=' + $_.State }) -join ',')
   } catch { return 'unknown' }
+}
+
+# True when the bottom strip of the window shows a red status line, which is how the
+# client reports a refused connection on the login screen. No OCR: it looks for the colour.
+function Test-RedStatusLine($handle) {
+  try {
+    $r = New-Object W+RECT
+    [void][W]::GetWindowRect($handle, [ref]$r)
+    $w = [Math]::Max($r.R - $r.L, 1); $h = [Math]::Max($r.B - $r.T, 1)
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [void][W]::PrintWindow($handle, $hdc, 2)
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $red = 0
+    $y0 = [int]($h * 0.86); $y1 = [int]($h * 0.99)
+    $x0 = [int]($w * 0.08); $x1 = [int]($w * 0.92)
+    for ($y = $y0; $y -lt $y1; $y += 2) {
+      for ($x = $x0; $x -lt $x1; $x += 2) {
+        $c = $bmp.GetPixel($x, $y)
+        if ($c.R -gt 130 -and $c.G -lt 90 -and $c.B -lt 90) { $red = $red + 1 }
+      }
+    }
+    $bmp.Dispose()
+    Write-Detail ('red status pixels ' + $red)
+    return ($red -gt 25)
+  } catch { return $false }
+}
+
+# Looks in the client's own recent log files for a line containing the given text.
+function Find-ClientLogText([string]$root, [string]$needle) {
+  try {
+    $cut = (Get-Date).AddMinutes(-20)
+    $files = Get-ChildItem $root -Recurse -Include '*.log','*.txt' -File -ErrorAction SilentlyContinue |
+             Where-Object { $_.LastWriteTime -gt $cut -and $_.Length -lt 20000000 } | Select-Object -First 12
+    foreach ($f in $files) {
+      $hit = Select-String -Path $f.FullName -Pattern $needle -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($hit) { return ($hit.Line.Trim()) }
+    }
+  } catch { }
+  return ''
 }
 
 # The bot calls this name; keep it as the short form of the socket state helper.

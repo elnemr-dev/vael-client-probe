@@ -128,6 +128,7 @@ namespace EsroBot
 
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
         [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
@@ -565,7 +566,7 @@ namespace EsroBot
                 return;
             }
             // the client itself first, the launcher only as a fallback
-            string[] order = new string[] { "sro_client.exe", "SRO_Client_VTX.exe", "Silkroad.exe" };
+            string[] order = new string[] { "Silkroad.exe", "sro_client.exe", "SRO_Client_VTX.exe" };
             bool launched = false;
             foreach (var name in order)
             {
@@ -664,24 +665,32 @@ namespace EsroBot
 
         IntPtr FindGameWindow()
         {
-            IntPtr found = IntPtr.Zero;
+            // Scored, not exact: the ESRO client's class is MaxiGuard and its title carries
+            // the character and the server, so a strict match misses it.
+            IntPtr best = IntPtr.Zero;
+            int bestScore = 0;
             EnumWindows(delegate (IntPtr h, IntPtr l)
             {
                 if (!IsWindowVisible(h)) return true;
-                var sb = new StringBuilder(256);
-                GetClassName(h, sb, 256);
-                if (sb.ToString() == "MaxiGuard")
-                {
-                    RECT r;
-                    if (GetWindowRect(h, out r) && (r.R - r.L) > 400 && (r.B - r.T) > 300)
-                    {
-                        found = h;
-                        return false;
-                    }
-                }
+                var cls = new StringBuilder(256);
+                GetClassName(h, cls, 256);
+                var ttl = new StringBuilder(256);
+                GetWindowText(h, ttl, 256);
+                RECT r;
+                if (!GetWindowRect(h, out r)) return true;
+                int w = r.R - r.L;
+                int hh = r.B - r.T;
+                if (w < 120 || hh < 120) return true;
+                string both = (cls.ToString() + " " + ttl.ToString()).ToLowerInvariant();
+                int score = 0;
+                if (both.Contains("maxiguard")) score += 60;
+                if (both.Contains("sro") || both.Contains("esro") || both.Contains("silk")) score += 40;
+                if (score <= 0) return true;
+                score += (w * hh) / 100000;
+                if (score > bestScore) { bestScore = score; best = h; }
                 return true;
             }, IntPtr.Zero);
-            return found;
+            return best;
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)

@@ -161,14 +161,11 @@ function Stop-GameProcesses {
   Start-Sleep -Seconds 3
 }
 
-function Get-GameWindowAny {
-  foreach ($pn in @('sro_client', 'SRO_Client_VTX')) {
-    foreach ($p in @(Get-Process -Name $pn -ErrorAction SilentlyContinue)) {
-      $w = Get-GameWindow $p.Id
-      if ($w) { return @{ Win = $w; Proc = $p } }
-    }
-  }
-  return $null
+function Get-GameWindowAny([int]$preferPid = 0) {
+  $w = Find-GameWindow $preferPid
+  if (-not $w) { return $null }
+  $p = Get-Process -Id $w.Pid -ErrorAction SilentlyContinue
+  return @{ Win = $w; Proc = $p }
 }
 
 function Use-GameWindow($win, $proc) {
@@ -201,11 +198,12 @@ function Start-Client {
   # 2. the client itself first, the launcher only as a fallback. Order matters: the client
   # starts straight to the login form, the launcher adds a patch check and a window we do
   # not control, and it can hold the pack files open.
-  $order = @()
+  # The launcher goes first: it patches the client and sets up the gateway the client
+  # needs, so a direct start can leave the client unable to reach the server.
+  $order = @($config.client.launcher)
   foreach ($exe in @('sro_client.exe', 'SRO_Client_VTX.exe')) {
     if (Test-Path (Join-Path $clientRoot $exe)) { $order += $exe }
   }
-  $order += $config.client.launcher
 
   foreach ($exe in $order) {
     $path = Join-Path $clientRoot $exe
@@ -219,10 +217,19 @@ function Start-Client {
     catch { Write-Action 'launch' ($exe + ' would not start: ' + $_.Exception.Message); continue }
 
     $got = $false
-    for ($t = 0; $t -lt 30; $t++) {
+    # The launcher patches before it hands over, which can take minutes; a direct client
+    # start is either quick or broken.
+    $waitTicks = 30
+    if ($exe -eq $config.client.launcher) { $waitTicks = 150 }
+    for ($t = 0; $t -lt $waitTicks; $t++) {
       Start-Sleep -Seconds 2
-      $up = Get-GameWindowAny
+      $up = Get-GameWindowAny $p.Id
       if ($up) { $got = $true; break }
+      if ($t -eq 5 -or $t -eq 15 -or $t -eq 29) { Dump-Windows ('while waiting for ' + $exe + ' at ' + ($t * 2) + 's') }
+      if ($exe -eq $config.client.launcher -and ($t % 15) -eq 0) {
+        $lw = @(Get-ClientWindows $p.Id | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
+        if ($lw.Count -gt 0) { Write-Action 'launch' ('the launcher window is up: ' + $lw[0].Title + '; waiting for it to hand over to the game') }
+      }
       if ($p) {
         $errWin = @(Get-ClientWindows $p.Id | Where-Object { $_.Vis -and $_.Title -match 'BSObj|pack file|transfer manager' } | Select-Object -First 1)
         if ($errWin.Count -gt 0) {
@@ -239,6 +246,7 @@ function Start-Client {
       if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
     }
     Write-Action 'launch' ($exe + ' did not bring the game window up')
+    Dump-Windows ('after giving up on ' + $exe)
     try { if ($p -and -not $p.HasExited) { $p.Kill() } } catch { }
     Start-Sleep -Seconds 3
   }
@@ -260,22 +268,67 @@ function Wait-ScreenChange([long]$before, [int]$seconds, [long]$threshold) {
 
 function Invoke-Login {
   [void](Set-Foreground $script:MainWindow)
+  $focused = ([W]::GetForegroundWindow() -eq $script:MainWindow)
   $before = Get-ShotSignature $script:MainWindow
-  Write-Action 'login' 'typing the account name and password'
+  if ($focused) {
+    Write-Action 'login' 'typing the account name and password'
+  } else {
+    Write-Action 'login' 'typing the account name and password, but the game window is not in the foreground; if the fields stay empty that is why'
+  }
+
+  $pt = Resolve-Ui $script:Window 'login.id'
   Click-Ui 'login.id' 'the account field on the login form' | Out-Null
-  Start-Sleep -Milliseconds 700
+  Start-Sleep -Milliseconds 600
+
+  # Whatever is in the field already, it goes: he may have typed by hand.
+  [W]::KeyCombo(0x11, 0x41) | Out-Null
+  Start-Sleep -Milliseconds 250
+  [W]::Key(0x2E) | Out-Null
+  Start-Sleep -Milliseconds 250
+  $sigEmpty = Get-RegionSig $script:MainWindow ($pt.x - 100) ($pt.y - 12) 200 24
+
   [W]::TypeText($config.account.username)
-  Start-Sleep -Milliseconds 500
+  Start-Sleep -Milliseconds 700
+  $sigTyped = Get-RegionSig $script:MainWindow ($pt.x - 100) ($pt.y - 12) 200 24
+  if ($sigTyped -eq $sigEmpty) {
+    Write-Action 'login' 'the account field did not take the typed name; stopping instead of pressing on'
+    Save-SessionShot $script:MainWindow 'account-field-empty'
+    return $false
+  }
+  Write-Action 'login' 'the account name went into the field'
+
   Invoke-ClientKey 0x09 'tab to the password field'
   Start-Sleep -Milliseconds 400
+  $sigBeforePw = Get-RegionSig $script:MainWindow ($pt.x - 100) $pt.y 200 90
   [W]::TypeText($config.account.password)
-  Start-Sleep -Milliseconds 500
+  Start-Sleep -Milliseconds 700
+  $sigAfterPw = Get-RegionSig $script:MainWindow ($pt.x - 100) $pt.y 200 90
+  if ($sigAfterPw -eq $sigBeforePw) {
+    Write-Action 'login' 'the password field did not take the typed password; stopping instead of pressing on'
+    Save-SessionShot $script:MainWindow 'password-field-empty'
+    return $false
+  }
+  Write-Action 'login' 'the password went into the field'
+
   Invoke-ClientKey 0x0D 'submit the login form'
   $changed = Wait-ScreenChange $before 20 100000
   if ($changed) {
     Write-Action 'login' 'the login form was accepted'
   } else {
-    Write-Action 'login' 'the screen did not change after the login form; stopping here instead of clicking further'
+    $script:ConnectionFailed = $false
+    $text = Find-ClientLogText $clientRoot 'Failed to connect'
+    $red = Test-RedStatusLine $script:MainWindow
+    if ($red -or $text -ne '') {
+      $script:ConnectionFailed = $true
+      if ($text -ne '') {
+        Write-Action 'login' ('the client could not reach the server. Its own message: ' + $text)
+      } else {
+        Write-Action 'login' 'the client could not reach the server: a red status line is showing at the bottom of the login screen'
+      }
+      Save-SessionShot $script:MainWindow 'connect-failed'
+    } else {
+      Write-Action 'login' 'the screen did not change after the login form; stopping here instead of clicking further'
+    }
   }
   Save-SessionShot $script:MainWindow 'after-login'
   return $changed
@@ -493,7 +546,7 @@ function Save-SessionBundle {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -508,6 +561,7 @@ $exitCode = 0
 try {
   $reconnects = 0
   $attempt = 0
+  $connRetries = 0
   while ($true) {
     $attempt = $attempt + 1
     Write-Action 'session' ('starting session attempt ' + $attempt)
@@ -518,7 +572,19 @@ try {
       break
     }
     if (-not (Invoke-Login)) {
-      $script:Result = 'stopped: the login did not go through'
+      if ($script:ConnectionFailed -and $connRetries -lt 1) {
+        $connRetries = $connRetries + 1
+        Write-Action 'login' 'closing the game and trying the connection once more'
+        Close-Session
+        Start-Sleep -Seconds 10
+        continue
+      }
+      if ($script:ConnectionFailed) {
+        Write-Action 'login' 'the client could not reach the server twice; stopping instead of retrying again'
+        $script:Result = 'stopped: the client could not reach the server'
+      } else {
+        $script:Result = 'stopped: the login did not go through'
+      }
       $script:LeaveClientAlone = $true
       $exitCode = 1
       break
