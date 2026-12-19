@@ -46,6 +46,17 @@ namespace EsroBot
         // The network-layer redirect (see engine/esro-redirect.ps1). Off unless it is turned
         // on here; "sniff" only watches, "redirect" takes the client's packets and hands
         // them to the relay.
+        // The gateway hop, pointed at this machine with one hosts line (see
+        // engine/esro-hosts.ps1). Off unless it is turned on here.
+        public bool GatewayEnabled = false;
+        public string GatewayHost = "esro2026.maxiguard.org";
+        public int GatewayPort = 11101;
+        public int GatewayListenPort = 11101;
+        public int AgentPort = 18017;
+        public bool GatewayEditHosts = true;
+        public string GatewayServerHost = "";
+        public int GatewayRelayPort = 18019;
+
         public string RedirectMode = "off";
         public string RedirectServerHost = "";
         public int RedirectServerPort = 18017;
@@ -100,7 +111,17 @@ namespace EsroBot
             sb.AppendLine("    \"movement\": false,");
             sb.AppendLine("    \"autoStore\": false");
             sb.AppendLine("  },");
-            sb.AppendLine("  \"redirect\": {");
+            sb.AppendLine("  \"gateway\": {");
+        sb.AppendLine("    \"enabled\": " + Json.Bool(GatewayEnabled) + ",");
+        sb.AppendLine("    \"host\": " + Json.Str(GatewayHost) + ",");
+        sb.AppendLine("    \"port\": " + GatewayPort.ToString(CultureInfo.InvariantCulture) + ",");
+        sb.AppendLine("    \"listenPort\": " + GatewayListenPort.ToString(CultureInfo.InvariantCulture) + ",");
+        sb.AppendLine("    \"agentPort\": " + AgentPort.ToString(CultureInfo.InvariantCulture) + ",");
+        sb.AppendLine("    \"editHosts\": " + Json.Bool(GatewayEditHosts) + ",");
+        sb.AppendLine("    \"serverHost\": " + Json.Str(GatewayServerHost) + ",");
+        sb.AppendLine("    \"relayPort\": " + GatewayRelayPort.ToString(CultureInfo.InvariantCulture));
+        sb.AppendLine("  },");
+        sb.AppendLine("  \"redirect\": {");
         sb.AppendLine("    \"mode\": " + Json.Str(RedirectMode) + ",");
         sb.AppendLine("    \"serverHost\": " + Json.Str(RedirectServerHost) + ",");
         sb.AppendLine("    \"serverPort\": " + RedirectServerPort.ToString(CultureInfo.InvariantCulture) + ",");
@@ -183,6 +204,16 @@ namespace EsroBot
             var features = Json.ObjectAt(root, "features");
             cfg.AutoHunt = Json.BoolAt(features, "autoHunt", cfg.AutoHunt);
             cfg.ReadPotionThresholds = Json.BoolAt(features, "readPotionThresholds", cfg.ReadPotionThresholds);
+
+            var gateway = Json.ObjectAt(root, "gateway");
+            cfg.GatewayEnabled = Json.BoolAt(gateway, "enabled", cfg.GatewayEnabled);
+            cfg.GatewayHost = Json.StringAt(gateway, "host", cfg.GatewayHost);
+            cfg.GatewayPort = Json.IntAt(gateway, "port", cfg.GatewayPort);
+            cfg.GatewayListenPort = Json.IntAt(gateway, "listenPort", cfg.GatewayListenPort);
+            cfg.AgentPort = Json.IntAt(gateway, "agentPort", cfg.AgentPort);
+            cfg.GatewayEditHosts = Json.BoolAt(gateway, "editHosts", cfg.GatewayEditHosts);
+            cfg.GatewayServerHost = Json.StringAt(gateway, "serverHost", cfg.GatewayServerHost);
+            cfg.GatewayRelayPort = Json.IntAt(gateway, "relayPort", cfg.GatewayRelayPort);
 
             var redirect = Json.ObjectAt(root, "redirect");
             cfg.RedirectMode = Json.StringAt(redirect, "mode", cfg.RedirectMode);

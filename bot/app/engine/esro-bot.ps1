@@ -29,6 +29,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-relay.ps1')
 . (Join-Path $here 'esro-redirect.ps1')
 . (Join-Path $here 'esro-gateway.ps1')
+. (Join-Path $here 'esro-hosts.ps1')
 
 # ---------------------------------------------------------------- config
 
@@ -1310,7 +1311,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents','Start-EsroGateway','Stop-EsroGateway','Get-EsroGatewayEvents','Add-EsroHostsEntry','Remove-EsroHostsEntry','Get-EsroHostsState')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -1378,6 +1379,30 @@ try {
     # reading window in his log ran with no reader behind it and printed nothing at all.
     # The relay is started before anything else touches the client, because the client has to
     # find it already listening. It is off unless the config turns it on.
+    # The gateway hop, which is the smallest change of all: the client asks for its gateway by
+    # name, so one hosts line sends that name here, the client connects to this machine, and
+    # the answer it gets is rewritten to point the game connection at the relay as well. The
+    # hosts line is removed again when the run ends.
+    $gatewayCfg = $config.gateway
+    $gatewayRunning = $false
+    if ($gatewayCfg -and $gatewayCfg.enabled -and $gatewayCfg.host -and $gatewayCfg.serverHost) {
+      try {
+        Initialize-EsroNet
+        if ($gatewayCfg.editHosts) { Write-Action 'hosts' (Add-EsroHostsEntry -HostName ([string]$gatewayCfg.host) -Address '127.0.0.1') }
+        # the agent relay first: the rewritten answer points the client at it
+        $script:Relay = New-Object EsroRelay
+        $script:Relay.Start([int]$gatewayCfg.agentPort, [string]$gatewayCfg.serverHost, [int]$gatewayCfg.agentPort, [int]$gatewayCfg.relayPort)
+        $script:RelayActive = $true
+        Write-Action 'relay' ('the game connection now comes here: ' + $script:Relay.ListenOn + ' -> ' + $script:Relay.Target)
+        $script:Gateway = New-Object EsroGateway
+        $script:Gateway.Start([int]$gatewayCfg.listenPort, [string]$gatewayCfg.serverHost, [int]$gatewayCfg.port, [int]$gatewayCfg.agentPort)
+        Write-Action 'gateway' $script:Gateway.Status()
+        $gatewayRunning = $true
+      } catch {
+        Write-Action 'gateway' ('the gateway relay did not start (' + $_.Exception.Message + '); the run carries on without it')
+        $script:Gateway = $null
+      }
+    }
     # The redirect is the other way in: it takes the client's packets on their way to the
     # server and hands them to the relay, so the client never has to be told anything. It
     # needs the relay listening first, and the relay's own connection has to come from a
@@ -1398,6 +1423,7 @@ try {
         $redirectMode = 'off'
       }
     }
+    if ($gatewayRunning) { $redirectMode = 'off' }
     if ($redirectMode -ne 'off' -and $redirectCfg -and $redirectCfg.serverHost) {
       try {
         $redirectStatus = Start-EsroRedirect -Mode $redirectMode -ServerHost ([string]$redirectCfg.serverHost) -ServerPort ([int]$redirectCfg.serverPort) -ListenPort ([int]$redirectCfg.listenPort) -RelayPort ([int]$redirectCfg.relayPort) -WatchFlows
@@ -1496,6 +1522,14 @@ try {
   # The client is never closed from here. Stop leaves it running, an internal problem leaves
   # it running, and the only thing that closes it is a reconnect that needs a fresh login.
   try { Stop-EsroNet } catch { }
+  # Anything this run changed on the machine is put back here, whatever happened above.
+  try {
+    if ($script:Gateway) { Write-Action 'gateway' ('gateway relay stopped: ' + (Stop-EsroGateway)) }
+    foreach ($line in (Get-EsroGatewayEvents)) { Write-Action 'gateway' $line }
+  } catch { }
+  try {
+    if ($script:HostsEdited) { Write-Action 'hosts' (Remove-EsroHostsEntry) }
+  } catch { Write-Action 'hosts' ('the hosts file could not be cleaned (' + $_.Exception.Message + '); the block is still in it') }
   Write-Action 'close' 'the game is left running exactly as it is'
   if (-not $script:HeaderWritten -and $config) { Write-SessionHeader $config 'client window never appeared' }
   Write-SessionTail $script:Result
