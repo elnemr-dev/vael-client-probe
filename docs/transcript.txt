@@ -481,3 +481,246 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: quick walk out, then the macro and Auto-Hunt, all inside the first minute
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main dca5dc6] stage world-quiet
+ 2 files changed, 111 insertions(+)
+   950e17e..dca5dc6  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T13:20:06.833Z LOG world appears dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\w0.png 806x629
+2026-12-19T13:20:07.149Z LOG capture w0 written dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\c0.png 806x629
+2026-12-19T13:20:07.450Z LOG capture c0 dialog=False
+2026-12-19T13:20:07.625Z LOG RIGHTDRAG dragL150_a dx=-150 dialog-before=False
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+2026-12-19T13:20:09.846Z LOG RIGHTDRAG done dragL150_a dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\turn_dragL150_a.png 806x629
+2026-12-19T13:20:10.623Z LOG capture turn_dragL150_a dialog=False
+2026-12-19T13:20:10.812Z LOG KEYDOWN UP after dragL150_a dialog-before=False fg=True
+2026-12-19T13:20:12.351Z LOG KEYUP UP after dragL150_a dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\turn_dragL150_a_up.png 806x629
+2026-12-19T13:20:13.128Z LOG capture turn_dragL150_a_up dialog=False
+2026-12-19T13:20:13.271Z LOG RIGHTDRAG dragL150_b dx=-150 dialog-before=False
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+2026-12-19T13:20:14.998Z LOG RIGHTDRAG done dragL150_b dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\turn_dragL150_b.png 806x629
+2026-12-19T13:20:15.665Z LOG capture turn_dragL150_b dialog=False
+2026-12-19T13:20:15.855Z LOG KEYDOWN UP after dragL150_b dialog-before=False fg=True
+2026-12-19T13:20:17.345Z LOG KEYUP UP after dragL150_b dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\turn_dragL150_b_up.png 806x629
+2026-12-19T13:20:18.106Z LOG capture turn_dragL150_b_up dialog=False
+2026-12-19T13:20:18.279Z LOG RIGHTDRAG dragL150_c dx=-150 dialog-before=False
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a UInt32."
+InvalidArgument: D:\a\vael-client-probe\vael-client-probe\scripts\probe_esro.ps1:934
+Line |
+ 934 |  … ps; $s++) { [Native.Mouse]::mouse_event(0x0001,[uint32]([int64]$sx -b …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert value "-30" to type "System.UInt32". Error: "Value was either too large or too small for a
+     | UInt32."
+
+2026-12-19T13:20:20.228Z LOG RIGHTDRAG done dragL150_c dialog=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\turn_dragL150_c.png 806x629
+2026-12-19T13:20:20.959Z LOG capture turn_dragL150_c dialog=False
+2026-12-19T13:20:21.086Z LOG KEYDOWN UP after dragL150_c dialog-before=False fg=True
+2026-12-19T13:20:22.592Z LOG KEYUP UP after dragL150_c dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\turn_dragL150_c_up.png 806x629
+2026-12-19T13:20:23.337Z LOG capture turn_dragL150_c_up dialog=False
+2026-12-19T13:20:23.349Z LOG WALK TEST: nine UP presses
+2026-12-19T13:20:23.510Z LOG KEYDOWN UP press 1 dialog-before=False
+2026-12-19T13:20:25.270Z LOG KEYUP UP press 1 dialog-after=False
+2026-12-19T13:20:25.682Z LOG KEYDOWN UP press 2 dialog-before=False
+2026-12-19T13:20:27.473Z LOG KEYUP UP press 2 dialog-after=False
+2026-12-19T13:20:28.028Z LOG KEYDOWN UP press 3 dialog-before=False
+2026-12-19T13:20:29.757Z LOG KEYUP UP press 3 dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_3.png 806x629
+2026-12-19T13:20:30.359Z LOG capture walk_3 dialog=False
+2026-12-19T13:20:30.502Z LOG KEYDOWN UP press 4 dialog-before=False
+2026-12-19T13:20:32.103Z LOG KEYUP UP press 4 dialog-after=False
+2026-12-19T13:20:32.561Z LOG KEYDOWN UP press 5 dialog-before=False
+2026-12-19T13:20:34.192Z LOG KEYUP UP press 5 dialog-after=False
+2026-12-19T13:20:34.620Z LOG KEYDOWN UP press 6 dialog-before=False
+2026-12-19T13:20:36.379Z LOG KEYUP UP press 6 dialog-after=False
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_6.png 806x629
+2026-12-19T13:20:36.981Z LOG capture walk_6 dialog=False
+2026-12-19T13:20:37.124Z LOG KEYDOWN UP press 7 dialog-before=False
+2026-12-19T13:20:37.852Z LOG DISCONNECT-BOX-FIRST-SEEN during wait at +500ms
+2026-12-19T13:20:38.424Z LOG KEYUP UP press 7 dialog-after=True
+2026-12-19T13:20:38.821Z LOG KEYDOWN UP press 8 dialog-before=True
+2026-12-19T13:20:40.009Z LOG KEYUP UP press 8 dialog-after=True
+2026-12-19T13:20:40.453Z LOG KEYDOWN UP press 9 dialog-before=True
+2026-12-19T13:20:41.626Z LOG KEYUP UP press 9 dialog-after=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_9.png 806x629
+2026-12-19T13:20:42.372Z LOG capture walk_9 dialog=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\walk_end.png 806x629
+2026-12-19T13:20:43.055Z LOG capture walk_end dialog=True
+2026-12-19T13:20:44.007Z LOG keyboard section over dialog=True
