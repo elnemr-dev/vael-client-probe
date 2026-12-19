@@ -38,7 +38,23 @@ if (Test-Path $xml) {
   Write-Output ('xml mentions the provider: ' + ($text -match 'NDIS-PacketCapture|2ed6006e'))
   Write-Output '--- first 60 lines of the xml'
   Get-Content $xml -TotalCount 60 | ForEach-Object { Write-Output $_ }
-  Write-Output '--- first event block that carries data'
-  $m = [regex]::Match($text, '(?s)<Event[^>]*>.{0,1500}')
-  if ($m.Success) { Write-Output $m.Value } else { Write-Output 'no <Event> element found' }
+  Write-Output ('marker as ascii in xml: ' + ($text.Contains('ETWMARKER99')))
+  Write-Output ('marker as hex in xml: ' + ($text.ToLower().Contains('4554574d41524b45523939')))
+  $blobs = [regex]::Matches($text, '>([0-9A-Fa-f]{200,})<')
+  Write-Output ('long hex blobs: ' + $blobs.Count)
+  for ($i = 0; $i -lt [Math]::Min(2, $blobs.Count); $i++) {
+    $b = $blobs[$i].Groups[1].Value
+    Write-Output ('  blob ' + $i + ' length ' + $b.Length + ' starts ' + $b.Substring(0, [Math]::Min(160, $b.Length)))
+  }
+  $provs = [regex]::Matches($text, 'Provider Guid="\{([0-9a-fA-F-]+)\"')
+  $counts = @{}
+  foreach ($p in $provs) { $g = $p.Groups[1].Value; if ($counts.ContainsKey($g)) { $counts[$g]++ } else { $counts[$g] = 1 } }
+  Write-Output '--- providers by event count'
+  $counts.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 6 | ForEach-Object { Write-Output ('  ' + $_.Key + '  ' + $_.Value) }
+  Write-Output '--- the event block that carries the first long hex blob'
+  if ($blobs.Count -gt 0) {
+    $idx = $blobs[0].Index
+    $start = [Math]::Max(0, $idx - 900)
+    Write-Output $text.Substring($start, [Math]::Min(1400, $text.Length - $start))
+  }
 }
