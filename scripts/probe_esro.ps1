@@ -767,32 +767,43 @@ if ($env:MANUAL_LOGIN -eq '1' -and $u -and $pw -and $main) {
     }
     Save-Shot $main.H (Join-Path $docs 'weapon_staff_selected.png')
     Save-Desktop (Join-Path $docs 'weapon_staff_selected_screen.png')
-    Write-Output 'confirm needs a Protector; probing the three model buttons and the model itself'
-    $probe = @(@(675,490),@(710,490),@(745,490),@(500,300),@(600,250))
-    $pNo = 0
-    foreach ($pp in $probe) {
-      $pNo = $pNo + 1
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      Start-Sleep -Milliseconds 400
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + $pp[0]), ([int]$rr.T + $pp[1]))
-      Start-Sleep -Milliseconds 500
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Seconds 3
-      Save-Shot $main.H (Join-Path $docs ("protector_probe_" + $pNo + ".png"))
-      Save-Desktop (Join-Path $docs ("protector_probe_" + $pNo + "_screen.png"))
-      Write-Output ("protector probe " + $pNo + " at " + $pp[0] + "," + $pp[1])
-    }
-    Write-Output 'stepping the Cloth row through its options as well'
-    for ($cstep = 1; $cstep -le 6; $cstep++) {
-      [W]::SetForegroundWindow($main.H) | Out-Null
-      [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 296), ([int]$rr.T + 432))
-      Start-Sleep -Milliseconds 400
-      [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
-      Start-Sleep -Milliseconds 1300
-      Save-Shot $main.H (Join-Path $docs ("cloth_step_" + $cstep + ".png"))
-      Write-Output ("cloth step " + $cstep)
-    }
-    Write-Output 'no confirm in this run: the Protector step is unresolved'
+    Write-Output 'pressing Confirm and watching for a Protector screen'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 639), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 600
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Milliseconds 300
+    Save-Shot $main.H (Join-Path $docs 'after_confirm_a.png')
+    Start-Sleep -Milliseconds 1200
+    Save-Shot $main.H (Join-Path $docs 'after_confirm_b.png')
+    Start-Sleep -Milliseconds 1500
+    Save-Shot $main.H (Join-Path $docs 'after_confirm_c.png')
+    Save-Desktop (Join-Path $docs 'after_confirm_c_screen.png')
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'after_confirm_d.png')
+    Save-Desktop (Join-Path $docs 'after_confirm_d_screen.png')
+    Write-Output 'pressing Confirm a second time in case the first press only armed the step'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 300
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 2
+    Save-Shot $main.H (Join-Path $docs 'after_confirm_e.png')
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'after_confirm_f.png')
+    Save-Desktop (Join-Path $docs 'after_confirm_f_screen.png')
+    Write-Output 'backing out with Cancel to see whether the character was created anyway'
+    [W]::SetForegroundWindow($main.H) | Out-Null
+    Start-Sleep -Milliseconds 300
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$rr.L + 745), ([int]$rr.T + 588))
+    Start-Sleep -Milliseconds 500
+    [Native.Mouse]::mouse_event(0x0002,0,0,0,0); Start-Sleep -Milliseconds 200; [Native.Mouse]::mouse_event(0x0004,0,0,0,0)
+    Start-Sleep -Seconds 3
+    Save-Shot $main.H (Join-Path $docs 'after_cancel_a.png')
+    Start-Sleep -Seconds 4
+    Save-Shot $main.H (Join-Path $docs 'after_cancel_b.png')
+    Save-Desktop (Join-Path $docs 'after_cancel_b_screen.png')
+    Write-Output 'confirm sequence done: after_confirm_a..f and after_cancel_a..b captured'
 
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
     Get-ClientWindows $proc.Id | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
