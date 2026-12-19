@@ -205,6 +205,21 @@ if ($conn) {
 }
 Write-Output 'prestart check ok: no game processes, gateway port free'
 
+Step 'strings'
+Write-Output '--- exe files in client root'
+Get-ChildItem $client -Filter *.exe -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -AutoSize
+foreach ($f in @('Silkroad.exe','Vortex.dll','SRO_Client_VTX.exe')) {
+  $fp = Join-Path $client $f
+  if (Test-Path $fp) {
+    $bytes = [System.IO.File]::ReadAllBytes($fp)
+    $txt = [System.Text.Encoding]::ASCII.GetString($bytes)
+    $ms = [regex]::Matches($txt, '[\x20-\x7E]{5,}') | ForEach-Object { $_.Value }
+    $hits = $ms | Where-Object { $_ -match 'SRO_Client|\.exe|CreateProcess|ShellExecute|/start|-start|Vortex|patch|update|Start|launcher' } | Select-Object -Unique -First 40
+    Write-Output ("--- strings of " + $f + " (" + $hits.Count + " hits)")
+    $hits | ForEach-Object { Write-Output $_ }
+  } else { Write-Output ("missing " + $f) }
+}
+
 Step 'launcher'
 pktmon start --capture --pkt-size 0 --file C:\evidence\launcher.etl 2>&1 | Select-Object -Last 1
 $launcher = Join-Path $client 'Silkroad.exe'
@@ -226,6 +241,16 @@ if (Test-Path $launcher) {
     $before = Get-Date
     $lp = Start-Process -FilePath $launcher -WorkingDirectory $client -PassThru
     Write-Output ("launcher pid=" + $lp.Id)
+    foreach ($t in @(2,6,10)) {
+      Start-Sleep -Seconds 2
+      $lw2 = Get-ClientWindows $lp.Id
+      $lw2 | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
+      $lwv = ($lw2 | Where-Object { $_.Vis -and $_.W -gt 150 } | Select-Object -First 1)
+      if ($lwv) {
+        Write-Output ("launcher window at " + $t + "s: " + $lwv.Title + " " + $lwv.W + "x" + $lwv.Hh)
+        Save-Shot $lwv.H (Join-Path $docs ("launcher_at_" + $t + "s.png"))
+      } else { Write-Output ("launcher has no visible window at " + $t + "s") }
+    }
     Start-Sleep -Seconds 4
     $lw = Get-ClientWindows $lp.Id
     $lw | Select-Object Title,Class,W,Hh,Vis | Format-Table -AutoSize
