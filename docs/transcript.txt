@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261219065401
+Start time: 20261219071206
 Username: runnervm8z2it\runneradmin
 RunAs User: runnervm8z2it\runneradmin
 Configuration Name: 
 Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -ExecutionPolicy Bypass -File scripts/probe_esro.ps1
-Process ID: 1364
+Process ID: 8008
 PSVersion: 7.6.11
 PSEdition: Core
 GitCommitId: 7.6.11
@@ -201,15 +201,15 @@ CPSQuickStart.ini not present before patch
 --- strings in silkroad.exe
 https://enigmaprotector.com/taggant/user.crl0
 https://enigmaprotector.com/taggant/spv.crl0
-launcher pid=3092
-launcher has no visible window at 2s
+launcher pid=4668
+launcher window at 2s: Silkroad Online Launcher 1000x501
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_2s.png 1000x501
 launcher window at 6s: Silkroad Online Launcher 1000x501
 saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_6s.png 1000x501
-launcher window at 10s: Silkroad Online Launcher 1000x501
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_10s.png 1000x501
-launcher window at 20s: Silkroad Online Launcher 1000x501
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_at_20s.png 1000x501
-Replacer.exe alive at 20s pid=2936
+launcher has no visible window at 10s
+launcher exited at 10s code=0
+launcher has no visible window at 20s
+launcher exited at 20s code=0
 launcher has no visible window at 30s
 launcher exited at 30s code=0
 --- waiting for patch to finish (no Replacer, no writes for 20s)
@@ -222,9 +222,9 @@ patch finished: no patch process and no writes for 20s
 
 Name                   Length LastWriteTime
 ----                   ------ -------------
-Media.pk2          1288679424 12/19/2026 6:57:18 AM
-SRO_Client_VTX.exe   11485184 12/19/2026 6:57:13 AM
-Vortex.dll             704512 12/19/2026 6:57:13 AM
+Media.pk2          1321373696 12/19/2026 7:15:05 AM
+SRO_Client_VTX.exe   11485184 12/19/2026 7:15:03 AM
+Vortex.dll             704512 12/19/2026 7:15:03 AM
 
 CPSQuickStart.ini not present after patch
 --- launch strings in Silkroad.exe
@@ -232,17 +232,17 @@ ShellExecuteA
 --- launch strings in Replacer.exe
 ShellExecuteA
 --- launcher starts, expecting START; up to 3 attempts
-attempt 1: launcher pid=7156
+attempt 1: launcher pid=7012
 attempt 1: launcher window Silkroad Online Launcher 1000x501
 saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1.png 1000x501
 attempt 1: clicked at 485,475
-saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1_after.png 1000x501
-attempt 1: client spawned pid=1424
+saved D:\a\vael-client-probe\vael-client-probe\docs\launcher_try_1_after.png 1x1
+attempt 1: client spawned pid=5256
 
 ===== launcher capture =====
 Log file: C:\evidence\launcher.etl (No events lost)
 Formatted file:      C:\evidence\launcher.txt
-launcher capture bytes=43125746
+launcher capture bytes=55040848
 
 ===== procmon =====
 
@@ -254,12 +254,12 @@ Characteristics=0x0123 LARGE_ADDRESS_AWARE=True
 ===== launch =====
 pre-launch check ok: D:\esro\client\ESRO\SRO_Client_VTX.exe 11485184 bytes
 procmon started
-using launcher-spawned client pid=1424
-pid=1424
+using launcher-spawned client pid=5256
+pid=5256
 
   Id ProcessName    Responding MainWindowTitle
   -- -----------    ---------- ---------------
-1424 SRO_Client_VTX       True ESRO 110
+5256 SRO_Client_VTX       True ESRO 110
 
 --- loaded modules
 
@@ -276,17 +276,17 @@ D3DREF9.DLL
 
 
 ===== procmon export =====
-trace.csv bytes=96053681
-"6:58:37.8935546 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,307,200, Length: 4,096"
-"6:58:37.9111325 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,307,200, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
-"6:58:37.9118241 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,311,296, Length: 4,096"
-"6:58:37.9118511 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,311,296, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
-"6:58:37.9130646 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,315,392, Length: 4,096"
-"6:58:37.9131052 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,315,392, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
-"6:58:37.9133704 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,319,488, Length: 4,096"
-"6:58:37.9134023 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,319,488, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
-"6:58:37.9136185 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,323,584, Length: 4,096"
-"6:58:37.9136445 AM","SRO_Client_VTX.exe","1424","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 896,323,584, Length: 4,096, I/O Flags: Non-cached, Paging I/O, Priority: Low"
+trace.csv bytes=106948008
+"7:16:21.0598410 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 2,830,336, Length: 4,096"
+"7:16:21.0598813 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Media.pk2","SUCCESS","Offset: 514,052,096, Length: 4,096"
+"7:16:22.6459367 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 618,496, Length: 4,096"
+"7:16:22.6459912 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,943,552, Length: 4,096"
+"7:16:22.6460194 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,947,648, Length: 4,096"
+"7:16:22.6460656 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,951,744, Length: 4,096"
+"7:16:22.6460872 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,955,840, Length: 4,096"
+"7:16:22.6461074 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,959,936, Length: 4,096"
+"7:16:22.6461578 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,964,032, Length: 4,096"
+"7:16:22.6466669 AM","SRO_Client_VTX.exe","5256","ReadFile","D:\esro\client\ESRO\Data.pk2","SUCCESS","Offset: 609,968,128, Length: 4,096"
 
 ===== client windows =====
 
@@ -305,7 +305,7 @@ clicked the server row
 saved D:\a\vael-client-probe\vael-client-probe\docs\server_row_click.png 806x629
 clicked Select on the server list
 saved D:\a\vael-client-probe\vael-client-probe\docs\after_select_click.png 806x629
-screen size before=1108263 after=1138784
+screen size before=1108136 after=1138595
 
 Title       Class         W  Hh   Vis
 -----       -----         -  --   ---
@@ -327,67 +327,66 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\login_form_focus.png 806x629
 Packet Filters:
     None
 pktmon capture started
-macro pid=3600
+macro pid=8612
 
 Title                                       Class                                          W  Hh   Vis
 -----                                       -----                                          -  --   ---
-Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466  True
+Macro Auto Login / Macro Helper             WindowsForms10.Window.8.app.0.141b42a_r7_ad1 673 466 False
                                             WindowsForms10.Window.0.app.0.141b42a_r7_ad1 136  39 False
 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0 .NET-BroadcastEventWindow.4.0.0.0.141b42a.0    0   0 False
 GDI+ Window (MacroAutoLogin.exe)            GDI+ Hook Window Class                         1   1 False
-MSCTFIME UI                                 MSCTFIME UI                                    0   0 False
 Default IME                                 IME                                            0   0 False
 Default IME                                 IME                                            0   0 False
 
-saved D:\a\vael-client-probe\vael-client-probe\docs\macro.png 673x466
+macro window not found
 macro alive=True
 
 ===== login input =====
 foreground match: True
-login form signature 1998394
+login form signature 1998532
 login attempt 1
 saved D:\a\vael-client-probe\vael-client-probe\docs\login_id_1.png 806x629
-id field delta=1909
+id field delta=2874
 saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed_1.png 806x629
 credentials submitted
 saved D:\a\vael-client-probe\vael-client-probe\docs\login_result_1.png 806x629
-after submit delta_vs_form=392485
+after submit delta_vs_form=393624
 screen changed after login, going on
 saved D:\a\vael-client-probe\vael-client-probe\docs\login_typed.png 806x629
 CREATE PIN: clicking the button seen at 537,588, then fallbacks
-baseline signature 2391069
+baseline signature 2391550
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_1.png 806x629
-try 1 at 537,588 delta=64 other_windows=0
+try 1 at 537,588 delta=582 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_2.png 806x629
-try 2 at 537,595 delta=265 other_windows=0
+try 2 at 537,595 delta=418 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_3.png 806x629
-try 3 at 537,580 delta=177 other_windows=0
+try 3 at 537,580 delta=710 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_4.png 806x629
-try 4 at 539,615 delta=154 other_windows=0
+try 4 at 539,615 delta=673 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_5.png 806x629
-try 5 at 539,625 delta=194 other_windows=0
+try 5 at 539,625 delta=493 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_try_6.png 806x629
-try 6 at 539,635 delta=2393 other_windows=0
+try 6 at 539,635 delta=3376 other_windows=0
 no dialog yet; pressing Tab up to six times
 saved D:\a\vael-client-probe\vael-client-probe\docs\tab_1.png 806x629
-tab 1 delta=199 other_windows=0
+tab 1 delta=1067 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\tab_2.png 806x629
-tab 2 delta=23 other_windows=0
+tab 2 delta=812 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\tab_3.png 806x629
-tab 3 delta=457 other_windows=0
+tab 3 delta=427 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\tab_4.png 806x629
-tab 4 delta=63 other_windows=0
+tab 4 delta=903 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\tab_5.png 806x629
-tab 5 delta=245 other_windows=0
+tab 5 delta=794 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\tab_6.png 806x629
-tab 6 delta=98 other_windows=0
+tab 6 delta=1088 other_windows=0
 no dialog or field yet; coarse grid over the bottom strip
-grid 470,580 delta=375 other_windows=0
-grid 505,580 delta=260 other_windows=0
-grid 537,580 delta=6 other_windows=0
-grid 570,580 delta=135 other_windows=0
-grid 610,580 delta=18101 other_windows=0
-grid 470,590 delta=169940 other_windows=0
+grid 470,580 delta=1520 other_windows=0
+grid 505,580 delta=869 other_windows=0
+grid 537,580 delta=1075 other_windows=0
+grid 570,580 delta=1118 other_windows=0
+grid 610,580 delta=22056 other_windows=0
+grid 470,590 delta=191781 other_windows=0
 saved D:\a\vael-client-probe\vael-client-probe\docs\create_pin_grid_hit.png 806x629
 dialog detected at grid 470,590
 pin dialog opened=True
@@ -418,11 +417,11 @@ position 4 registered, box now shows 4 of 4
 digits registered 4 of 4
 saved D:\a\vael-client-probe\vael-client-probe\docs\pin_remember.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_1.png 806x629
-lock try 1 delta_vs_charselect=374547
+lock try 1 delta_vs_charselect=375043
 saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_2.png 806x629
-lock try 2 delta_vs_charselect=371192
+lock try 2 delta_vs_charselect=373941
 saved D:\a\vael-client-probe\vael-client-probe\docs\pin_lock_3.png 806x629
-lock try 3 delta_vs_charselect=373431
+lock try 3 delta_vs_charselect=373812
 saved D:\a\vael-client-probe\vael-client-probe\docs\pin_done.png 806x629
 
 Title       Class         W  Hh   Vis
@@ -435,7 +434,10 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\charselect_after_pin.png 806
 after the PIN: waiting for the character screen to settle
 saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_3.png 806x629
 saved D:\a\vael-client-probe\vael-client-probe\docs\nav_wait_8.png 806x629
-wait deltas: 3->8 2389
+wait deltas: 3->8 6515
+clicking the horse piece to leave region select
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\cs_2.png 806x629
 selecting Capo080 then trying a double click and Enter to enter the world
 saved D:\a\vael-client-probe\vael-client-probe\docs\sel_1.png 806x629
 double clicking the character
@@ -505,8 +507,8 @@ t+5s 51.254.3.210:18017=Established
 t+6s 51.254.3.210:18017=Established
 t+7s 51.254.3.210:18017=Established
 t+8s 51.254.3.210:18017=Established
-probe port 13006 tcp_ok=True ms=336
-probe port 11101 tcp_ok=True ms=116
+probe port 13006 tcp_ok=True ms=1017
+probe port 11101 tcp_ok=True ms=132
 retry 1: clicking Connect again with the same fields
 saved D:\a\vael-client-probe\vael-client-probe\docs\retry1_connect.png 806x629
 retry 2: LIST, server row, Select, clear fields, retype, Connect
@@ -538,42 +540,42 @@ RemoteAddress RemotePort       State
 ===== capture stop =====
 Merging metadata...
 Log file: C:\evidence\login.etl (No events lost)
-Events formatted:    5259
+Events formatted:    6821
 Formatted file:      C:\evidence\login.txt
-Packets formatted:   4856
+Packets formatted:   6400
 Formatted file:      C:\evidence\login.pcap
-login.pcap bytes=1532452
-login.txt bytes=4096766
+login.pcap bytes=2478684
+login.txt bytes=5363436
 
 ===== evidence =====
 silkcfg.dat text:          X    
 silkcfg.dat hex: 03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 02 02 00 01 00 02 01
 --- first packets touching 11101 in login capture
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876548:295876554, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876548:295876554, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876548:295876554, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876548:295876554, ack 1466578070, win 254, length 6
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876554, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876554, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876554, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876554, win 501, length 0
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876554:295876560, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876554:295876560, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876554:295876560, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876554:295876560, ack 1466578070, win 254, length 6
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876560, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876560, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876560, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876560, win 501, length 0
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876560:295876566, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876560:295876566, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876560:295876566, ack 1466578070, win 254, length 6
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876560:295876566, ack 1466578070, win 254, length 6
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876566, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876566, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876566, win 501, length 0
-	12-34-56-78-9A-BC > 00-22-48-34-86-08, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.134.50375: Flags [.], ack 295876566, win 501, length 0
-	00-22-48-34-86-08 > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.134.50375 > 51.254.3.210.11101: Flags [P.], seq 295876566:295876572, ack 1466578070, win 254, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547828:3114547834, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547828:3114547834, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547828:3114547834, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547828:3114547834, ack 507360444, win 253, length 6
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547834, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547834, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547834, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547834, win 501, length 0
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547834:3114547840, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547834:3114547840, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547834:3114547840, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547834:3114547840, ack 507360444, win 253, length 6
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547840, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547840, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547840, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547840, win 501, length 0
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547840:3114547846, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547840:3114547846, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547840:3114547846, ack 507360444, win 253, length 6
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547840:3114547846, ack 507360444, win 253, length 6
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547846, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547846, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547846, win 501, length 0
+	12-34-56-78-9A-BC > 60-45-BD-BF-7D-4F, ethertype IPv4 (0x0800), length 60: 51.254.3.210.11101 > 10.1.0.37.61271: Flags [.], ack 3114547846, win 501, length 0
+	60-45-BD-BF-7D-4F > 12-34-56-78-9A-BC, ethertype IPv4 (0x0800), length 60: 10.1.0.37.61271 > 51.254.3.210.11101: Flags [P.], seq 3114547846:3114547852, ack 507360444, win 253, length 6
 --- files written in the last 3 minutes under client root and TEMP
 --- tails of any guard or client logs
 
@@ -604,17 +606,17 @@ after_create_confirm_screen.png   1264762
 after_create_confirm.png          1062124
 after_create_confirm2_screen.png  1275138
 after_create_confirm2.png         1071906
-after_patch_screen.png            1024564
-after_screen.png                  1490163
-after_select_click_screen.png     1343665
-after_select_click.png            1138784
-after_server_select_screen.png    1316393
-after_server_select.png           1108263
-after.png                         1288540
-before_screen.png                 1316378
-before.png                        1108249
-charselect_after_pin_screen.png   1490481
-charselect_after_pin.png          1288798
+after_patch_screen.png             989947
+after_screen.png                  1278678
+after_select_click_screen.png     1343754
+after_select_click.png            1138595
+after_server_select_screen.png    1316143
+after_server_select.png           1108136
+after.png                         1077028
+before_screen.png                 1316150
+before.png                        1108177
+charselect_after_pin_screen.png   1489631
+charselect_after_pin.png          1288888
 cloth_a_1.png                      999797
 cloth_a_2.png                     1005287
 cloth_a_3.png                      993724
@@ -638,21 +640,24 @@ create_pin_b_screen.png           1259076
 create_pin_b.png                  1050030
 create_pin_c_screen.png            255161
 create_pin_c.png                  1049989
-create_pin_grid_hit.png            872898
-create_pin_screen.png             1065927
-create_pin_try_1.png              1010855
-create_pin_try_2.png              1010908
-create_pin_try_3.png              1010138
-create_pin_try_4.png              1010709
-create_pin_try_5.png              1011014
-create_pin_try_6.png              1010851
-create_pin.png                     868095
-dbl_1_screen.png                  1493848
-dbl_1.png                         1291980
-dbl_2_screen.png                  1492122
-dbl_2.png                         1290793
-dbl_3_screen.png                  1490966
-dbl_3.png                         1289543
+create_pin_grid_hit.png            865404
+create_pin_screen.png             1060113
+create_pin_try_1.png              1010856
+create_pin_try_2.png              1011508
+create_pin_try_3.png              1011136
+create_pin_try_4.png              1010664
+create_pin_try_5.png              1010448
+create_pin_try_6.png              1010566
+create_pin.png                     860353
+cs_1_screen.png                   1309843
+cs_1.png                          1105749
+cs_2.png                          1096365
+dbl_1_screen.png                  1248766
+dbl_1.png                         1046234
+dbl_2_screen.png                  1276557
+dbl_2.png                         1074399
+dbl_3_screen.png                  1267360
+dbl_3.png                         1066073
 euro_create_screen.png            1246209
 euro_create.png                   1043810
 euro_name_typed_screen.png        1237383
@@ -664,39 +669,39 @@ explore_2_screen.png              1218909
 explore_2.png                     1012689
 explore_final_screen.png          1236006
 explore_final.png                 1031964
-key_1_screen.png                  1490533
-key_1.png                         1288796
-key_2_screen.png                  1491568
-key_2.png                         1289947
+key_1_screen.png                  1268068
+key_1.png                         1064424
+key_2_screen.png                  1244640
+key_2.png                         1041313
 launcher_after_click.png              118
 launcher_at_10s.png                866922
 launcher_at_20s.png                864513
 launcher_at_2s.png                 827410
 launcher_at_30s.png                827410
-launcher_at_6s.png                 862665
-launcher_capture.txt             43125746
+launcher_at_6s.png                 867630
+launcher_capture.txt             55040848
 launcher_screen.png                261401
 launcher_second.png                861195
-launcher_try_1_after.png           827410
+launcher_try_1_after.png              118
 launcher_try_1.png                 865190
 launcher_window_screen.png        1023748
 launcher_window.png                864110
-login_capture.txt                 4096766
-login_form_focus.png              1133843
-login_form_screen.png             1316225
-login_form.png                    1108060
-login_id_1.png                    1133929
+login_capture.txt                 5363436
+login_form_focus.png              1133438
+login_form_screen.png             1315948
+login_form.png                    1107822
+login_id_1.png                    1134138
 login_id_2.png                    1010617
-login_result_1_screen.png         1216121
-login_result_1.png                1011174
+login_result_1_screen.png          633454
+login_result_1.png                 755555
 login_result_2_screen.png         1050071
 login_result_2.png                 844584
-login_typed_1.png                 1133961
+login_typed_1.png                 1133794
 login_typed_2.png                 1010486
-login_typed_screen.png            1216300
-login_typed.png                   1011124
-login.pcap                        1532452
-macro_screen.png                   653072
+login_typed_screen.png             633126
+login_typed.png                   1011518
+login.pcap                        2478684
+macro_screen.png                  1339071
 macro.png                           17726
 nav_0.png                         1246562
 nav_1_screen.png                  1295530
@@ -713,8 +718,8 @@ nav_final_screen.png              1323038
 nav_final.png                     1124660
 nav_wait_15_screen.png            1451714
 nav_wait_15.png                   1246850
-nav_wait_3.png                    1292146
-nav_wait_8.png                    1290517
+nav_wait_3.png                    1292810
+nav_wait_8.png                    1290766
 no_client_screen.png               257298
 pin_box_focus.png                 1013101
 pin_cleared.png                   1056688
@@ -723,24 +728,24 @@ pin_digit_1.png                   1072383
 pin_digit_2.png                   1076393
 pin_digit_3.png                   1072719
 pin_digit_4.png                   1113075
-pin_done_screen.png               1490392
-pin_done.png                      1288719
+pin_done_screen.png               1489487
+pin_done.png                      1288838
 pin_entered.png                   1135210
 pin_kb_digit_1.png                1012857
 pin_kp_digit_1.png                1013270
 pin_kp_digit_2.png                1013884
 pin_kp_digit_3.png                1013004
-pin_lock_1_screen.png             1493520
-pin_lock_1.png                    1291583
-pin_lock_2_screen.png             1492604
-pin_lock_2.png                    1290923
-pin_lock_3_screen.png             1492546
-pin_lock_3.png                    1290998
-pin_pos_1.png                     1155717
-pin_pos_2.png                     1163059
-pin_pos_3.png                     1142102
-pin_pos_4.png                     1159958
-pin_remember.png                  1160163
+pin_lock_1_screen.png             1491955
+pin_lock_1.png                    1291706
+pin_lock_2_screen.png             1490240
+pin_lock_2.png                    1290152
+pin_lock_3_screen.png             1491227
+pin_lock_3.png                    1291066
+pin_pos_1.png                     1155858
+pin_pos_2.png                     1162994
+pin_pos_3.png                     1140909
+pin_pos_4.png                     1159969
+pin_remember.png                  1160188
 pin_stopped.png                   1012828
 protector_probe_1_screen.png      1283277
 protector_probe_1.png             1080272
@@ -752,20 +757,20 @@ protector_probe_4_screen.png      1262546
 protector_probe_4.png             1063508
 protector_probe_5_screen.png      1255823
 protector_probe_5.png             1054175
-retry1_connect.png                1290681
-retry2_connect_screen.png         1490446
-retry2_connect.png                1288825
-retry2_list.png                   1290737
+retry1_connect.png                1089013
+retry2_connect_screen.png         1279538
+retry2_connect.png                1077839
+retry2_list.png                   1087254
 screen.png                         281823
-sel_1_screen.png                  1490829
-sel_1.png                         1289365
-server_row_click.png              1106374
-tab_1.png                         1011126
-tab_2.png                         1009895
-tab_3.png                         1011158
-tab_4.png                         1010642
-tab_5.png                         1010474
-tab_6.png                         1010148
+sel_1_screen.png                  1272043
+sel_1.png                         1069174
+server_row_click.png              1106268
+tab_1.png                         1011296
+tab_2.png                         1010766
+tab_3.png                         1010256
+tab_4.png                         1010340
+tab_5.png                         1011086
+tab_6.png                         1010864
 transcript.txt                          0
 weapon_1_screen.png               1221094
 weapon_1.png                      1017891
@@ -796,5 +801,5 @@ window0.png                        145073
 
 **********************
 PowerShell transcript end
-End time: 20261219070357
+End time: 20261219072223
 **********************
