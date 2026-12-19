@@ -456,3 +456,15 @@ world-entry sequence done: cs_list, sel_1, enter_1..4 captured
 evidence pushed: world-entry
 in game: 30 second idle watch with a connection check every 5 seconds
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
+[main 706a943] stage world-quiet
+ 3 files changed, 454 insertions(+)
+   fba2953..706a943  main -> main
+evidence pushed: world-quiet
+alive at world entry: True
+idle t+5s alive=True
+idle t+10s alive=True
+idle t+15s alive=True
+idle t+20s alive=True
+idle t+25s alive=True
+idle t+30s alive=True
+saved D:\a\vael-client-probe\vael-client-probe\docs\idle_30.png 806x629
