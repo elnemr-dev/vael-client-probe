@@ -96,6 +96,8 @@ $script:IntegrityBlocked = $false
 $script:NoFocus = $false
 $script:LauncherPid = 0
 $script:ClickMode = 'post'
+$script:LauncherRequired = $false
+$script:LaunchPath = ''
 # ---------------------------------------------------------------- ui geometry
 # No window size is assumed anywhere. Every point below is expressed relative to the
 # measured client window: the middle of it, or one of its edges. The offsets are the
@@ -248,15 +250,22 @@ function Start-Client {
 
   Stop-GameProcesses
 
-  # 2. the client itself first, the launcher only as a fallback. Order matters: the client
-  # starts straight to the login form, the launcher adds a patch check and a window we do
-  # not control, and it can hold the pack files open.
-  # The launcher goes first: it patches the client and sets up the gateway the client
-  # needs, so a direct start can leave the client unable to reach the server.
-  $order = @($config.client.launcher)
-  foreach ($exe in @('sro_client.exe', 'SRO_Client_VTX.exe')) {
-    if (Test-Path (Join-Path $clientRoot $exe)) { $order += $exe }
+  # 2. He asked for the client itself to be started, not the launcher, so the direct start
+  # goes first. The launcher is kept as the fallback because a direct start has already
+  # produced "Failed to connect to server (C8)" on this machine once: if that happens the
+  # main loop closes the client, sets LauncherRequired, and comes back here.
+  $order = @()
+  if ($script:LauncherRequired) {
+    Write-Action 'launch' 'the direct client could not reach the server last time, so the launcher goes first'
+    $order += $config.client.launcher
+  } else {
+    foreach ($exe in @('sro_client.exe', 'SRO_Client_VTX.exe')) {
+      if (Test-Path (Join-Path $clientRoot $exe)) { $order += $exe }
+    }
+    Write-Action 'launch' 'starting the client directly first, as he asked; the launcher is the fallback if it cannot reach the server'
+    $order += $config.client.launcher
   }
+  $order = @($order | Where-Object { $_ -and (Test-Path (Join-Path $clientRoot $_)) })
 
   foreach ($exe in $order) {
     $path = Join-Path $clientRoot $exe
@@ -303,7 +312,13 @@ function Start-Client {
     }
     if ($got) {
       $up = Get-GameWindowAny
-      if ($up) { Use-GameWindow $up.Win $up.Proc; return $true }
+      if ($up) {
+        if ($exe -eq $config.client.launcher) { $script:LaunchPath = 'the launcher (Silkroad.exe)' }
+        else { $script:LaunchPath = 'the client started directly (' + $exe + ')' }
+        Write-Action 'launch' ('the window came up after ' + $script:LaunchPath)
+        Use-GameWindow $up.Win $up.Proc
+        return $true
+      }
     }
     Write-Action 'launch' ($exe + ' did not bring the game window up')
     Dump-Windows ('after giving up on ' + $exe)
@@ -421,6 +436,7 @@ function Invoke-Login {
   $changed = Wait-ScreenChange $before 20 100000
   if ($changed) {
     Write-Action 'login' 'the login form was accepted'
+    if ($script:LaunchPath) { Write-Action 'login' ('this session was started by ' + $script:LaunchPath) }
   } else {
     $script:ConnectionFailed = $false
     $text = Find-ClientLogText $clientRoot 'Failed to connect'
@@ -777,7 +793,12 @@ try {
     if (-not (Invoke-Login)) {
       if ($script:ConnectionFailed -and $connRetries -lt 1) {
         $connRetries = $connRetries + 1
-        Write-Action 'login' 'closing the game and trying the connection once more'
+        if ($script:LaunchPath -and $script:LaunchPath -like 'the client started directly*') {
+          $script:LauncherRequired = $true
+          Write-Action 'login' 'the directly started client could not reach the server (C8); closing it and starting through Silkroad.exe instead'
+        } else {
+          Write-Action 'login' 'closing the game and trying the connection once more'
+        }
         Close-Session
         Start-Sleep -Seconds 10
         continue

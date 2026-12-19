@@ -7,7 +7,7 @@
     <RootNamespace>EsroBot</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>esro.ico</ApplicationIcon>
-    <Version>0.2.8</Version>
+    <Version>0.2.9</Version>
     <Company>EsroBot</Company>
     <Product>ESRO Bot</Product>
     <DebugType>none</DebugType>
