@@ -507,3 +507,18 @@ saved D:\a\vael-client-probe\vael-client-probe\docs\opt_hunt.png 806x629
 options dialog captured: opt_hunt
 saved D:\a\vael-client-probe\vael-client-probe\docs\opt_alchemy.png 806x629
 options dialog captured: opt_alchemy
+ create mode 100644 docs/opt_skills.png
+ create mode 100644 docs/opt_skills_screen.png
+   814a30d..52ec05f  main -> main
+evidence pushed: macro-options
+closing the macro panel and any dialog it opened
+saved D:\a\vael-client-probe\vael-client-probe\docs\panel_closed_1.png 806x629
+reopening the macro panel cleanly
+saved D:\a\vael-client-probe\vael-client-probe\docs\panel_reopen_1.png 806x629
+turning Auto-Hunt on
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_1.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_2.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_3.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_4.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_5.png 806x629
+saved D:\a\vael-client-probe\vael-client-probe\docs\hunt_on_6.png 806x629
