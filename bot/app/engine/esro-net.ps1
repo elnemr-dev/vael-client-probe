@@ -94,6 +94,24 @@ public class EsroNet {
   static EsroNet activeNet;
 
   // The ETW reader lives in its own class and hands finished packets in here.
+  // The relay owns the byte stream, so it hands whole chunks in here; there are no sequence
+  // numbers to repair and no gaps, which is why this path has no resyncs.
+  public static void FeedRelay(byte[] data, int length, bool fromClient) {
+    EsroNet x = activeNet;
+    if (x == null) return;
+    x.RelayChunk(data, length, fromClient);
+  }
+
+  void RelayChunk(byte[] data, int length, bool fromClient) {
+    if (fromClient) {
+      for (int i = 0; i < length; i++) up.Add(data[i]);
+      ParseFrames(up, true);
+    } else {
+      for (int i = 0; i < length; i++) down.Add(data[i]);
+      ParseFrames(down, false);
+    }
+  }
+
   public static void FeedEtwPacket(byte[] packet, int length) {
     EsroNet x = activeNet;
     if (x != null) x.Parse(packet, length);
