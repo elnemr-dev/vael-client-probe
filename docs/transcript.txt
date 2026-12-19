@@ -513,3 +513,157 @@ in game: quick walk out, then the macro and Auto-Hunt, all inside the first minu
 saved D:\a\vael-client-probe\vael-client-probe\docs\world_quiet_1.png 806x629
 [main 34d135c] stage world-quiet
  2 files changed, 23 insertions(+)
+
+   db744d1..34d135c  main -> main
+evidence pushed: world-quiet
+after 8s dialog=False helper=False
+2026-12-19T19:35:30.598Z LOG world appears dialog=False socket=51.254.3.210:18017=Established
+--- guard and host diagnostics
+
+ModuleName    FileName
+----------    --------
+MaxiGuard.dll D:\esro\client\ESRO\MaxiGuard.dll
+Vortex.dll    D:\esro\client\ESRO\Vortex.dll
+
+
+Name             Status StartType
+----             ------ ---------
+HgClientService Stopped    Manual
+Sense           Stopped    Manual
+sppsvc          Stopped Automatic
+
+
+Manufacturer      : Microsoft Corporation
+Model             : Virtual Machine
+HypervisorPresent : True
+
+
+Name                                    : Intel(R) Xeon(R) 6973P-C
+VirtualizationFirmwareEnabled           : False
+SecondLevelAddressTranslationExtensions : False
+
+
+FullName                            Length
+--------                            ------
+D:\esro\client\ESRO\MaxiGuard.dll 18916864
+
+== log C:\Users\runneradmin\AppData\Local\Temp\2\wmsetup.log
+
+[*WMC Logging begun at 2026/12/19 - 19:23:47.  Logging at level: '4'.  OS is NT.  OSVer is 10.0.26100.0.34029. System Lang is 1033. Prev version system is 12.0.26100.1882. Setup version 12.0.26100.1882.]
+Checking for Playlist Obfuscation.
+Playlist location not obfuscated. Doing Obfuscation now.
+Obfuscation for Playlist location succeeded.
+Current command line: '/FirstLogon'.
+
+[*WMC Logging begun at 2026/12/19 - 19:23:48.  Logging at level: '4'.  OS is NT.  OSVer is 10.0.26100.0.34029. System Lang is 1033. Prev version system is 12.0.26100.1882. Setup version 12.0.26100.1882.]
+Checking for Playlist Obfuscation.
+Playlist location already obfuscated.
+Current command line: '/FirstLogon'.
+== log C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748_0_vcRuntimeMinimum_x64.log
+=== Logging stopped: 12/19/2026  19:27:52 ===
+MSI (s) (24:AC) [19:27:52:652]: User policy value 'DisableRollback' is 0
+MSI (s) (24:AC) [19:27:52:652]: Machine policy value 'DisableRollback' is 0
+MSI (s) (24:AC) [19:27:52:652]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (24:AC) [19:27:52:652]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2
+MSI (s) (24:AC) [19:27:52:660]: Note: 1: 2265 2:  3: -2147287035
+MSI (s) (24:AC) [19:27:52:660]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2
+MSI (s) (24:AC) [19:27:52:662]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (DC:4C) [19:27:52:664]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (DC:4C) [19:27:52:664]: MainEngineThread is returning 0
+=== Verbose logging stopped: 12/19/2026  19:27:52 ===
+
+== log C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748_1_vcRuntimeAdditional_x64.log
+=== Logging stopped: 12/19/2026  19:27:53 ===
+MSI (s) (24:AC) [19:27:53:214]: User policy value 'DisableRollback' is 0
+MSI (s) (24:AC) [19:27:53:214]: Machine policy value 'DisableRollback' is 0
+MSI (s) (24:AC) [19:27:53:214]: Incrementing counter to disable shutdown. Counter after increment: 0
+MSI (s) (24:AC) [19:27:53:214]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2
+MSI (s) (24:AC) [19:27:53:222]: Note: 1: 2265 2:  3: -2147287035
+MSI (s) (24:AC) [19:27:53:222]: Note: 1: 1402 2: HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Installer\Rollback\Scripts 3: 2
+MSI (s) (24:AC) [19:27:53:222]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (DC:DC) [19:27:53:223]: Decrementing counter to disable shutdown. If counter >= 0, shutdown will be denied.  Counter after decrement: -1
+MSI (c) (DC:DC) [19:27:53:223]: MainEngineThread is returning 0
+=== Verbose logging stopped: 12/19/2026  19:27:53 ===
+
+== log C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748.log
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleInstalled = 0
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleLog = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748.log
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleLog_vcRuntimeAdditional_x64 = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748_1_vcRuntimeAdditional_x64.log
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleLog_vcRuntimeMinimum_x64 = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748_0_vcRuntimeMinimum_x64.log
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleName = Microsoft Visual C++ 2012 Redistributable (x64) - 11.0.61030
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleOriginalSource = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\vcredist2012\11.0.61031.20230518\vcredist_x64.exe
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleProviderKey = {ca67548a-5ebe-413a-b50c-4b9ceb6d66c6}
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleRollbackLog_vcRuntimeAdditional_x64 = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748_1_vcRuntimeAdditional_x64_rollback.log
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleRollbackLog_vcRuntimeMinimum_x64 = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192748_0_vcRuntimeMinimum_x64_rollback.log
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleTag =
+[1D54:278C][2026-12-19T19:27:53]: Variable: WixBundleVersion = 11.0.61030.0
+[1D54:278C][2026-12-19T19:27:53]: Exit code: 0x0, restarting: No
+== log C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192802.log
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleAction = 6
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleElevated = 1
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleInstalled = 1
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleLog = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\dd_vcredist_amd64_20261219192802.log
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleManufacturer = Microsoft Corporation
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleName = Microsoft Visual C++ 2013 Redistributable (x64) - 12.0.40660
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleOriginalSource = D:\temp\vcredist_x64.exe
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleOriginalSourceFolder = C:\Users\runneradmin\AppData\Local\Temp\chocolatey\vcredist2013\12.0.40660.20180427\
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleProviderKey = {ef6b00ec-13e1-4c25-9064-b2f383cb8412}
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleTag =
+[0DF4:1038][2026-12-19T19:28:02]i410: Variable: WixBundleVersion = 12.0.40660.0
+[0DF4:1038][2026-12-19T19:28:02]i007: Exit code: 0x0, restarting: No
+== log C:\ProgramData\chocolatey\logs\choco.summary.log
+  from 'https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe'
+2026-12-19 19:28:15,686 7388 [INFO ] -
+2026-12-19 19:28:15,686 7388 [INFO ] - Download of directx_Jun2010_redist.exe (95.63 MB) completed.
+2026-12-19 19:28:18,927 7388 [INFO ] - Installing directx...
+2026-12-19 19:28:20,894 7388 [INFO ] - directx has been installed.
+2026-12-19 19:28:20,897 7388 [INFO ] - Installing directx...
+2026-12-19 19:28:39,406 7388 [INFO ] - directx has been installed.
+2026-12-19 19:28:39,931 7388 [INFO ] -  The install of directx was successful.
+2026-12-19 19:28:39,931 7388 [INFO ] -   Software installed as 'exe', install location is likely default.
+2026-12-19 19:28:39,939 7388 [WARN ] -
+Chocolatey installed 1/1 packages.
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+== log C:\ProgramData\chocolatey\logs\chocolatey.log
+2026-12-19 19:28:39,915 7388 [DEBUG] - Attempting to delete file "C:\ProgramData\chocolatey\.chocolatey\directx.9.29.1974.20210222\.sxs".
+2026-12-19 19:28:39,917 7388 [DEBUG] - Attempting to delete file "C:\ProgramData\chocolatey\.chocolatey\directx.9.29.1974.20210222\.pin".
+2026-12-19 19:28:39,917 7388 [DEBUG] - Attempting to delete file "C:\ProgramData\chocolatey\.chocolatey\directx.9.29.1974.20210222\.deploymentLocation".
+2026-12-19 19:28:39,929 7388 [DEBUG] - Sending message 'HandlePackageResultCompletedMessage' out if there are subscribers...
+2026-12-19 19:28:39,930 7388 [DEBUG] - Attempting to delete file "C:\ProgramData\chocolatey\lib\directx\.chocolateyPending".
+2026-12-19 19:28:39,931 7388 [INFO ] -  The install of directx was successful.
+2026-12-19 19:28:39,931 7388 [INFO ] -   Software installed as 'exe', install location is likely default.
+2026-12-19 19:28:39,939 7388 [WARN ] -
+Chocolatey installed 1/1 packages.
+ See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+2026-12-19 19:28:39,939 7388 [DEBUG] - Sending message 'PostRunMessage' out if there are subscribers...
+2026-12-19 19:28:39,941 7388 [DEBUG] - Exiting with 0
+== log C:\ProgramData\docker\panic.log
+time="2026-12-19T19:23:15.766459500Z" level=info msg="NRI is disabled"
+time="2026-12-19T19:23:15.770490200Z" level=info msg="[graphdriver] trying configured driver: windowsfilter"
+time="2026-12-19T19:23:15.798851300Z" level=warning msg="failed check for fsverity support" error="fsverity is only supported on Linux systems" path="C:\\ProgramData\\docker\\content\\data"
+time="2026-12-19T19:23:15.814798100Z" level=info msg="Restoring containers: start."
+time="2026-12-19T19:23:15.835648700Z" level=info msg="Restoring existing overlay networks from HNS into docker"
+time="2026-12-19T19:23:18.293531200Z" level=info msg="Loading containers: done."
+time="2026-12-19T19:23:18.295231900Z" level=info msg="Docker daemon" commit=6a43e3d containerd-snapshotter=false storage-driver=windowsfilter version=29.7.2
+time="2026-12-19T19:23:18.296362100Z" level=info msg="Initializing buildkit"
+time="2026-12-19T19:23:18.303416400Z" level=warning msg="failed check for fsverity support" error="fsverity is only supported on Linux systems" path="C:\\ProgramData\\docker\\buildkit\\content"
+time="2026-12-19T19:23:18.397506300Z" level=info msg="Completed buildkit initialization"
+time="2026-12-19T19:23:18.427051900Z" level=info msg="Daemon has completed initialization"
+time="2026-12-19T19:23:18.427625600Z" level=info msg="API listen on //./pipe/docker_engine"
+== log C:\Windows\Temp\MpSigStub.log
+               Original:    Updated to:
+       Engine: 1.1.26110.6  1.1.26110.10
+  AS base VDM: 1.465.0.0    1.467.0.0
+  AV base VDM: 1.465.0.0    1.467.0.0
+ AS delta VDM: 1.465.81.0   1.467.78.0
+ AV delta VDM: 1.465.81.0   1.467.78.0
+
+DeltaUpdateFailure set to 0
+BddUpdateFailure set to 0
+End time: 2026-12-19 19:34:45Z
+--------------------------------------------------------------------------------
+
+== log C:\Windows\Temp\silconfig.log
+"Sat 12/19/2026 @ 19:24:11.02 --> Not configuring Software Inventory Logging as it is not enabled."
+[main 86bba58] stage world-entry-drop-check
+ 1 file changed, 7 insertions(+)
