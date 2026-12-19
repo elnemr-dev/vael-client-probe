@@ -1,3 +1,4 @@
+# ESRO probe: launcher-start path, PIN entry, character creation
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 function Step($n) { Write-Output ""; Write-Output ("===== " + $n + " =====") }
