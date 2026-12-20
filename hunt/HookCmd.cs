@@ -49,6 +49,19 @@ namespace EsroHunt
             return Send("sendop " + op + " " + Spaced(rest), log);
         }
 
+        /// <summary>
+        /// A frame setting can hold either plaintext hex (built here) or "replay:XXXX", the opcode
+        /// of a frame the client itself sent in this run (sent back byte for byte, nothing built).
+        /// </summary>
+        public static bool SendFrame(string spec, Action<string> log)
+        {
+            if (string.IsNullOrEmpty(spec)) return false;
+            string t = spec.Trim();
+            if (t.StartsWith("replay:", StringComparison.OrdinalIgnoreCase))
+                return Send("replay " + Clean(t.Substring(7)), log);
+            return SendOp(t, log);
+        }
+
         public static bool Check(string plainHex, Action<string> log)
         {
             string clean = Clean(plainHex);

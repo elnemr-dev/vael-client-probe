@@ -296,9 +296,9 @@ namespace EsroHunt
                 // sending the two frames the client itself sends. If either write fails the log says
                 // so and the clicks below are still tried - but never silently.
                 log(Stamp() + "login: choosing the server by protocol, not by clicking");
-                bool a = HookCmd.SendOp(s.SelectFrame1, log);
+                bool a = HookCmd.SendFrame(s.SelectFrame1, log);
                 Thread.Sleep(120);
-                bool b = string.IsNullOrEmpty(s.SelectFrame2) || HookCmd.SendOp(s.SelectFrame2, log);
+                bool b = string.IsNullOrEmpty(s.SelectFrame2) || HookCmd.SendFrame(s.SelectFrame2, log);
                 if (!a || !b) log(Stamp() + "login: the select frames were NOT all sent; falling back to clicks, see the lines above");
                 else log(Stamp() + "login: both select frames handed to the hook; waiting for the character list 0xa101");
             }
@@ -367,12 +367,12 @@ namespace EsroHunt
                 if (!string.IsNullOrEmpty(s.CharacterFrame))
                 {
                     Thread.Sleep(800);
-                    bool c = HookCmd.SendOp(s.CharacterFrame, log);
+                    bool c = HookCmd.SendFrame(s.CharacterFrame, log);
                     log(Stamp() + "login: character select " + (c ? "handed to the hook" : "was NOT sent, see the line above"));
                     if (c && !string.IsNullOrEmpty(s.EnterFrame))
                     {
                         Thread.Sleep(900);
-                        bool e = HookCmd.SendOp(s.EnterFrame, log);
+                        bool e = HookCmd.SendFrame(s.EnterFrame, log);
                         log(Stamp() + "login: enter world " + (e ? "handed to the hook" : "was NOT sent, see the line above"));
                     }
                     else if (c) log(Stamp() + "login: no enter-world frame is set, so the character select was the last thing sent");

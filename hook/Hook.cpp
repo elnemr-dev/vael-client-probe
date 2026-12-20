@@ -48,6 +48,7 @@ static int g_keyed = 0;
 static unsigned int g_ctxLogged = 0;
 static int g_keyedLogged = 0;
 static int g_selfAttempts = 0;
+static int g_sawServerList = 0;      // set when the server entry 0xa288 arrives
 
 /// Re-reads the live cipher's own P and S arrays from the object the key schedule wrote into.
 /// Returns true only when they are readable and no longer the constants, because reading a keyed
@@ -309,9 +310,12 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
         g_savedCount++;
     }
     bool sane = (op >= 0x0001 && op <= 0x8fff);
-    LogLine("%s %d bytes op=0x%04x count=0x%02x crc=0x%02x payload %s%s", dir, len, op, cnt, crc, hex,
+    const char* note = "";
+    if (dir[0] == 's' && len == 10 && g_sawServerList) note = "  <-- 10 bytes out after the server list: this looks like the server select";
+    LogLine("%s %d bytes op=0x%04x count=0x%02x crc=0x%02x payload %s%s%s", dir, len, op, cnt, crc, hex,
             sane ? "" : (g_keyed ? " (this opcode looks wrong even with the keyed tables)"
-                                 : " (the tables are still the constants - the key schedule has not been seen, so this is noise)"));
+                                 : " (the tables are still the constants - the key schedule has not been seen, so this is noise)"),
+            note);
 }
 
 static int WSAAPI Hook_WSARecv(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD received, LPDWORD flags,
@@ -325,6 +329,7 @@ static int WSAAPI Hook_WSARecv(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD rec
         if ((*(unsigned short*)b & 0x8000) || op0 == 0xa288 || op0 == 0xa101 || op0 == 0xa289)
         {
             DumpFrame("recv", b, (int)*received);
+            if (op0 == 0xa288) { g_sawServerList = 1; LogLine("recv: the server list has arrived; any 10-byte frame sent from here is flagged as the server select"); }
             g_inLogged++;
         }
     }
@@ -447,6 +452,26 @@ static void HandleCommand(char* line)
         BYTE raw[512]; int n = ParseHex(line + 8, raw, sizeof(raw));
         if (n <= 0) { LogLine("command 'sendhex': no bytes, ignored"); return; }
         SendBytes(raw, n, "sendhex");
+        return;
+    }
+
+    if (strncmp(line, "replay ", 7) == 0)
+    {
+        // replay the client's own bytes for an opcode it sent in this run. Nothing is built, so
+        // there is nothing to prove: these are the exact bytes that went on the wire.
+        BYTE opb[2]; int opn = ParseHex(line + 7, opb, 2);
+        if (opn < 2) { LogLine("command 'replay': no opcode, ignored"); return; }
+        unsigned short op = (unsigned short)(opb[0] | (opb[1] << 8));
+        int found = -1;
+        for (int i = 0; i < g_savedCount; i++) if (g_saved[i].op == op) found = i;
+        if (found < 0)
+        {
+            LogLine("command 'replay': the client has not sent op=0x%04x in this run, so there is nothing to replay", op);
+            return;
+        }
+        char hex[3 * 300 + 1]; HexOut(g_saved[found].wire, g_saved[found].wireLen, hex, sizeof(hex));
+        SendBytes(g_saved[found].wire, g_saved[found].wireLen, "replay");
+        LogLine("command 'replay': op=0x%04x was the client's own %d bytes: %s", op, g_saved[found].wireLen, hex);
         return;
     }
 
