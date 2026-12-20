@@ -1,0 +1,371 @@
+#if NETFRAMEWORK
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace EsroHunt
+{
+    /// <summary>
+    /// The window: the character on the left, the three buttons along the top, the settings in
+    /// tabs laid out the way the bot he already uses lays them out, and the live log underneath.
+    /// </summary>
+    class MainForm : Form
+    {
+        readonly Settings _s;
+        readonly ListBox _chars = new ListBox();
+        readonly TextBox _log = new TextBox();
+        Label _status;
+        Button _startClient, _startBot, _stop, _report;
+
+        // attack
+        CheckBox _skipNearUnique, _berserk, _lure, _noInvisible, _ctfMonsters, _ctfPlayers;
+        NumericUpDown _lureCount, _levelDiff;
+        TextBox _ignore;
+
+        // target
+        CheckBox _autoUnique, _attackPlayers;
+        TextBox _uniques;
+
+        // training
+        TextBox _slots;
+
+        // general
+        TextBox _clientRoot, _loginHost, _username, _password, _character;
+        NumericUpDown _loginPort, _gamePort, _relogin, _loginWait;
+        CheckBox _autoLogin, _autoRelogin;
+
+        Process _client;
+        Hop _gateway, _agent;
+        Hunt _hunt;
+        Thread _botThread;
+        volatile bool _running;
+        volatile bool _hunting;
+
+        public MainForm()
+        {
+            _s = Settings.Load();
+            Text = "EsroHunt " + Program.Version;
+            Width = 880; Height = 640;
+            MinimumSize = new Size(760, 560);
+            StartPosition = FormStartPosition.CenterScreen;
+            Font = new Font("Segoe UI", 9f);
+            BackColor = Color.FromArgb(28, 30, 34);
+            ForeColor = Color.Gainsboro;
+
+            BuildToolbar();
+            BuildLeft();
+            BuildTabs();
+            BuildLog();
+            LoadFromSettings();
+
+            Program.OnLog += Append;
+            FormClosing += delegate
+            {
+                SaveSettings();
+                Program.OnLog -= Append;
+                _hunting = false;
+                try { if (_gateway != null) _gateway.Stop(); } catch { }
+                try { if (_agent != null) _agent.Stop(); } catch { }
+                _gateway = null; _agent = null;
+                Program.RestoreHosts();
+            };
+        }
+
+        void BuildToolbar()
+        {
+            var bar = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.FromArgb(38, 41, 46) };
+            _startClient = MakeButton("Start Client", 8, delegate { StartClient(); });
+            _startBot = MakeButton("Start Bot", 132, delegate { StartBot(); });
+            _stop = MakeButton("Stop", 244, delegate { StopBot(); });
+            _report = MakeButton("REPORT", 340, delegate { Report(); });
+            bar.Controls.Add(_startClient); bar.Controls.Add(_startBot); bar.Controls.Add(_stop); bar.Controls.Add(_report);
+            _status = new Label { Text = "idle", ForeColor = Color.FromArgb(150, 200, 150), AutoSize = true, Location = new Point(450, 16) };
+            bar.Controls.Add(_status);
+            Controls.Add(bar);
+        }
+
+        Button MakeButton(string text, int x, EventHandler onClick)
+        {
+            var b = new Button
+            {
+                Text = text, Left = x, Top = 9, Width = text == "REPORT" ? 90 : 112, Height = 28,
+                FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(52, 56, 62), ForeColor = Color.Gainsboro
+            };
+            b.FlatAppearance.BorderColor = Color.FromArgb(80, 86, 94);
+            b.Click += onClick;
+            return b;
+        }
+
+        void BuildLeft()
+        {
+            var panel = new Panel { Dock = DockStyle.Left, Width = 210, BackColor = Color.FromArgb(24, 26, 30), Padding = new Padding(8) };
+            var title = new Label { Text = "Characters", Dock = DockStyle.Top, Height = 24, ForeColor = Color.FromArgb(150, 156, 164) };
+            _chars.Dock = DockStyle.Fill;
+            _chars.BackColor = Color.FromArgb(24, 26, 30);
+            _chars.ForeColor = Color.Gainsboro;
+            _chars.BorderStyle = BorderStyle.None;
+            panel.Controls.Add(_chars);
+            panel.Controls.Add(title);
+            Controls.Add(panel);
+        }
+
+        void BuildLog()
+        {
+            _log.Multiline = true; _log.ScrollBars = ScrollBars.Vertical; _log.ReadOnly = true;
+            _log.Dock = DockStyle.Bottom; _log.Height = 170;
+            _log.BackColor = Color.FromArgb(18, 20, 23); _log.ForeColor = Color.FromArgb(180, 220, 180);
+            _log.BorderStyle = BorderStyle.None; _log.Font = new Font("Consolas", 8.5f);
+            Controls.Add(_log);
+        }
+
+        void BuildTabs()
+        {
+            var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 6) };
+            tabs.TabPages.Add(AttackTab());
+            tabs.TabPages.Add(TargetTab());
+            tabs.TabPages.Add(TrainingTab());
+            tabs.TabPages.Add(GeneralTab());
+            Controls.Add(tabs);
+        }
+
+        static Label L(string text, int x, int y)
+        {
+            return new Label { Text = text, Location = new Point(x, y), AutoSize = true, ForeColor = Color.FromArgb(150, 156, 164) };
+        }
+
+        static CheckBox C(string text, int x, int y)
+        {
+            return new CheckBox { Text = text, Location = new Point(x, y), AutoSize = true, ForeColor = Color.Gainsboro };
+        }
+
+        TabPage Page(string name)
+        {
+            return new TabPage(name) { BackColor = Color.FromArgb(32, 35, 40), ForeColor = Color.Gainsboro };
+        }
+
+        TabPage AttackTab()
+        {
+            var p = Page("Attack");
+            _skipNearUnique = C("Skip monsters standing near a unique when a unique is in range", 16, 18);
+            _berserk = C("Berserk", 16, 44);
+            _lure = C("Lure mode (beta) - pull monsters around the character", 16, 70);
+            _lureCount = new NumericUpDown { Left = 330, Top = 68, Width = 60, Minimum = 1, Maximum = 50, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+            _noInvisible = C("Do not attack while the character is invisible", 16, 96);
+            _ctfMonsters = C("Separate rules for monsters in CTF", 16, 122);
+            _ctfPlayers = C("Separate rules for players in CTF", 16, 148);
+            _levelDiff = new NumericUpDown { Left = 330, Top = 172, Width = 60, Minimum = 0, Maximum = 99, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+            _ignore = new TextBox { Left = 16, Top = 210, Width = 420, Height = 90, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            p.Controls.Add(_skipNearUnique); p.Controls.Add(_berserk); p.Controls.Add(_lure); p.Controls.Add(_lureCount);
+            p.Controls.Add(_noInvisible); p.Controls.Add(_ctfMonsters); p.Controls.Add(_ctfPlayers);
+            p.Controls.Add(L("Skip monsters this many levels above the character (0 = never)", 16, 174));
+            p.Controls.Add(_levelDiff);
+            p.Controls.Add(L("Ignore list, one name per line", 16, 190));
+            p.Controls.Add(_ignore);
+            return p;
+        }
+
+        TabPage TargetTab()
+        {
+            var p = Page("Target");
+            _autoUnique = C("Auto unique selecting", 16, 18);
+            _attackPlayers = C("Attack players", 16, 44);
+            _uniques = new TextBox { Left = 16, Top = 84, Width = 420, Height = 160, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            p.Controls.Add(_autoUnique); p.Controls.Add(_attackPlayers);
+            p.Controls.Add(L("Uniques to select, one per line", 16, 66));
+            p.Controls.Add(_uniques);
+            return p;
+        }
+
+        TabPage TrainingTab()
+        {
+            var p = Page("Training area");
+            _slots = new TextBox { Left = 16, Top = 44, Width = 420, Height = 120, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            p.Controls.Add(L("Script slots the bot cycles, in order: Select, Pull, Pickup, Attack, General, Turn 1-3", 16, 18));
+            p.Controls.Add(_slots);
+            return p;
+        }
+
+        TabPage GeneralTab()
+        {
+            var p = Page("General");
+            _clientRoot = new TextBox { Left = 130, Top = 18, Width = 380, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            _loginHost = new TextBox { Left = 130, Top = 48, Width = 240, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            _loginPort = new NumericUpDown { Left = 380, Top = 48, Width = 70, Maximum = 65535, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+            _gamePort = new NumericUpDown { Left = 130, Top = 78, Width = 70, Maximum = 65535, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+            _username = new TextBox { Left = 130, Top = 112, Width = 200, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            _password = new TextBox { Left = 130, Top = 142, Width = 200, UseSystemPasswordChar = true, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            _character = new TextBox { Left = 130, Top = 172, Width = 200, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            _autoLogin = C("Log the character in automatically when the client starts", 16, 206);
+            _autoRelogin = C("Restart the client and log back in when the connection drops", 16, 232);
+            _relogin = new NumericUpDown { Left = 330, Top = 256, Width = 60, Minimum = 5, Maximum = 3600, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+            _loginWait = new NumericUpDown { Left = 330, Top = 286, Width = 60, Minimum = 3, Maximum = 120, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+
+            p.Controls.Add(L("Client folder", 16, 20)); p.Controls.Add(_clientRoot);
+            p.Controls.Add(L("Login server", 16, 50)); p.Controls.Add(_loginHost); p.Controls.Add(_loginPort);
+            p.Controls.Add(L("Game port", 16, 80)); p.Controls.Add(_gamePort);
+            p.Controls.Add(L("Account", 16, 114)); p.Controls.Add(_username);
+            p.Controls.Add(L("Password", 16, 144)); p.Controls.Add(_password);
+            p.Controls.Add(L("Character", 16, 174)); p.Controls.Add(_character);
+            p.Controls.Add(_autoLogin); p.Controls.Add(_autoRelogin);
+            p.Controls.Add(L("Seconds to wait after the login before picking the character", 16, 258)); p.Controls.Add(_relogin);
+            p.Controls.Add(L("Seconds to wait for the character screen", 16, 288)); p.Controls.Add(_loginWait);
+            return p;
+        }
+
+        void LoadFromSettings()
+        {
+            _skipNearUnique.Checked = _s.SkipNearUnique; _berserk.Checked = _s.Berserk;
+            _lure.Checked = _s.LureEnabled; _lureCount.Value = Math.Max(1, Math.Min(50, _s.LureCount));
+            _noInvisible.Checked = _s.NoAttackInvisible; _ctfMonsters.Checked = _s.CtfMonsters; _ctfPlayers.Checked = _s.CtfPlayers;
+            _levelDiff.Value = Math.Max(0, Math.Min(99, _s.LevelDifference));
+            _ignore.Text = _s.IgnoreList.Replace("\n", Environment.NewLine);
+            _autoUnique.Checked = _s.AutoUnique; _attackPlayers.Checked = _s.AttackPlayers;
+            _uniques.Text = _s.UniqueList.Replace("\n", Environment.NewLine);
+            _slots.Text = _s.Slots;
+            _clientRoot.Text = _s.ClientRoot; _loginHost.Text = _s.LoginHost;
+            _loginPort.Value = _s.LoginPort; _gamePort.Value = _s.GamePort;
+            _username.Text = _s.Username; _password.Text = _s.Password; _character.Text = _s.Character;
+            _autoLogin.Checked = _s.AutoLogin; _autoRelogin.Checked = _s.AutoRelogin;
+            _relogin.Value = Math.Max(5, Math.Min(3600, _s.ReloginSeconds));
+            _loginWait.Value = Math.Max(3, Math.Min(120, _s.LoginWaitSeconds));
+            RefreshCharacters();
+        }
+
+        void SaveSettings()
+        {
+            _s.SkipNearUnique = _skipNearUnique.Checked; _s.Berserk = _berserk.Checked;
+            _s.LureEnabled = _lure.Checked; _s.LureCount = (int)_lureCount.Value;
+            _s.NoAttackInvisible = _noInvisible.Checked; _s.CtfMonsters = _ctfMonsters.Checked; _s.CtfPlayers = _ctfPlayers.Checked;
+            _s.LevelDifference = (int)_levelDiff.Value;
+            _s.IgnoreList = _ignore.Text.Replace("\r\n", "\n");
+            _s.AutoUnique = _autoUnique.Checked; _s.AttackPlayers = _attackPlayers.Checked;
+            _s.UniqueList = _uniques.Text.Replace("\r\n", "\n");
+            _s.Slots = _slots.Text;
+            _s.ClientRoot = _clientRoot.Text.Trim(); _s.LoginHost = _loginHost.Text.Trim();
+            _s.LoginPort = (int)_loginPort.Value; _s.GamePort = (int)_gamePort.Value;
+            _s.Username = _username.Text.Trim(); _s.Password = _password.Text; _s.Character = _character.Text.Trim();
+            _s.AutoLogin = _autoLogin.Checked; _s.AutoRelogin = _autoRelogin.Checked;
+            _s.ReloginSeconds = (int)_relogin.Value; _s.LoginWaitSeconds = (int)_loginWait.Value;
+            _s.Save();
+        }
+
+        void RefreshCharacters()
+        {
+            _chars.Items.Clear();
+            var name = _s.Character.Trim().Length > 0 ? _s.Character.Trim() : "(no character)";
+            var user = _s.Username.Trim().Length > 0 ? _s.Username.Trim() : "(no account)";
+            _chars.Items.Add(name + "   -   " + user);
+            if (_chars.Items.Count > 0) _chars.SelectedIndex = 0;
+        }
+
+        void Append(string line)
+        {
+            if (InvokeRequired) { try { BeginInvoke(new Action<string>(Append), line); } catch { } return; }
+            _log.AppendText(line + Environment.NewLine);
+        }
+
+        void SetStatus(string text) { if (InvokeRequired) { try { BeginInvoke(new Action<string>(SetStatus), text); } catch { } return; } _status.Text = text; }
+
+        /// <summary>
+        /// Puts the hosts line in and brings both relays up. This has to happen before the client
+        /// starts, otherwise the client dials the real server directly and nothing can be added to
+        /// its session.
+        /// </summary>
+        bool StartRelays()
+        {
+            if (_gateway != null) return true;
+            if (!Program.SetHosts()) { Program.Log("relays: the hosts file could not be written"); return false; }
+            var ip = Program.ServerIpFor(_s);
+            _gateway = new Hop { Label = "gw", ListenIp = "127.0.0.1", ListenPort = _s.LoginPort, RealHost = ip, RealPort = _s.LoginPort };
+            _gateway.Rewrite = f => Program.RewriteAddress(f.Payload);
+            _gateway.Start();
+            Program.Log("[gw] listening on 127.0.0.1:" + _s.LoginPort + " and forwarding to " + ip + ":" + _s.LoginPort);
+            _agent = new Hop { Label = "game", ListenIp = "127.0.0.1", ListenPort = _s.GamePort, RealHost = ip, RealPort = _s.GamePort };
+            _hunt = new Hunt(_agent);
+            _agent.Start();
+            Program.Log("[game] listening on 127.0.0.1:" + _s.GamePort + " and forwarding to " + ip + ":" + _s.GamePort);
+            var tick = new Thread(() =>
+            {
+                while (_gateway != null)
+                {
+                    try
+                    {
+                        if (_hunt != null && _hunt.WorldReady)
+                        {
+                            if (_hunting) _hunt.Tick();
+                            SetStatus(_hunting ? _hunt.Summary() : "in the world, not hunting");
+                        }
+                    }
+                    catch (Exception ex) { Program.Log("hunt: " + ex.GetType().Name + ": " + ex.Message); }
+                    Thread.Sleep(250);
+                }
+            }) { IsBackground = true };
+            tick.Start();
+            return true;
+        }
+
+        void StartClient()
+        {
+            SaveSettings();
+            if (_client != null && !_client.HasExited) { SetStatus("client already running"); return; }
+            var root = Program.FindClientRoot(_s.ClientRoot);
+            if (root == null) { Program.Log("client: SRO_Client_VTX.exe was not found. Set the client folder in General."); SetStatus("no client"); return; }
+            SetStatus("starting client");
+            var t = new Thread(() =>
+            {
+                try
+                {
+                    if (!StartRelays()) { SetStatus("relays failed"); return; }
+                    _client = Program.LaunchClient(root);
+                    if (_client == null) { Program.Log("client: the exe was there but it would not start"); SetStatus("client failed"); return; }
+                    Program.Log("client: started from " + root);
+                    if (!_s.AutoLogin) { SetStatus("client up"); return; }
+                    var problem = Login.Sign(_client, _s, Program.Log);
+                    if (problem != null) { Program.Log("login: stopped - " + problem); SetStatus("login stopped"); return; }
+                    // the world is read from the traffic, never from the window title
+                    for (int i = 0; i < 240 && _hunt != null && !_hunt.WorldReady; i++) Thread.Sleep(500);
+                    if (_hunt != null && _hunt.WorldReady) { Program.Log("client: the character is in the world, standing still"); SetStatus("in the world"); }
+                    else Program.Log("client: the login chain finished but no world traffic arrived; the character may be sitting on a screen we cannot see");
+                }
+                catch (Exception ex) { Program.Log("client: " + ex.GetType().Name + ": " + ex.Message); SetStatus("client error"); }
+            }) { IsBackground = true };
+            t.Start();
+        }
+
+        void StartBot()
+        {
+            SaveSettings();
+            if (_hunt == null || !_hunt.WorldReady) { Program.Log("bot: not in the world yet. Start Client first and wait for the character to be standing in the world."); SetStatus("not in the world"); return; }
+            if (_hunting) { SetStatus("already hunting"); return; }
+            _hunting = true;
+            Program.Log("bot: auto-hunt on");
+            SetStatus("hunting");
+        }
+
+        void StopBot()
+        {
+            _hunting = false;
+            Program.Log("bot: auto-hunt off; the session is left alive and the game stays open");
+            SetStatus("stopped");
+        }
+
+        void Report()
+        {
+            SetStatus("uploading");
+            var t = new Thread(() =>
+            {
+                var url = Program.UploadLog();
+                if (url == null) { Program.Log("report: the upload failed"); SetStatus("report failed"); return; }
+                Program.Log("REPORT: " + url);
+                SetStatus("report ready");
+                try { Clipboard.SetText(url); } catch { }
+            }) { IsBackground = true };
+            t.Start();
+        }
+    }
+}
+#endif

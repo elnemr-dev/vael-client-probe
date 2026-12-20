@@ -1,38 +1,116 @@
-# The recorder, tested end to end on Windows: the recorder starts first, a stand-in sBot starts
-# afterwards and opens a connection, and the report has to show the SYN and the first frames.
-
+# Smoke test for EsroHunt on a clean Windows runner. Nothing here touches the game:
+# there is no client on this machine, and that is the point - the failure path is the test.
 $ErrorActionPreference = 'Continue'
-New-Item -ItemType Directory -Force C:\evidence | Out-Null
-$repo = $env:GITHUB_WORKSPACE
-function Step($n) { Write-Output ""; Write-Output ("===== " + $n + " =====") }
+$evidence = 'C:\evidence'
+New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+$out = New-Object System.Collections.Generic.List[string]
+function Say($t) { $out.Add($t); Write-Output $t }
 
-Step 'build'
-Push-Location (Join-Path $repo 'record')
-dotnet build -c Release -v q --nologo 2>&1 | Select-Object -Last 4 | ForEach-Object { Write-Output $_ }
-Pop-Location
-Push-Location (Join-Path $repo 'recordtest')
-dotnet build -c Release -v q --nologo 2>&1 | Select-Object -Last 4 | ForEach-Object { Write-Output $_ }
-Pop-Location
-$rec = Join-Path $repo 'record\bin\Release\net48\EsroRecord.exe'
-$sbot = Join-Path $repo 'recordtest\bin\Release\net48\sbot.exe'
-Write-Output ("recorder present: " + (Test-Path $rec) + "   stand-in present: " + (Test-Path $sbot))
+Say "=== EsroHunt smoke test ==="
+Say ("runner: " + $env:RUNNER_OS + " " + [System.Environment]::OSVersion.VersionString)
 
-Step 'the recorder first, with nothing running'
-$rp = Start-Process -FilePath $rec -PassThru -RedirectStandardOutput C:\evidence\record.log -RedirectStandardError C:\evidence\record.err
+# 1. build
+Push-Location hunt
+$build = dotnet build EsroHunt.csproj -c Release -f net48 -v q --nologo 2>&1 | Out-String
+Pop-Location
+Say ("build exit: " + $LASTEXITCODE)
+if ($LASTEXITCODE -ne 0) { Say $build }
+$exe = (Resolve-Path 'hunt\bin\Release\net48\EsroHunt.exe' -ErrorAction SilentlyContinue)
+if (-not $exe) { Say "FAIL: no exe was produced"; $out | Set-Content "$evidence\smoke.txt"; exit 1 }
+Say ("exe: " + $exe + "  " + (Get-Item $exe).Length + " bytes  md5 " + (Get-FileHash $exe -Algorithm MD5).Hash)
+
+# 2. seed settings so we can prove load and save
+$appDir = Join-Path $env:APPDATA 'EsroHunt'
+New-Item -ItemType Directory -Force -Path $appDir | Out-Null
+$ini = Join-Path $appDir 'settings.ini'
+@(
+  'ClientRoot=C:\nope\no-client-here',
+  'Character=SmokeMarker',
+  'Username=smoke-user',
+  'LoginPort=12191',
+  'GamePort=18004',
+  'Slots=Select,Attack'
+) | Set-Content $ini -Encoding UTF8
+Say "seeded settings at $ini"
+
+# 3. start it
+$p = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Seconds 8
-Write-Output ("recorder pid " + $rp.Id + " running=" + (-not $rp.HasExited))
+if ($p.HasExited) { Say ("FAIL: the exe exited on its own, code " + $p.ExitCode); $out | Set-Content "$evidence\smoke.txt"; exit 1 }
+$p.Refresh()
+Say ("started, pid " + $p.Id + ", window title: '" + $p.MainWindowTitle + "'")
 
-Step 'the stand-in sBot, started afterwards'
-& $sbot 51.254.3.210 11101 12 2>&1 | ForEach-Object { Write-Output $_ }
-Write-Output ("stand-in exit " + $LASTEXITCODE)
-Start-Sleep -Seconds 4
+# 4. look inside the window
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 
-Step 'waiting for the recorder to finish by itself'
-$deadline = (Get-Date).AddSeconds(150)
-while (-not $rp.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 3 }
-Write-Output ("recorder exited: " + $rp.HasExited)
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $p.Id)
+$win = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
+if (-not $win) { Say "FAIL: no window was found for the process" }
+else {
+  Say ("window: '" + $win.Current.Name + "' class " + $win.Current.ClassName)
+  $all = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+  $tabs = @(); $buttons = @(); $edits = @()
+  foreach ($e in $all) {
+    $t = $e.Current.ControlType.ProgrammaticName
+    if ($t -eq 'ControlType.TabItem') { $tabs += $e.Current.Name }
+    elseif ($t -eq 'ControlType.Button') { $buttons += $e.Current.Name }
+    elseif ($t -eq 'ControlType.Edit') { $edits += $e }
+  }
+  Say ("tabs: " + ($tabs -join ' | '))
+  Say ("buttons: " + ($buttons -join ' | '))
+  Say ("edit fields: " + $edits.Count)
+  if ($tabs.Count -ne 4) { Say ("FAIL: expected four tabs, found " + $tabs.Count) }
+  if ($buttons.Count -lt 4) { Say ("FAIL: expected at least four buttons, found " + $buttons.Count) }
 
-Step 'the recorder report'
-Get-Content C:\evidence\record.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Output $_ }
-Write-Output "--- stderr ---"
-Get-Content C:\evidence\record.err -ErrorAction SilentlyContinue | ForEach-Object { Write-Output $_ }
+  # 5. screenshot before pressing anything
+  $r = $win.Current.BoundingRectangle
+  $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+  $bmp.Save("$evidence\hunt-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
+  Say "screenshot: hunt-window.png"
+
+  # 6. press Start Client with a wrong client path
+  $startBtn = $null
+  foreach ($e in $all) { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $e.Current.Name -eq 'Start Client') { $startBtn = $e } }
+  if ($startBtn) {
+    $inv = $startBtn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $inv.Invoke()
+    Say "pressed Start Client"
+    Start-Sleep -Seconds 6
+    if ($p.HasExited) { Say ("FAIL: it exited after Start Client, code " + $p.ExitCode) }
+    else {
+      Say "still running after Start Client"
+      $logText = ''
+      $biggest = $null; $big = 0
+      foreach ($e in $edits) { if ($e.Current.BoundingRectangle.Height -gt $big) { $big = $e.Current.BoundingRectangle.Height; $biggest = $e } }
+      if ($biggest) {
+        try { $vp = $biggest.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern); $logText = $vp.Current.Value } catch { }
+      }
+      Say "--- log pane ---"
+      Say $logText
+      Say "--- end log ---"
+      if ($logText -match 'was not found') { Say "PASS: the wrong client path was reported plainly" } else { Say "FAIL: the log does not say the client was not found" }
+    }
+  } else { Say "FAIL: no Start Client button" }
+}
+
+# 7. close it and check the settings came back
+try { $p.CloseMainWindow() | Out-Null } catch { }
+Start-Sleep -Seconds 3
+if (-not $p.HasExited) { try { $p.Kill() } catch { } }
+Say "closed"
+$after = Get-Content $ini -Raw
+Say "--- settings after the run ---"
+Say $after
+if ($after -match 'Character=SmokeMarker') { Say "PASS: settings survived" } else { Say "FAIL: the seeded setting was lost" }
+
+Say "=== done ==="
+$out | Set-Content "$evidence\smoke.txt"
+New-Item -ItemType Directory -Force -Path docs | Out-Null
+Copy-Item "$evidence\smoke.txt" docs\ -Force
+if (Test-Path "$evidence\hunt-window.png") { Copy-Item "$evidence\hunt-window.png" docs\ -Force }

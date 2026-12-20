@@ -1,0 +1,455 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+#if NETFRAMEWORK
+using System.Windows.Forms;
+#endif
+using System.Threading;
+
+namespace EsroHunt
+{
+    /// <summary>
+    /// Watches the client's own session go by, learns the session key from its handshake, and adds
+    /// the attack frames to it. Nothing is injected into the game process, nothing reads its memory,
+    /// no driver is installed: the client is simply pointed at this machine and we sit in the path.
+    /// </summary>
+    static class Program
+    {
+        public const string Version = "0.8.0-hunt1";
+
+        // Vael, from his own sBot log: the login name, and the address both hops live on
+        const string LoginHost = "siegerwork61.maxiguard.org";
+        const string ServerIp = "51.77.190.98";
+        const int GatewayPort = 12191;
+        const int AgentPort = 18004;
+
+        static readonly List<string> Lines = new List<string>();
+        static readonly object Gate = new object();
+        static string _dir;
+        static volatile bool _stop;
+        static bool _hostsDone, _clientStarted;
+        static string _hostsPath;
+        static string _hostsBackup;
+
+        public static event Action<string> OnLog;
+
+        public static void Log(string line)
+        {
+            lock (Gate)
+            {
+                Lines.Add(line);
+                Console.WriteLine(line);
+            }
+            var h = OnLog;
+            if (h != null) { try { h(line); } catch { } }
+        }
+
+        /// <summary>The client folder, either the one set in the window or the one we find ourselves.</summary>
+        public static string FindClientRoot(string preferred)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(preferred))
+                {
+                    foreach (var name in new[] { "SRO_Client_VTX.exe", "sro_client.exe", "SRO_Client.exe" })
+                        if (File.Exists(Path.Combine(preferred, name))) return preferred;
+                }
+            }
+            catch { }
+            return ClientRoot();
+        }
+
+        public static Process LaunchClient(string root)
+        {
+            foreach (var name in new[] { "SRO_Client_VTX.exe", "sro_client.exe", "SRO_Client.exe" })
+            {
+                var exe = Path.Combine(root, name);
+                if (!File.Exists(exe)) continue;
+                var info = new ProcessStartInfo(exe) { WorkingDirectory = root, UseShellExecute = true };
+                return Process.Start(info);
+            }
+            return null;
+        }
+
+        /// <summary>The address the client is pointed at: the login host resolved, or the known one.</summary>
+        public static string ServerIpFor(Settings s)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(s.LoginHost))
+                {
+                    var addrs = Dns.GetHostAddresses(s.LoginHost);
+                    foreach (var a in addrs) if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) return a.ToString();
+                }
+            }
+            catch { }
+            return ServerIp;
+        }
+
+        public static string UploadLog()
+        {
+            string text;
+            lock (Gate) text = string.Join(Environment.NewLine, Lines.ToArray());
+            return Upload(text);
+        }
+
+        public static string Hex(byte[] data)
+        {
+            if (data == null || data.Length == 0) return "(empty)";
+            var sb = new StringBuilder();
+            int n = Math.Min(data.Length, 64);
+            for (int i = 0; i < n; i++) { if (i > 0) sb.Append(' '); sb.Append(data[i].ToString("x2")); }
+            if (data.Length > n) sb.Append(" ...");
+            return sb.ToString();
+        }
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+#if NETFRAMEWORK
+            if (args.Length == 0)
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new MainForm());
+                return 0;
+            }
+#endif
+            if (args.Length >= 1 && args[0] == "--recover-test")
+            {
+                var setup = new Silk.Setup { Flag = 0x0e, G = 0x37c81a8b, P = 0x3b0e9401, A = 0x334b2412, HandshakeSeed = 0x0123456789abcdef, Complete = true };
+                byte[] ans = new byte[]{0xbd,0x0b,0xcc,0x2e,0xf4,0x43,0x0e,0x59,0x73,0x92,0xaa,0xc4};
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var sess = Silk.Session.Recover(setup, ans);
+                uint xx = Silk.DiscreteLog(0x37c81a8b, 0x3b0e9401, 0x334b2412, 1 << 27);
+                uint sh = Silk.ModPow(0x2ecc0bbd, xx, 0x3b0e9401);
+                Console.WriteLine("dl x=" + xx + " shared=0x" + sh.ToString("x8"));
+                Console.WriteLine("tk(lo=B,hi=A)=0x" + Sec.TransformKey(Sec.ToU64(0x2ecc0bbd, 0x334b2412), sh, (byte)(0xbd & 7)).ToString("x16"));
+                Console.WriteLine("tk(lo=A,hi=B)=0x" + Sec.TransformKey(Sec.ToU64(0x334b2412, 0x2ecc0bbd), sh, (byte)(0xbd & 7)).ToString("x16"));
+                Console.WriteLine("want=0x7f9fdff56999e92f");
+                Console.WriteLine("recovered=" + sess.Recovered + " ms=" + sw.ElapsedMilliseconds);
+                var probe = new byte[] { 0x45, 0x70, 0x01, 0x00, 0xaa, 0xbb, 0xcc, 0xdd };
+                var encd = Sec.FromInt(sess.FinalKey).Encrypt(probe);
+                Console.WriteLine("cs encrypt: " + BitConverter.ToString(encd));
+                Console.WriteLine("cs finalkey: 0x" + sess.FinalKey.ToString("x16"));
+                Console.WriteLine("note=" + sess.Note);
+                Console.WriteLine("shared=0x" + sess.Shared.ToString("x8") + " final=0x" + sess.FinalKey.ToString("x16"));
+                return 0;
+            }
+
+            try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+            if (args.Length >= 3 && args[0] == "--relay-test") return RelayTest(args);
+            Console.CancelKeyPress += (s, e) =>
+            {
+                e.Cancel = true;
+                if (_stop) return;
+                _stop = true;
+                Log("");
+                Log("stopping: the relays are being closed and the hosts line removed");
+            };
+
+            _dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "EsroHunt", "run-" + DateTime.Now.ToString("yyyy-MM-dd-HHmmss"));
+            Directory.CreateDirectory(_dir);
+
+            Log("EsroHunt " + Version + "   " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            Log("the client keeps its own login. this only watches its session and adds attack frames to it.");
+            Log("no driver, no memory reading, no clicking. everything is written to " + _dir);
+            Log("");
+
+            string verdict = "NOT RUN";
+            Hop gateway = null, agent = null;
+            var hunt = (Hunt)null;
+            try
+            {
+                verdict = Run(ref gateway, ref agent, ref hunt);
+            }
+            catch (Exception ex)
+            {
+                Log("");
+                Log("the run stopped on an error: " + ex.GetType().Name + ": " + ex.Message);
+                verdict = "ERROR: " + ex.Message;
+            }
+            finally
+            {
+                try { if (gateway != null) gateway.Stop(); } catch { }
+                try { if (agent != null) agent.Stop(); } catch { }
+                RestoreHosts();
+            }
+
+            Log("");
+            Log("VERDICT: " + verdict);
+            var url = Upload(string.Join(Environment.NewLine, Lines.ToArray()));
+            if (url != null)
+            {
+                Log("REPORT: " + url);
+                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "report-link.txt"), url + Environment.NewLine, new UTF8Encoding(false)); } catch { }
+            }
+            else Log("REPORT: (the upload failed; the report is at " + _dir + ")");
+
+            Log("");
+            Log("press Esc to close; other keys are ignored");
+            var deadline = DateTime.UtcNow.AddMinutes(10);
+            while (DateTime.UtcNow < deadline && !_stop)
+            {
+                try { while (Console.KeyAvailable) { if (Console.ReadKey(true).Key == ConsoleKey.Escape) { _stop = true; break; } } } catch { }
+                Thread.Sleep(250);
+            }
+            return 0;
+        }
+
+        /// <summary>A loopback test of the relay: it must keep the client's counts in step and add
+        /// its own frame without breaking the sequence.</summary>
+        static int RelayTest(string[] args)
+        {
+            int listen = int.Parse(args[1]), real = int.Parse(args[2]);
+            Log("relay test: listening on 127.0.0.1:" + listen + " forwarding to 127.0.0.1:" + real);
+            var hop = new Hop { Label = "test", ListenIp = "127.0.0.1", ListenPort = listen, RealHost = "127.0.0.1", RealPort = real };
+            hop.OnReady += h =>
+            {
+                Log("relay test: session ready, sending one frame of our own");
+                Thread.Sleep(500);
+                h.Send(0x7045, BitConverter.GetBytes((uint)0x0001B7B7));
+            };
+            hop.Start();
+            Thread.Sleep(25000);
+            hop.Stop();
+            Log("relay test done");
+            return 0;
+        }
+
+        static string Run(ref Hop gateway, ref Hop agent, ref Hunt hunt)
+        {
+            var root = ClientRoot();
+            if (root == null) return "THE GAME CLIENT WAS NOT FOUND";
+
+            if (!SetHosts()) return "THE HOSTS FILE COULD NOT BE WRITTEN";
+
+            gateway = new Hop
+            {
+                Label = "gw",
+                ListenIp = "127.0.0.1",
+                ListenPort = GatewayPort,
+                RealHost = ServerIp,
+                RealPort = GatewayPort
+            };
+            // anything the gateway tells the client about where the game lives is pointed at us
+            gateway.Rewrite = f => RewriteAddress(f.Payload);
+            gateway.Start();
+            Log("[gw] listening on 127.0.0.1:" + GatewayPort + " and forwarding to " + ServerIp + ":" + GatewayPort);
+
+            agent = new Hop
+            {
+                Label = "game",
+                ListenIp = "127.0.0.1",
+                ListenPort = AgentPort,
+                RealHost = ServerIp,
+                RealPort = AgentPort
+            };
+            hunt = new Hunt(agent);
+            agent.Start();
+            Log("[game] listening on 127.0.0.1:" + AgentPort + " and forwarding to " + ServerIp + ":" + AgentPort);
+
+            StartClient(root);
+
+            Log("");
+            Log("waiting for the client to connect. log in as you normally do; the bot does nothing until you are in the world.");
+            var watch = new Stopwatch();
+            watch.Start();
+            while (watch.Elapsed.TotalMinutes < 60 && !_stop)
+            {
+                if (hunt != null && hunt.WorldReady) hunt.Tick();
+                if (agent.ClientConnected && !agent.Ready) { /* handshake in progress */ }
+                Thread.Sleep(250);
+            }
+
+            if (hunt == null || !agent.Ready)
+                return "THE CLIENT NEVER REACHED A SESSION WE COULD READ" + (agent != null && agent.Note.Length > 0 ? ": " + agent.Note : "");
+            return "RAN THE HUNT: " + hunt.Summary();
+        }
+
+        /// <summary>
+        /// Points the client at this machine for the hop it dials. The port stays the same, so only
+        /// the four address bytes have to change.
+        /// </summary>
+        public static byte[] RewriteAddress(byte[] payload)
+        {
+            if (payload == null || payload.Length < 4) return null;
+            var ip = IPAddress.Parse(ServerIp).GetAddressBytes();
+            var local = new byte[] { 127, 0, 0, 1 };
+            bool any = false;
+            var copy = (byte[])payload.Clone();
+            for (int i = 0; i + 4 <= copy.Length; i++)
+            {
+                if (copy[i] != ip[0] || copy[i + 1] != ip[1] || copy[i + 2] != ip[2] || copy[i + 3] != ip[3]) continue;
+                Buffer.BlockCopy(local, 0, copy, i, 4);
+                any = true;
+            }
+            return any ? copy : null;
+        }
+
+        // ------------------------------------------------------------------ hosts
+        public static bool SetHosts()
+        {
+            _hostsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts");
+            try
+            {
+                if (!File.Exists(_hostsPath)) { Log("no hosts file at " + _hostsPath); return false; }
+                _hostsBackup = File.ReadAllText(_hostsPath);
+                var text = RemoveBlock(_hostsBackup);
+                text += Environment.NewLine +
+                        "# ESRO-HUNT-BEGIN" + Environment.NewLine +
+                        "127.0.0.1 " + LoginHost + Environment.NewLine +
+                        "# ESRO-HUNT-END" + Environment.NewLine;
+                File.WriteAllText(_hostsPath, text, new UTF8Encoding(false));
+                _hostsDone = true;
+                Log("hosts: " + LoginHost + " now points at this machine, and the line is marked so it can be removed again");
+                try { Run("ipconfig", "/flushdns"); } catch { }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log("the hosts file could not be written: " + ex.Message);
+                Log("this needs to run as administrator");
+                return false;
+            }
+        }
+
+        static string RemoveBlock(string text)
+        {
+            var start = text.IndexOf("# ESRO-HUNT-BEGIN", StringComparison.Ordinal);
+            if (start < 0) return text;
+            var end = text.IndexOf("# ESRO-HUNT-END", StringComparison.Ordinal);
+            if (end < 0) return text.Substring(0, start);
+            end += "# ESRO-HUNT-END".Length;
+            return (text.Substring(0, start) + text.Substring(end)).TrimEnd() + Environment.NewLine;
+        }
+
+        public static void RestoreHosts()
+        {
+            if (!_hostsDone) return;
+            try
+            {
+                var text = RemoveBlock(File.ReadAllText(_hostsPath));
+                File.WriteAllText(_hostsPath, text, new UTF8Encoding(false));
+                Log("hosts: the marked line is gone again");
+                try { Run("ipconfig", "/flushdns"); } catch { }
+            }
+            catch (Exception ex) { Log("the hosts line could not be removed: " + ex.Message); }
+        }
+
+        // ------------------------------------------------------------------ the client
+        static string ClientRoot()
+        {
+            var candidates = new List<string>();
+            try
+            {
+                var settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EsroBot", "settings.json");
+                if (File.Exists(settings))
+                {
+                    var m = Regex.Match(File.ReadAllText(settings), "\"root\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+                    if (m.Success) candidates.Add(m.Groups[1].Value.Replace("\\\\", "\\"));
+                }
+            }
+            catch { }
+            candidates.Add(@"F:\games\VAEL");
+            candidates.Add(@"F:\games\ESRO (110)\ESRO");
+            foreach (var c in candidates)
+            {
+                if (string.IsNullOrEmpty(c)) continue;
+                if (File.Exists(Path.Combine(c, "SRO_Client_VTX.exe"))) { Log("client folder: " + c); return c; }
+            }
+            Log("the client was not found in any of: " + string.Join(", ", candidates.ToArray()));
+            return null;
+        }
+
+        static void StartClient(string root)
+        {
+            try
+            {
+                var exe = Path.Combine(root, "SRO_Client_VTX.exe");
+                Log("starting the client directly, without the launcher: " + exe);
+                var psi = new ProcessStartInfo(exe)
+                {
+                    WorkingDirectory = root,
+                    UseShellExecute = true,
+                    Arguments = LoginHost + " " + GatewayPort
+                };
+                Process.Start(psi);
+                _clientStarted = true;
+            }
+            catch (Exception ex)
+            {
+                Log("the client could not be started: " + ex.Message);
+                Log("start it by hand; the relays are already listening");
+            }
+        }
+
+        static string Run(string file, string args)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(file, args)
+                {
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                using (var p = Process.Start(psi))
+                {
+                    var o = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+                    p.WaitForExit(20000);
+                    return o;
+                }
+            }
+            catch (Exception ex) { return ex.Message; }
+        }
+
+        // ------------------------------------------------------------------ the report
+        static string Upload(string text)
+        {
+            Log("sending the report out");
+            var title = "EsroHunt " + Version + " " + DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            var url = Post("https://dpaste.com/api/v2/", "application/x-www-form-urlencoded",
+                Encoding.UTF8.GetBytes("content=" + Uri.EscapeDataString(Cut(text, 200000)) +
+                                       "&expiry_days=7&title=" + Uri.EscapeDataString(title)));
+            if (url != null) return url;
+            return Post("https://paste.rs/", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(Cut(text, 56000)));
+        }
+
+        static string Cut(string s, int max)
+        {
+            return s.Length <= max ? s : s.Substring(0, max) + Environment.NewLine + "... [cut here]";
+        }
+
+        static string Post(string url, string contentType, byte[] body)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                var req = (HttpWebRequest)WebRequest.Create(url);
+                req.Method = "POST";
+                req.ContentType = contentType;
+                req.ContentLength = body.Length;
+                req.Timeout = 40000;
+                req.ReadWriteTimeout = 40000;
+                req.UserAgent = "EsroHunt/" + Version;
+                using (var s = req.GetRequestStream()) s.Write(body, 0, body.Length);
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var reader = new StreamReader(resp.GetResponseStream()))
+                {
+                    var answer = reader.ReadToEnd().Trim();
+                    if (Regex.IsMatch(answer, "^https?://\\S+$")) { Log("  uploaded -> " + answer); return answer; }
+                    Log("  " + url + " answered with something that is not a link");
+                }
+            }
+            catch (Exception ex) { Log("  the upload to " + url + " failed: " + ex.Message); }
+            return null;
+        }
+    }
+}
