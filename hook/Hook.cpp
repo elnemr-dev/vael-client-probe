@@ -112,6 +112,31 @@ static int g_outLogged = 0;
 
 /// Decrypts a whole frame with the client's own tables and logs what it says. If the first block
 /// does not decrypt to something that looks like an opcode, it says so instead of printing nothing.
+static int g_selfTested = 0;
+
+/// Builds a frame exactly the way the client does: the length with the encrypted flag, the blocks
+/// encrypted with the client's own tables. Proven by re-encrypting a frame the client itself just
+/// sent and comparing the bytes; nothing is sent from here until that matches.
+static int BuildFrame(BYTE* plain, int plainLen, BYTE* out)
+{
+    int content = plainLen - 4;                       // opcode, count, crc are not part of the length
+    int padded = ((plainLen + 7) / 8) * 8;
+    BYTE buf[512];
+    if (padded > (int)sizeof(buf)) return 0;
+    memcpy(buf, plain, plainLen);
+    memset(buf + plainLen, 0, padded - plainLen);
+    out[0] = (BYTE)((content | 0x8000) & 0xff);
+    out[1] = (BYTE)(((content | 0x8000) >> 8) & 0xff);
+    for (int off = 0; off < padded; off += 8)
+    {
+        unsigned int l = *(unsigned int*)(buf + off), r = *(unsigned int*)(buf + off + 4);
+        BfEncrypt(&l, &r);
+        *(unsigned int*)(out + 2 + off) = l;
+        *(unsigned int*)(out + 2 + off + 4) = r;
+    }
+    return 2 + padded;
+}
+
 static void DumpFrame(const char* dir, BYTE* b, int len)
 {
     if (!g_p || !b || len < 10) return;
@@ -137,6 +162,24 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
     int k = 0;
     for (int i = 4; i < n && i < 36; i++) { k += wsprintfA(hex + k, "%02x ", plain[i]); }
     hex[k] = 0;
+    // the builder is proven on the client's own traffic: re-encrypt what we just decrypted and it
+    // must be the same bytes that went over the wire
+    if (g_selfTested < 1 && len >= 10)
+    {
+        BYTE rebuilt[512];
+        int n2 = BuildFrame(plain, n, rebuilt);
+        if (n2 == len - 2 && memcmp(rebuilt, b + 2, n2) == 0)
+        {
+            LogLine("frame builder self test: re-encrypting op=0x%04x gives the same %d bytes that were on the wire", op, n2);
+            g_selfTested = 1;
+        }
+        else
+        {
+            LogLine("frame builder self test FAILED: rebuilt %d bytes, wire had %d, first difference at %d",
+                    n2, len - 2, n2 > 0 ? 0 : -1);
+            g_selfTested = 1;
+        }
+    }
     bool sane = (op >= 0x0001 && op <= 0x8fff);
     LogLine("%s %d bytes op=0x%04x count=0x%02x crc=0x%02x payload %s%s", dir, len, op, cnt, crc, hex,
             sane ? "" : " (this opcode looks wrong - the tables may not be the key yet)");

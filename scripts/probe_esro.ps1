@@ -260,3 +260,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: duplicate fix
 
 # trigger: redaction
+
+# trigger: frame builder
