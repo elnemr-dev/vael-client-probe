@@ -131,13 +131,12 @@ static int WSAAPI Hook_WSASend(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD sen
 
 static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namelen)
 {
-    sockaddr_in redirect;
-    if (ShouldRedirect(name, namelen, &redirect))
+    // observer only. nothing is redirected: in this mode the client talks to the server itself
+    if (name && namelen >= (int)sizeof(sockaddr_in) && name->sa_family == AF_INET)
     {
         const sockaddr_in* in = (const sockaddr_in*)name;
         char ip[32]; lstrcpyA(ip, inet_ntoa(in->sin_addr));
-        LogLine("connect %s:%u -> 127.0.0.1:%u", ip, ntohs(in->sin_port), ntohs(redirect.sin_port));
-        return real_connect(s, (const struct sockaddr*)&redirect, sizeof(redirect));
+        LogLine("connect %s:%u (passed through untouched)", ip, ntohs(in->sin_port));
     }
     return real_connect(s, name, namelen);
 }
@@ -145,13 +144,11 @@ static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namele
 static int WSAAPI Hook_WSAConnect(SOCKET s, const struct sockaddr* name, int namelen,
                                   LPWSABUF a, LPWSABUF b, LPQOS c, LPQOS d)
 {
-    sockaddr_in redirect;
-    if (ShouldRedirect(name, namelen, &redirect))
+    if (name && namelen >= (int)sizeof(sockaddr_in) && name->sa_family == AF_INET)
     {
         const sockaddr_in* in = (const sockaddr_in*)name;
         char ip[32]; lstrcpyA(ip, inet_ntoa(in->sin_addr));
-        LogLine("WSAConnect %s:%u -> 127.0.0.1:%u", ip, ntohs(in->sin_port), ntohs(redirect.sin_port));
-        return real_WSAConnect(s, (const struct sockaddr*)&redirect, sizeof(redirect), a, b, c, d);
+        LogLine("WSAConnect %s:%u (passed through untouched)", ip, ntohs(in->sin_port));
     }
     return real_WSAConnect(s, name, namelen, a, b, c, d);
 }
@@ -190,6 +187,24 @@ static bool Install(void* fn, void* detour, void** real, const char* name)
     return true;
 }
 
+static DWORD WINAPI TableWatch(LPVOID)
+{
+    bool reported = false;
+    for (int i = 0; i < 900 && !reported; i++)
+    {
+        Sleep(2000);
+        if (!g_p) continue;
+        if (g_p[0] != 0x243f6a88u)
+        {
+            LogLine("tables changed: p[0]=0x%08x p[1]=0x%08x s0=0x%08x - this is the session cipher",
+                    g_p[0], g_p[1], g_s[0]);
+            reported = true;
+        }
+    }
+    if (!reported) LogLine("the tables never changed; the key schedule has not run or uses another address");
+    return 0;
+}
+
 static DWORD WINAPI InstallThread(LPVOID)
 {
     // everything that touches a file or a system dll happens here, on our own thread, never
@@ -206,7 +221,9 @@ static DWORD WINAPI InstallThread(LPVOID)
     bool ok1 = Install((void*)c, (void*)Hook_connect, (void**)&real_connect, "connect");
     bool ok2 = false;
     if (wc) ok2 = Install((void*)wc, (void*)Hook_WSAConnect, (void**)&real_WSAConnect, "WSAConnect");
-    LogLine("hook installed: connect=%d WSAConnect=%d pid=%u", (int)ok1, (int)ok2, GetCurrentProcessId());
+    LogLine("hook installed: connect=%d WSAConnect=%d WSASend=%d pid=%u", (int)ok1, (int)ok2, (int)(real_WSASend != NULL), GetCurrentProcessId());
+    HANDLE w = CreateThread(NULL, 0, TableWatch, NULL, 0, NULL);
+    if (w) CloseHandle(w);
     return 0;
 }
 

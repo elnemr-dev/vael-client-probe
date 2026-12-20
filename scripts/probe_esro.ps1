@@ -240,3 +240,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: hook race fix
 
 # trigger: hook pointers
+
+# trigger: observer only
