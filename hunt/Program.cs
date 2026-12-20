@@ -76,6 +76,22 @@ namespace EsroHunt
         /// started with the hook already inside it. Nothing is written into the client's memory
         /// beyond loading that one module.
         /// </summary>
+        public static void LogEmbedded()
+        {
+            try
+            {
+                var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                var names = asm.GetManifestResourceNames();
+                Log("resources inside this exe: " + names.Length);
+                foreach (var n in names)
+                {
+                    using (var st = asm.GetManifestResourceStream(n))
+                        Log("  " + n + " " + (st == null ? 0 : st.Length) + " bytes");
+                }
+            }
+            catch (Exception ex) { Log("resources: " + ex.Message); }
+        }
+
         public static string Unpack(string name)
         {
             try

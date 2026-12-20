@@ -359,7 +359,7 @@ namespace EsroHunt
         void RecoverKey(Silk.Setup setup, byte[] answer)
         {
             var clock = Stopwatch.StartNew();
-            var session = Silk.Session.Recover(setup, answer);
+            var session = Silk.Session.Recover(setup, answer, 4000);
             Program.Log("[" + Label + "] key search took " + clock.ElapsedMilliseconds + " ms, off the forwarding path");
             if (!session.Recovered)
             {

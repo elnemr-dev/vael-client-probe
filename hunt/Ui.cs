@@ -78,7 +78,6 @@ namespace EsroHunt
             BuildToolbar();
             BuildTabs();
             BuildLog();
-            BuildLeft();
             LoadFromSettings();
             WireAutoSave();
             // land on the fields he has to fill in first when the client folder is not usable yet
@@ -90,6 +89,7 @@ namespace EsroHunt
 
             Program.OnLog += Append;
             Program.Log("window ready, version " + Program.Version + ", settings loaded from " + Settings.FilePath);
+            Program.LogEmbedded();
             Program.Log("layout: " + DescribeLayout());
             FormClosing += delegate
             {
@@ -158,23 +158,23 @@ namespace EsroHunt
         {
             var right = new Panel { Dock = DockStyle.Right, Width = 210, BackColor = Color.FromArgb(24, 26, 30) };
             var lines = new[] { "X/Y", "Char", "Level", "Gold", "SP", "Loc", "Total time", "Kills", "XP gained", "XP/min", "XP/h", "SP gained", "SP/min", "SP/h", "Died", "Died/sess", "Itemdrops", "Goldloop" };
-            int y = 10;
+            int y = 6;
             foreach (var name in lines)
             {
                 right.Controls.Add(new Label { Text = name, Left = 10, Top = y, Width = 80, ForeColor = Color.FromArgb(150, 156, 164) });
                 var v = new Label { Text = "-", Left = 92, Top = y, Width = 108, ForeColor = Color.Gainsboro };
                 right.Controls.Add(v);
                 _stats[name] = v;
-                y += 18;
+                y += 15;
             }
             var buttons = new[] { "Reset stats", "Save settings", "Hide client", "Start training", "Stop training" };
-            y += 8;
+            y += 6;
             for (int i = 0; i < buttons.Length; i++)
             {
                 int idx = i;
                 var b = new Button
                 {
-                    Text = buttons[i], Left = 10, Top = y + i * 32, Width = 190, Height = 28,
+                    Text = buttons[i], Left = 10, Top = y + i * 29, Width = 190, Height = 26,
                     FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(48, 52, 58), ForeColor = Color.Gainsboro
                 };
                 b.FlatAppearance.BorderColor = Color.FromArgb(80, 86, 94);
@@ -208,6 +208,13 @@ namespace EsroHunt
                 var name = c is MenuStrip ? "menu" : c is Panel && c.Dock == DockStyle.Fill ? "body" : c.GetType().Name + "/" + c.Dock;
                 parts.Add(name + " " + b.Width + "x" + b.Height + " at " + b.X + "," + b.Y);
             }
+            if (_body != null)
+                foreach (Control c in _body.Controls)
+                {
+                    var b = c.Bounds;
+                    var name = c == _log ? "log" : (c == _pages ? "pages" : c.GetType().Name + "/" + c.Dock);
+                    parts.Add("  in body: " + name + " " + b.Width + "x" + b.Height + " at " + b.X + "," + b.Y);
+                }
             return string.Join(" | ", parts.ToArray());
         }
 
@@ -294,6 +301,12 @@ namespace EsroHunt
                 settingsMenu.DropDownItems.Add(new ToolStripMenuItem(names2[i], null, delegate { ShowPage(idx); }));
             }
             menu.Items.Add(settingsMenu);
+            settingsMenu.DropDownItems.Add(new ToolStripSeparator());
+            settingsMenu.DropDownItems.Add(new ToolStripMenuItem("Start the relay fallback (hosts line)", null, delegate
+            {
+                if (!StartRelays(true)) { SetStatus("relay failed"); return; }
+                Program.Log("relay fallback started by hand; the next client start will go through it");
+            }));
             menu.Items.Add(new ToolStripMenuItem("Lists"));
             menu.Items.Add(new ToolStripMenuItem("Update"));
             menu.BackColor = Color.FromArgb(38, 41, 46);
@@ -575,19 +588,17 @@ namespace EsroHunt
             {
                 try
                 {
-                    if (!StartRelays(false)) { SetStatus("relays failed"); return; }
+                    // no hosts line and no relay for the login: the client talks to the server
+                    // itself and the hook sits inside it. A silent fallback is what cost a run.
                     string problem2;
                     _client = Program.LaunchClientInjected(root, Path.Combine(root, ClientExeName(root)), out problem2);
                     if (_client == null)
                     {
-                        Program.Log("injection: " + problem2 + " - falling back to the hosts line and a plain start");
-                        try { if (_gateway != null) _gateway.Stop(); } catch { }
-                        try { if (_agent != null) _agent.Stop(); } catch { }
-                        _gateway = null; _agent = null;
-                        if (!StartRelays(true)) { SetStatus("relays failed"); return; }
-                        _client = Program.LaunchClient(root);
+                        Program.Log("injection: " + problem2);
+                        Program.Log("injection: the client was NOT started. The relay fallback is under the Settings menu if you want it, but it is not used automatically.");
+                        SetStatus("injection failed");
+                        return;
                     }
-                    if (_client == null) { Program.Log("client: the exe was there but it would not start"); SetStatus("client failed"); return; }
                     Program.Log("client: started from " + root);
                     if (!_s.AutoLogin) { SetStatus("client up"); return; }
                     var problem = Login.Sign(_client, _s, _gateway, _agent, Program.Log);

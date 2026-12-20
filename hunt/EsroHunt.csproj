@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFrameworks>net48;net8.0</TargetFrameworks>
     <LangVersion>7.3</LangVersion>
     <AssemblyName>EsroHunt</AssemblyName>
@@ -11,10 +10,20 @@
     <Product>ESRO Hunt</Product>
     <DebugType>none</DebugType>
     <NoWarn>CS0168;CS0219</NoWarn>
+    <OutputType Condition="'$(TargetFramework)' == 'net48'">WinExe</OutputType>
+    <OutputType Condition="'$(TargetFramework)' != 'net48'">Exe</OutputType>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../hook/Hook.dll">
+      <LogicalName>EsroHunt.Hook.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../hook/EsroHuntInjector.exe">
+      <LogicalName>EsroHunt.EsroHuntInjector.exe</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>

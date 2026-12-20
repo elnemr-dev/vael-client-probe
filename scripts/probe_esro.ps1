@@ -230,3 +230,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: page index bounds
 
 # trigger: wsasend hook build
+
+# trigger: injection only

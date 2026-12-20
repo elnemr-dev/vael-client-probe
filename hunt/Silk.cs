@@ -124,7 +124,7 @@ namespace EsroHunt
         /// server picks it per connection below 2^31 - so the discrete log is a minute's work, not a
         /// research project. This is what lets the whole session be read instead of guessed at.
         /// </summary>
-        public static uint DiscreteLog(uint g, uint p, uint target, int maxSteps)
+        public static uint DiscreteLog(uint g, uint p, uint target, int maxSteps, int budgetMs = 60000)
         {
             if (p < 2) return 0;
             uint a = g % p, b = target % p;
@@ -135,10 +135,12 @@ namespace EsroHunt
             // session can be read at all. The cap keeps a bad connection from stalling the relay.
             ulong cur = a;
             int cap = maxSteps > 0 ? maxSteps : (1 << 27);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             for (int x = 1; x <= cap; x++)
             {
                 if ((uint)cur == b) return (uint)x;
                 cur = (cur * a) % p;
+                if ((x & 0xFFFF) == 0 && clock.ElapsedMilliseconds > budgetMs) return 0;
             }
             return 0;
         }
@@ -217,7 +219,7 @@ namespace EsroHunt
             public string Layout = "";
             public Blowfish Cipher;
 
-            public static Session Recover(Setup setup, byte[] clientAnswer)
+            public static Session Recover(Setup setup, byte[] clientAnswer, int budgetMs = 60000)
             {
                 var s = new Session { Setup = setup };
                 if (setup == null || !setup.Complete) { s.Note = "the security setup was not complete"; return s; }
@@ -236,7 +238,7 @@ namespace EsroHunt
                     {
                         uint bPub = BitConverter.ToUInt32(clientAnswer, pubOff);
                         if (bPub == 0 || bPub >= p) continue;
-                        uint x = DiscreteLog(g, p, a, 1 << 27);
+                        uint x = DiscreteLog(g, p, a, 1 << 27, budgetMs);
                         if (x == 0) continue;
                         uint shared = ModPow(bPub, x, p);
                         for (int keyOff = 0; keyOff + 8 <= clientAnswer.Length; keyOff++)
