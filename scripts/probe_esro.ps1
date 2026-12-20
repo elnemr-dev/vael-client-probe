@@ -153,7 +153,7 @@ else {
   Say ("vcvars: " + $vcvars)
   $cl = cmd /c "`"$vcvars`" x86 >nul 2>&1 && cl /nologo /LD /EHsc /O2 hook\Hook.cpp /link ws2_32.lib /OUT:hook\Hook.dll 2>&1"
   Say ($cl | Out-String)
-  if (Test-Path hook\Hook.dll) { Say ("hook dll: " + (Get-Item hook\Hook.dll).Length + " bytes") } else { Say "FAIL: Hook.dll was not built" }
+  if (Test-Path hook\Hook.dll) { Say ("hook dll: " + (Get-Item hook\Hook.dll).Length + " bytes"); Copy-Item hook\Hook.dll docs\ -Force } else { Say "FAIL: Hook.dll was not built" }
 
   $b1 = dotnet build hook\Injector.csproj -c Release -f net48 -v q --nologo 2>&1 | Out-String
   $b2 = dotnet build hook\FakeClient.csproj -c Release -f net48 -v q --nologo 2>&1 | Out-String
@@ -163,6 +163,7 @@ else {
   if (-not $inj -or -not $fc) { Say "FAIL: the injector or the stand-in client was not built"; Say $b1; Say $b2 }
   else {
     Say ("injector: " + $inj)
+    Copy-Item $inj docs\ -Force
     Remove-Item "$env:TEMP\EsroHunt-hook.log" -ErrorAction SilentlyContinue
     $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 12191)
     $listener.Start()
