@@ -1,10 +1,10 @@
 === EsroHunt smoke test ===
 runner: Windows Microsoft Windows NT 10.0.26100.0
-hook dll built before the exe: 129024 bytes
+hook dll built before the exe: 134144 bytes
 build exit: 0
-exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  238592 bytes  md5 03FF678A2277DB2A9FE24EF8B2581FC4
+exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  247296 bytes  md5 D24615354D59DB337BD699AFFF4BCC97
 seeded settings at C:\Users\runneradmin\AppData\Roaming\EsroHunt\settings.ini
-started, pid 2828, window title: 'EsroHunt 0.8.0-hunt1'
+started, pid 5884, window title: 'EsroHunt 0.8.0-hunt1'
 window: 'EsroHunt 0.8.0-hunt1' class WindowsForms10.Window.8.app.0.141b42a_r6_ad1
 tabs: 
 buttons: 
@@ -36,10 +36,12 @@ ClickCharacter=0
 HideClient=0
 Pin=
 HardwareId=
-ServerSelectX=0.472
-ServerSelectY=0.723
-ServerRowX=0.415
-ServerRowY=0.419
+SelectFrame1=
+SelectFrame2=
+ServerSelectDx=-36
+ServerSelectDy=161
+ServerRowDx=-108
+ServerRowDy=-58
 SkipNearUnique=1
 Berserk=0
 LureEnabled=0
@@ -64,12 +66,12 @@ PASS: settings survived
 vcvars: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvarsall.bat
 Hook.cpp
 
-hook dll: 129024 bytes
+hook dll: 134144 bytes
 injector build exit 0
 injector: D:\a\vael-client-probe\vael-client-probe\hook\bin\Release\net48\EsroHuntInjector.exe
 --- the stand-in client, injected, told to connect to 203.0.113.9:12191 ---
 hook loaded into the client
-client running, pid 1328
+client running, pid 3224
 connect did not complete within 3 seconds
 
 the local listener saw a connection: False
