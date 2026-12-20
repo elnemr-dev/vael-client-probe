@@ -32,6 +32,7 @@ namespace EsroProbe
         Sec.Counter _counter;
         Sec.Checksum _checksum;
         bool _secured;
+        Frame _pending;
 
         public string Remote { get; private set; }
         public bool HandshakeAccepted { get; private set; }
@@ -90,6 +91,14 @@ namespace EsroProbe
         /// <summary>Reads one frame, decrypting it when the encrypted bit is set.</summary>
         public Frame ReadFrame(int timeoutMs)
         {
+            if (_pending != null)
+            {
+                var held = _pending;
+                _pending = null;
+                Program.Log(string.Format("  <- {0,-5} opcode 0x{1:x4} (held from the handshake) content {2} bytes {3}",
+                    _label, held.Opcode, held.Content.Length, held.Hex()));
+                return held;
+            }
             var head = ReadExact(2, timeoutMs);
             ushort size = BitConverter.ToUInt16(head, 0);
             bool enc = (size & 0x8000) != 0;
@@ -255,11 +264,16 @@ namespace EsroProbe
             Buffer.BlockCopy(encChallenge, 0, answer, 4, 8);
             Send(0x5000, answer);
 
+            // his own client sends the accept straight after the answer, without waiting for the
+            // challenge, so this does the same: the two frames go out back to back
+            Send(0x9000, new byte[0]);
+            Program.Log("  both handshake frames are out, as his own client sends them");
+
             Frame reply = null;
-            try { reply = ReadFrame(3000); }
+            try { reply = ReadFrame(4000); }
             catch (Exception ex)
             {
-                HandshakeNote = "the server reset or closed right after our answer (" + ex.Message + ")";
+                HandshakeNote = "the server reset or closed right after our two handshake frames (" + ex.Message + ")";
                 Program.Log("  REFUSED: " + HandshakeNote);
                 return false;
             }
@@ -271,13 +285,13 @@ namespace EsroProbe
                 bool ok = true;
                 for (int i = 0; i < 8; i++) if (encExpected[i] != reply.Content[i + 1]) ok = false;
                 Program.Log("  the server's challenge matches our key exchange: " + (ok ? "YES" : "NO"));
-                Send(0x9000, new byte[0]);
             }
             else
             {
-                HandshakeNote = "the server answered the security setup with opcode 0x" + reply.Opcode.ToString("x4") + ", not a challenge";
-                Program.Log("  " + HandshakeNote);
-                return false;
+                // not a challenge: the server moved on, which is also an acceptance. hold the
+                // frame so the caller reads it in its proper order.
+                Program.Log("  the server did not send a challenge, it sent opcode 0x" + reply.Opcode.ToString("x4") + " instead, which means it accepted us");
+                _pending = reply;
             }
 
             ulong finalKey = Sec.TransformKey(hsSeed, k, 3);

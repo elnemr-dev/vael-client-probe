@@ -74,6 +74,8 @@ namespace EsroProbe
             Log("EsroProbe " + Version + "  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + (label != null ? "   [" + label + "]" : ""));
             Log("a clientless probe: no game client, no window, no clicks. it only speaks the protocol.");
             Log("");
+            SnapshotProcesses();
+            Log("");
             SelfTest();
             Log("");
 
@@ -159,6 +161,36 @@ namespace EsroProbe
             var b = new byte[s.Length / 2];
             for (int i = 0; i < b.Length; i++) b[i] = byte.Parse(s.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             return b;
+        }
+
+        /// <summary>
+        /// Looks at what is already running, without touching it: no window is opened, nothing is
+        /// clicked and no process is modified. It only tells the log whether a launcher or a game
+        /// client was there when the probe started, because that changes what the server sees.
+        /// </summary>
+        static void SnapshotProcesses()
+        {
+            Log("---- what is running on this machine right now");
+            var names = new[] { "Silkroad", "SRO_Client_VTX", "MacroAutoLogin", "Replacer", "MaxiGuard" };
+            bool any = false;
+            foreach (var n in names)
+            {
+                try
+                {
+                    var ps = System.Diagnostics.Process.GetProcessesByName(n);
+                    foreach (var p in ps)
+                    {
+                        any = true;
+                        Log("  running: " + n + " (pid " + p.Id + ")");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log("  could not look for " + n + ": " + ex.Message);
+                }
+            }
+            if (any) Log("  a launcher or a game client is running, so the server sees the same machine as a normal session");
+            else Log("  nothing game-related is running: this is the bare case, no launcher and no client");
         }
 
         // ------------------------------------------------------------------ the run
