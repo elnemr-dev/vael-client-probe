@@ -12,5 +12,10 @@ PASS: a missing select frame stops the chain - Stopped
 PASS: it says exactly why, and mentions Settings - no select frame is set - I am not clicking. Put the select frame in Settings and start again.
 PASS: nothing at all was sent - sent 0
 PASS: a server list that never arrives ends in a sentence - the server list never arrived within 20000 ms; nothing was sent
+PASS: no pointer control: the exe does not reference mouse_event
+PASS: no pointer control: the exe does not reference SetCursorPos
+PASS: no pointer control: the exe does not reference MOUSEEVENTF_LEFTDOWN
+PASS: no pointer control: the exe does not reference MOUSEEVENTF_LEFTUP
+PASS: no pointer control: the exe does not reference MOUSEEVENTF_RIGHTDOWN
 
 self test: all checks passed
