@@ -41,7 +41,12 @@ Copy-Item 'hook\bin\Release\net48\FakeClient.exe' 'D:\fakeclient\SRO_Client_VTX.
 # 3. start it
 $p = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Seconds 8
-if ($p.HasExited) { Say ("FAIL: the exe exited on its own, code " + $p.ExitCode); $out | Set-Content "$evidence\smoke.txt"; exit 1 }
+if ($p.HasExited) {
+  Say ("FAIL: the exe exited on its own, code " + $p.ExitCode)
+  $crash = Join-Path $env:APPDATA 'EsroHunt\crash.txt'
+  if (Test-Path $crash) { Say "--- crash ---"; Say (Get-Content $crash -Raw); Say "--- end crash ---"; Copy-Item $crash docs\ -Force }
+  $out | Set-Content "$evidence\smoke.txt"; exit 1
+}
 $p.Refresh()
 Say ("started, pid " + $p.Id + ", window title: '" + $p.MainWindowTitle + "'")
 

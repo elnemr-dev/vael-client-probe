@@ -49,6 +49,16 @@ namespace EsroHunt
 
         public MainForm()
         {
+            try { Build(); }
+            catch (Exception ex)
+            {
+                try { File.WriteAllText(Path.Combine(Settings.Dir, "crash.txt"), ex.ToString()); } catch { }
+                throw;
+            }
+        }
+
+        void Build()
+        {
             _s = Settings.Load();
             Text = "EsroHunt " + Program.Version;
             Width = 880; Height = 640;
