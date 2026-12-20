@@ -120,14 +120,19 @@ namespace EsroRecord
             if (!_stop)
             {
                 Log("");
-                Log("this window stays open until you press a key, and closes by itself after 10 minutes.");
+                Log("this window stays open. press Esc when you are done, or it closes by itself after 10 minutes.");
+                Log("other keys are ignored on purpose, so a stray keypress cannot close it.");
                 Log("the link above is saved in report-link.txt next to this exe.");
                 var deadline = DateTime.UtcNow.AddMinutes(10);
                 while (DateTime.UtcNow < deadline && !_stop)
                 {
                     try
                     {
-                        if (Console.KeyAvailable) { Console.ReadKey(true); break; }
+                        while (Console.KeyAvailable)
+                        {
+                            var key = Console.ReadKey(true);
+                            if (key.Key == ConsoleKey.Escape) { _stop = true; break; }
+                        }
                     }
                     catch
                     {
