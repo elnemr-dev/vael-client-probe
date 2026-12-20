@@ -218,3 +218,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: crash reporting
 
 # trigger: page index bounds
+
+# trigger: wsasend hook build

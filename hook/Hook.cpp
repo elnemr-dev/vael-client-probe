@@ -19,9 +19,38 @@
 static const unsigned short kPorts[] = { 12191, 18004 };
 
 typedef int (WSAAPI *connect_t)(SOCKET, const struct sockaddr*, int);
+typedef int (WSAAPI *WSASend_t)(SOCKET, LPWSABUF, DWORD, LPDWORD, DWORD, LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE);
 typedef int (WSAAPI *WSAConnect_t)(SOCKET, const struct sockaddr*, int, LPWSABUF, LPWSABUF, LPQOS, LPQOS);
 
 static connect_t real_connect = NULL;
+static WSASend_t real_WSASend = NULL;
+
+// The client keeps its keyed Blowfish tables in its own .data at these RVAs. After the key
+// schedule has run they are the session cipher: no key derivation, no handshake maths, we simply
+// use the client's own tables.
+#define RVA_P 0xae48b0
+#define RVA_S 0xae48f8
+static unsigned int* g_p = NULL;
+static unsigned int* g_s = NULL;
+static int g_framesLogged = 0;
+
+#define BF_F(x) ((((g_s[((x)>>24)&0xff] + g_s[256+(((x)>>16)&0xff)]) ^ g_s[512+(((x)>>8)&0xff)]) + g_s[768+((x)&0xff)]))
+static void BfDecrypt(unsigned int* l, unsigned int* r)
+{
+    unsigned int L = *l, R = *r, t;
+    for (int i = 17; i > 1; i--) { L ^= g_p[i]; R ^= BF_F(L); t = L; L = R; R = t; }
+    t = L; L = R; R = t;
+    R ^= g_p[1]; L ^= g_p[0];
+    *l = L; *r = R;
+}
+static void BfEncrypt(unsigned int* l, unsigned int* r)
+{
+    unsigned int L = *l, R = *r, t;
+    for (int i = 0; i < 16; i++) { L ^= g_p[i]; R ^= BF_F(L); t = L; L = R; R = t; }
+    t = L; L = R; R = t;
+    R ^= g_p[16]; L ^= g_p[17];
+    *l = L; *r = R;
+}
 static WSAConnect_t real_WSAConnect = NULL;
 
 static void LogLine(const char* fmt, ...)
@@ -53,6 +82,47 @@ static bool ShouldRedirect(const struct sockaddr* name, int namelen, sockaddr_in
     *out = *in;
     out->sin_addr.s_addr = htonl(0x7F000001);       // 127.0.0.1, same port
     return true;
+}
+
+static void LogTables()
+{
+    HMODULE h = GetModuleHandleA(NULL);
+    g_p = (unsigned int*)((BYTE*)h + RVA_P);
+    g_s = (unsigned int*)((BYTE*)h + RVA_S);
+    MEMORY_BASIC_INFORMATION mbi;
+    if (!VirtualQuery(g_p, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT ||
+        (mbi.Protect & PAGE_NOACCESS) || (mbi.Protect & PAGE_GUARD))
+    {
+        LogLine("the table address is not readable in this module; leaving the cipher alone");
+        g_p = NULL; g_s = NULL;
+        return;
+    }
+    LogLine("tables at base 0x%08x: p[0]=0x%08x p[1]=0x%08x s0=0x%08x (initial constants are 243f6a88 85a308d3 d1310ba6)",
+            (unsigned)h, g_p[0], g_p[1], g_s[0]);
+}
+
+static int WSAAPI Hook_WSASend(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD sent,
+                               DWORD flags, LPWSAOVERLAPPED ov, LPWSAOVERLAPPED_COMPLETION_ROUTINE fn)
+{
+    if (g_p && g_framesLogged < 6 && count > 0 && bufs && bufs[0].len >= 10)
+    {
+        BYTE* b = (BYTE*)bufs[0].buf;
+        int len = (int)bufs[0].len;
+        unsigned short hdr = *(unsigned short*)b;
+        bool enc = (hdr & 0x8000) != 0;
+        int content = hdr & 0x7fff;
+        if (enc && len >= 10)
+        {
+            unsigned int l = *(unsigned int*)(b + 2), r = *(unsigned int*)(b + 6);
+            BfDecrypt(&l, &r);
+            unsigned short op = (unsigned short)(l & 0xffff);
+            unsigned char cnt = (unsigned char)((l >> 16) & 0xff);
+            LogLine("send %d bytes hdr=0x%04x -> decrypt gives op=0x%04x count=0x%02x crc=0x%02x first=0x%08x",
+                    len, hdr, op, cnt, (unsigned char)((l >> 24) & 0xff), r);
+            g_framesLogged++;
+        }
+    }
+    return real_WSASend(s, bufs, count, sent, flags, ov, fn);
 }
 
 static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namelen)
@@ -118,6 +188,9 @@ static DWORD WINAPI InstallThread(LPVOID)
     Sleep(30);
     HMODULE ws = LoadLibraryA("ws2_32.dll");
     if (!ws) { LogLine("ws2_32.dll would not load"); return 0; }
+    LogTables();
+    FARPROC wsasend = GetProcAddress(ws, "WSASend");
+    if (wsasend) { void* pws = (void*)wsasend; if (Install(&pws, (void*)Hook_WSASend, "WSASend")) real_WSASend = (WSASend_t)pws; }
     FARPROC c = GetProcAddress(ws, "connect");
     FARPROC wc = GetProcAddress(ws, "WSAConnect");
     void* pc = (void*)c;
