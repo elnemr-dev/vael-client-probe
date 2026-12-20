@@ -89,33 +89,47 @@ namespace EsroHunt
                 log(Stamp() + "login: account and password typed as real keystrokes");
             }
 
+            // the login connection: it appears when the client reaches the login server, and its
+            // disappearance is the moment the client moves on. Both are read from the TCP table,
+            // so nothing here assumes a screen after a fixed wait.
             var accept = Stopwatch.StartNew();
-            bool ok = false;
-            while (accept.ElapsedMilliseconds < (s.LoginWaitSeconds * 1000))
+            bool sawLogin = false;
+            while (accept.ElapsedMilliseconds < 25000)
             {
                 if (p.HasExited) return "the client closed after the login attempt";
-                if (gateway != null && gateway.ClientConnected && gateway.Ready) { ok = true; break; }
+                if (Net.ConnectedTo(p.Id, s.LoginPort)) { sawLogin = true; break; }
                 Thread.Sleep(100);
             }
-            if (gateway != null) log(Stamp() + (ok ? "login: the login server accepted the account after " + accept.ElapsedMilliseconds + " ms"
-                                                    : "login: no answer from the login server within " + s.LoginWaitSeconds + " s (this path has no relay, so this line is informational)"));
+            if (!sawLogin) return "the client never opened a connection to the login server on port " + s.LoginPort + " - the login did not get past the client itself";
+            log(Stamp() + "login: the login connection to port " + s.LoginPort + " is up after " + accept.ElapsedMilliseconds + " ms");
 
             var pick = Stopwatch.StartNew();
             int presses = 0;
-            while (pick.ElapsedMilliseconds < 20000)
+            bool focused = false;
+            while (pick.ElapsedMilliseconds < 30000)
             {
                 if (p.HasExited) return "the client closed on the character screen";
-                if (agent != null && agent.ClientConnected) { log(Stamp() + "login: the game connection came up after " + pick.ElapsedMilliseconds + " ms"); return null; }
-                if (presses == 0 || pick.ElapsedMilliseconds > presses * 2500)
+                if (Net.ConnectedTo(p.Id, s.GamePort))
                 {
-                    if (presses == 0) { Focus(p); log(Stamp() + "login: window activated for the character screen"); }
-                    Key(VK_RETURN);          // real input: this client ignores posted keys on that screen
+                    log(Stamp() + "login: the game connection to port " + s.GamePort + " is up after " + pick.ElapsedMilliseconds + " ms, " + presses + " enter press(es)");
+                    return null;
+                }
+                if (presses == 0 || pick.ElapsedMilliseconds > presses * 4000)
+                {
+                    if (!focused)
+                    {
+                        var how = ForceForeground(window);
+                        focused = true;
+                        log(Stamp() + "login: window brought forward with " + how);
+                        Thread.Sleep(400);
+                    }
+                    Key(VK_RETURN);
                     presses++;
-                    log(Stamp() + "login: real enter sent to the character screen (press " + presses + ")");
+                    log(Stamp() + "login: real enter sent for the character screen (press " + presses + ")");
                 }
                 Thread.Sleep(100);
             }
-            return "the character was never taken into the world within 20 s";
+            return "the character screen never took us into the world: the login connection was up but no game connection appeared on port " + s.GamePort;
         }
 
         public static void Hide(Process p)
@@ -201,6 +215,39 @@ namespace EsroHunt
             return true;
         }
 
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_SHOWWINDOW = 0x40;
+
+        /// <summary>
+        /// Brings the client forward even when another process owns the foreground. Windows refuses
+        /// a plain SetForegroundWindow from a process that does not own it, so the foreground thread
+        /// is attached to ours first; if that is refused too, the window is raised topmost and then
+        /// dropped back. Which one worked is logged.
+        /// </summary>
+        public static string ForceForeground(IntPtr window)
+        {
+            var foreground = GetForegroundWindow();
+            if (foreground == window) return "already in front";
+            uint fpid, mine = GetCurrentThreadId();
+            uint fthread = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out fpid);
+            if (fthread != 0 && fthread != mine)
+            {
+                bool attached = AttachThreadInput(fthread, mine, true);
+                bool ok = SetForegroundWindow(window);
+                AttachThreadInput(fthread, mine, false);
+                if (ok) return attached ? "SetForegroundWindow after AttachThreadInput" : "SetForegroundWindow";
+            }
+            else if (SetForegroundWindow(window)) return "SetForegroundWindow";
+            SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW);
+            bool raised = SetForegroundWindow(window);
+            SetWindowPos(window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW);
+            return raised ? "SetWindowPos topmost, then SetForegroundWindow" : "refused by Windows";
+        }
+
         public static bool Focus(Process p)
         {
             try
@@ -216,9 +263,9 @@ namespace EsroHunt
                 var h = p.MainWindowHandle;
                 if (h == IntPtr.Zero) return false;
                 ShowWindow(h, 9);           // restore
-                SetForegroundWindow(h);
-                Thread.Sleep(1200);
-                return GetForegroundWindow() == h;
+                ForceForeground(h);
+                Thread.Sleep(600);
+                return GetForegroundWindow() == h || ForceForeground(h) != "refused by Windows";
             }
             catch { return false; }
         }
