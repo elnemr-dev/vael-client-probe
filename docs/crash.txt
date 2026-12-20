@@ -1,0 +1,5 @@
+System.IndexOutOfRangeException: Index was outside the bounds of the array.
+   at EsroHunt.MainForm.ShowPage(Int32 index)
+   at EsroHunt.MainForm.BuildTabs()
+   at EsroHunt.MainForm.Build()
+   at EsroHunt.MainForm..ctor()
