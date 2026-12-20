@@ -155,6 +155,50 @@ namespace EsroHunt
             catch (Exception ex) { Log("injection: sweeping old hook files failed: " + ex.Message); }
         }
 
+        static long _hookLogOffset = -1;
+
+        /// <summary>
+        /// Copies new lines from the hook's own log into this log, so one file carries what both
+        /// sides did. The hook writes into hook.log, which is never uploaded; this is how its
+        /// evidence reaches a report without the raw file leaving his machine.
+        /// </summary>
+        public static void StartHookLogTail()
+        {
+            var t = new Thread(delegate()
+            {
+                var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EsroHunt", "hook.log");
+                for (int i = 0; i < 40000; i++)
+                {
+                    try
+                    {
+                        if (File.Exists(path))
+                        {
+                            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                            {
+                                // start at the end of the file: only what this run writes is copied, so
+                                // an earlier session's lines never look like this run's evidence
+                                if (_hookLogOffset < 0 || fs.Length < _hookLogOffset) _hookLogOffset = fs.Length;
+                                if (fs.Length > _hookLogOffset)
+                                {
+                                    fs.Seek(_hookLogOffset, SeekOrigin.Begin);
+                                    using (var sr = new StreamReader(fs))
+                                    {
+                                        string line;
+                                        while ((line = sr.ReadLine()) != null) Log("hook: " + line);
+                                        _hookLogOffset = fs.Position;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex) { Log("hook: reading hook.log failed: " + ex.Message); return; }
+                    Thread.Sleep(400);
+                }
+            }) { IsBackground = true };
+            t.Start();
+            Log("hook: watching " + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EsroHunt", "hook.log") + " for the hook's own lines");
+        }
+
         /// <summary>Every client process that is running right now, by pid.</summary>
         public static List<int> RunningClients()
         {

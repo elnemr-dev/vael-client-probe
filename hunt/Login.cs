@@ -91,6 +91,7 @@ namespace EsroHunt
 
         [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr param);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder text, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint msg, IntPtr wp, string lp);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr wp, IntPtr lp);
         delegate bool EnumProc(IntPtr h, IntPtr param);
@@ -108,6 +109,32 @@ namespace EsroHunt
                 return true;
             }, IntPtr.Zero);
             return found;
+        }
+
+        /// <summary>
+        /// Lists every child window the game window has at this moment. It answers one question with
+        /// evidence from his own machine: whether the server list is a real control that could be
+        /// clicked, or a surface the game draws itself, which no synthetic input can reach.
+        /// Text of an edit control is never printed, because the password is sitting in one.
+        /// </summary>
+        public static void DumpChildren(IntPtr window, Action<string> log, string when)
+        {
+            int n = 0;
+            EnumChildWindows(window, delegate(IntPtr h, IntPtr p)
+            {
+                var cls = new StringBuilder(128); GetClassNameW(h, cls, 128);
+                string klass = cls.ToString();
+                var txt = new StringBuilder(128); GetWindowTextW(h, txt, 128);
+                RECT r; GetWindowRect(h, out r);
+                bool isEdit = klass.IndexOf("Edit", StringComparison.OrdinalIgnoreCase) >= 0;
+                log("children (" + when + "): " + n + " 0x" + h.ToString("x") + " class='" + klass + "' at " +
+                    r.Left + "," + r.Top + " " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top) +
+                    " visible=" + IsWindowVisible(h) +
+                    (isEdit || txt.Length == 0 ? "" : " text='" + txt + "'"));
+                n++;
+                return true;
+            }, IntPtr.Zero);
+            log("children (" + when + "): " + n + " child window(s). If nothing here covers the server list, that screen is drawn by the game and no click can reach it.");
         }
 
         static void PostKey(IntPtr h, ushort vk)
@@ -212,6 +239,7 @@ namespace EsroHunt
 
             // 1. the Select button on the server dialog
             bringForward("the server select");
+            DumpChildren(window, log, "just before the server select");
             if (!string.IsNullOrEmpty(s.SelectFrame1))
             {
                 // the protocol path: this dialog ignores synthetic clicks, so the server is chosen by

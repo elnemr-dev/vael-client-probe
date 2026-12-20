@@ -622,6 +622,15 @@ namespace EsroHunt
                         return;
                     }
                     Program.Log("client: started from " + root);
+                    if (inject)
+                    {
+                        // prove the command channel end to end on his machine: the hook answers a
+                        // ping in hook.log and the tail above copies that answer into this log
+                        Program.StartHookLogTail();
+                        Thread.Sleep(4000);
+                        HookCmd.Send("ping", Program.Log);
+                        Thread.Sleep(1500);
+                    }
                     if (!_s.AutoLogin) { SetStatus("client up"); return; }
                     var problem = Login.SignBackground(_client, _s, _gateway, _agent, Program.Log, Program.LastLaunchReused);
                     if (problem != null) { Program.Log("login: stopped - " + problem); SetStatus("login stopped"); return; }

@@ -360,6 +360,13 @@ static void HandleCommand(char* line)
         return;
     }
 
+    if (strncmp(line, "ping", 4) == 0)
+    {
+        LogLine("command: ping received - the channel works (socket %u, builder proven %d, client frames saved %d)",
+                (unsigned)g_gameSock, g_builderProven, g_savedCount);
+        return;
+    }
+
     if (strncmp(line, "tables", 6) == 0)
     {
         if (g_p) LogLine("tables now: p[0]=0x%08x p[1]=0x%08x s0=0x%08x", g_p[0], g_p[1], g_s[0]);
