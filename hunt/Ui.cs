@@ -508,10 +508,15 @@ namespace EsroHunt
         /// starts, otherwise the client dials the real server directly and nothing can be added to
         /// its session.
         /// </summary>
-        bool StartRelays()
+        bool StartRelays(bool useHosts)
         {
             if (_gateway != null) return true;
-            if (!Program.SetHosts()) { Program.Log("relays: the hosts file could not be written"); return false; }
+            if (useHosts)
+            {
+                if (!Program.SetHosts()) { Program.Log("relays: the hosts file could not be written"); return false; }
+                Program.Log("relays: the hosts line is in place");
+            }
+            else Program.Log("relays: no hosts line; the client is pointed here by the hook instead");
             var ip = Program.ServerIpFor(_s);
             if (Program.IsLoopback(ip))
             {
@@ -547,6 +552,13 @@ namespace EsroHunt
             return true;
         }
 
+        static string ClientExeName(string root)
+        {
+            foreach (var n in new[] { "sro_client.exe", "SRO_Client_VTX.exe", "SRO_Client.exe" })
+                if (File.Exists(Path.Combine(root, n))) return n;
+            return "sro_client.exe";
+        }
+
         void StartClient()
         {
             SaveSettings();
@@ -563,8 +575,18 @@ namespace EsroHunt
             {
                 try
                 {
-                    if (!StartRelays()) { SetStatus("relays failed"); return; }
-                    _client = Program.LaunchClient(root);
+                    if (!StartRelays(false)) { SetStatus("relays failed"); return; }
+                    string problem2;
+                    _client = Program.LaunchClientInjected(root, Path.Combine(root, ClientExeName(root)), out problem2);
+                    if (_client == null)
+                    {
+                        Program.Log("injection: " + problem2 + " - falling back to the hosts line and a plain start");
+                        try { if (_gateway != null) _gateway.Stop(); } catch { }
+                        try { if (_agent != null) _agent.Stop(); } catch { }
+                        _gateway = null; _agent = null;
+                        if (!StartRelays(true)) { SetStatus("relays failed"); return; }
+                        _client = Program.LaunchClient(root);
+                    }
                     if (_client == null) { Program.Log("client: the exe was there but it would not start"); SetStatus("client failed"); return; }
                     Program.Log("client: started from " + root);
                     if (!_s.AutoLogin) { SetStatus("client up"); return; }

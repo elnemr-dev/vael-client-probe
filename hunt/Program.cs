@@ -71,6 +71,71 @@ namespace EsroHunt
             return null;
         }
 
+        /// <summary>
+        /// Unpacks the hook dll and the injector that travel inside this exe, so the client can be
+        /// started with the hook already inside it. Nothing is written into the client's memory
+        /// beyond loading that one module.
+        /// </summary>
+        public static string Unpack(string name)
+        {
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EsroHunt");
+                Directory.CreateDirectory(dir);
+                var target = Path.Combine(dir, name);
+                var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                var resource = "EsroHunt." + name;
+                using (var stream = asm.GetManifestResourceStream(resource))
+                {
+                    if (stream == null) { Log("injection: " + name + " is not inside this exe"); return null; }
+                    using (var file = File.Create(target)) stream.CopyTo(file);
+                }
+                return target;
+            }
+            catch (Exception ex) { Log("injection: " + name + " could not be unpacked: " + ex.Message); return null; }
+        }
+
+        /// <summary>Starts the client through the injector, so the hook is inside it from the first byte.</summary>
+        public static Process LaunchClientInjected(string root, string exePath, out string problem)
+        {
+            problem = null;
+            var dll = Unpack("Hook.dll");
+            var injector = Unpack("EsroHuntInjector.exe");
+            if (dll == null || injector == null) { problem = "the hook or the injector is missing from this exe"; return null; }
+            var name = Path.GetFileName(exePath);
+            try
+            {
+                var psi = new ProcessStartInfo(injector, "\"" + exePath + "\" \"" + dll + "\" 0") { UseShellExecute = false, WorkingDirectory = root };
+                var p = Process.Start(psi);
+                Log("injection: started " + name + " through the injector");
+                p.WaitForExit(20000);
+                if (p.ExitCode != 0) Log("injection: the injector reported code " + p.ExitCode + " (0 = the hook loaded)");
+                for (int i = 0; i < 40; i++)
+                {
+                    var client = FindClientProcess(name);
+                    if (client != null) return client;
+                    System.Threading.Thread.Sleep(250);
+                }
+                problem = "the client did not appear after the injector ran";
+                return null;
+            }
+            catch (Exception ex) { problem = ex.GetType().Name + ": " + ex.Message; return null; }
+        }
+
+        static Process FindClientProcess(string name)
+        {
+            try
+            {
+                foreach (var p in Process.GetProcesses())
+                {
+                    try { if (string.Equals(p.ProcessName + ".exe", name, StringComparison.OrdinalIgnoreCase) || string.Equals(p.ProcessName, Path.GetFileNameWithoutExtension(name), StringComparison.OrdinalIgnoreCase)) return p; }
+                    catch { }
+                }
+            }
+            catch { }
+            return null;
+        }
+
         public static Process LaunchClient(string root)
         {
             foreach (var name in new[] { "SRO_Client_VTX.exe", "sro_client.exe", "SRO_Client.exe" })

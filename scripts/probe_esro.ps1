@@ -9,6 +9,16 @@ function Say($t) { $out.Add($t); Write-Output $t }
 Say "=== EsroHunt smoke test ==="
 Say ("runner: " + $env:RUNNER_OS + " " + [System.Environment]::OSVersion.VersionString)
 
+# 0. build the hook first, because the exe embeds it
+$vswhere0 = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vs0 = $null
+if (Test-Path $vswhere0) { $vs0 = & $vswhere0 -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath }
+if ($vs0) {
+  $vc0 = Join-Path $vs0 "VC\Auxiliary\Build\vcvarsall.bat"
+  $out0 = cmd /c "`"$vc0`" x86 >nul 2>&1 && cl /nologo /LD /EHsc /O2 hook\Hook.cpp /link ws2_32.lib /OUT:hook\Hook.dll 2>&1"
+  if (Test-Path hook\Hook.dll) { Say ("hook dll built before the exe: " + (Get-Item hook\Hook.dll).Length + " bytes") } else { Say "FAIL: Hook.dll was not built"; Say ($out0 | Out-String) }
+} else { Say "no C++ tools, the exe will embed whatever Hook.dll is committed" }
+
 # 1. build
 Push-Location hunt
 $build = dotnet build EsroHunt.csproj -c Release -f net48 -v q --nologo 2>&1 | Out-String
