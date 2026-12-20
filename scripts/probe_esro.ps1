@@ -194,3 +194,5 @@ Copy-Item "$evidence\smoke.txt" docs\ -Force
 if (Test-Path "$evidence\hunt-window.png") { Copy-Item "$evidence\hunt-window.png" docs\ -Force }
 if (Test-Path "$evidence\hunt-after.png") { Copy-Item "$evidence\hunt-after.png" docs\ -Force }
 if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.png" docs\ -Force }
+
+# touched to trigger the smoke run for the section-button build
