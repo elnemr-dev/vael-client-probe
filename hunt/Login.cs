@@ -84,7 +84,10 @@ namespace EsroHunt
             else
             {
                 log(Stamp() + "login: the client has no plain edit controls, so the account goes in as real keystrokes after activating the window");
-                if (!Focus(p)) return "the window could not be brought forward for typing";
+                var how = ForceForeground(window);
+                Thread.Sleep(500);
+                log(Stamp() + "login: window brought forward for the account with " + how);
+                if (GetForegroundWindow() != window) log(Stamp() + "login: warning - the window is still not the foreground window");
                 Type(s.Username); Key(VK_TAB); Type(s.Password); Key(VK_RETURN);
                 log(Stamp() + "login: account and password typed as real keystrokes");
             }
@@ -100,7 +103,7 @@ namespace EsroHunt
                 if (Net.ConnectedTo(p.Id, s.LoginPort)) { sawLogin = true; break; }
                 Thread.Sleep(100);
             }
-            if (!sawLogin) return "the client never opened a connection to the login server on port " + s.LoginPort + " - the login did not get past the client itself";
+            if (!sawLogin) return "the client never opened a connection to the login server on port " + s.LoginPort + ". Its connections were: " + Net.Describe(p.Id);
             log(Stamp() + "login: the login connection to port " + s.LoginPort + " is up after " + accept.ElapsedMilliseconds + " ms");
 
             // the server select dialog sits between the accepted account and the character screen.
