@@ -153,6 +153,21 @@ namespace EsroHunt
                 bar.Controls.Add(b);
                 _sectionButtons[i] = b;
             }
+            // a real Windows menu: it is drawn above everything and cannot be covered by a panel
+            var menu = new MenuStrip();
+            var settingsMenu = new ToolStripMenuItem("Settings");
+            var names2 = new[] { "Attack", "Target", "Training area", "General" };
+            for (int i = 0; i < names2.Length; i++)
+            {
+                int idx = i;
+                settingsMenu.DropDownItems.Add(new ToolStripMenuItem(names2[i], null, delegate { ShowPage(idx); }));
+            }
+            menu.Items.Add(settingsMenu);
+            menu.BackColor = Color.FromArgb(38, 41, 46);
+            menu.ForeColor = Color.Gainsboro;
+            Controls.Add(menu);
+            MainMenuStrip = menu;
+
             _pages = new Panel { Dock = DockStyle.Fill };
             _host = new Panel { Dock = DockStyle.Fill };
             _pages.Controls.Add(_host);
