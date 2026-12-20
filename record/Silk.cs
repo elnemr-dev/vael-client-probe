@@ -15,6 +15,7 @@ namespace EsroRecord
         public bool Encrypted;
         public bool Decrypted;
         public byte[] Payload = new byte[0];
+        public bool Sensitive;
 
         public string PayloadHex(int max)
         {

@@ -23,6 +23,20 @@ namespace EsroRecord
         static readonly object Gate = new object();
         static string _dir;
         static volatile bool _stop;
+        static readonly List<string> SectionFull = new List<string>();
+        static readonly List<string> SectionRedacted = new List<string>();
+        static int RedactedFrames;
+
+        /// <summary>
+        /// Writes one line of the report. When a line has a redacted twin, the twin is what leaves
+        /// this machine and the original stays in the local copy only.
+        /// </summary>
+        static void Out(string line, string redacted = null)
+        {
+            SectionFull.Add(line);
+            SectionRedacted.Add(redacted ?? line);
+            Console.WriteLine(line);
+        }
 
         public static void Log(string line)
         {
@@ -53,6 +67,8 @@ namespace EsroRecord
             Log("watches sBot from the moment it opens until its connection ends, and writes down what it does.");
             Log("it only reads the network and the process list: no injection, no patching, no memory.");
             Log("everything it writes goes to: " + _dir);
+            Creds.Load();
+            Log("account details found for redaction: " + (Creds.Loaded ? "yes, they will be removed from anything uploaded" : "none saved, so only the login frames are removed by opcode"));
             Log("");
 
             string verdict = "NOT RUN";
@@ -66,12 +82,27 @@ namespace EsroRecord
 
             Log("");
             Log("VERDICT: " + verdict);
-            var url = Upload(string.Join(Environment.NewLine, Lines.ToArray()));
+
+            var nl = Environment.NewLine;
+            var progress = string.Join(nl, Lines.ToArray());
+            var full = progress + nl + string.Join(nl, SectionFull.ToArray());
+            var redacted = progress + nl + string.Join(nl, SectionRedacted.ToArray());
+
+            var note = "REDACTION: this report was cleaned before it left the machine. " +
+                       "The gateway login request and its answer, the agent login request and its answer, " +
+                       "and any frame carrying the account name, the password or the pin (in ASCII or UTF-16) " +
+                       "have been replaced with the marker REDACTED-CREDENTIALS and their length. " +
+                       "Frames that were removed: " + RedactedFrames + ". " +
+                       "The unredacted report stays on this machine at " + Path.Combine(_dir, "report-full.txt") +
+                       " next to the capture, and is never uploaded.";
+
+            var url = Upload(note + nl + nl + redacted);
             if (url != null) Log("REPORT: " + url);
             else Log("REPORT: (the upload failed; the report is on this machine in " + _dir + ")");
 
-            try { File.WriteAllText(Path.Combine(_dir, "report.txt"), string.Join(Environment.NewLine, Lines.ToArray()), new UTF8Encoding(false)); }
-            catch { }
+            try { File.WriteAllText(Path.Combine(_dir, "report-full.txt"), full, new UTF8Encoding(false)); } catch { }
+            try { File.WriteAllText(Path.Combine(_dir, "report-uploaded.txt"), note + nl + nl + redacted, new UTF8Encoding(false)); } catch { }
+            Log("the full report, credentials included, is on this machine only: " + Path.Combine(_dir, "report-full.txt"));
             if (!_stop)
             {
                 Log("");
@@ -537,8 +568,8 @@ namespace EsroRecord
                     f.Notes.Add(setup == null ? "no security setup was seen on this flow" : "the client's answer was not seen on this flow");
                 }
 
-                foreach (var fr in toServer) f.Frames.Add(fr);
-                foreach (var fr in toClient) f.Frames.Add(fr);
+                foreach (var fr in toServer) { fr.Sensitive = IsSensitive(fr); f.Frames.Add(fr); }
+                foreach (var fr in toClient) { fr.Sensitive = IsSensitive(fr); f.Frames.Add(fr); }
                 f.Frames.Sort((x, y) => x.At.CompareTo(y.At));
                 for (int i = 0; i < f.Frames.Count; i++) f.Frames[i].Index = i;
                 flows.Add(f);
@@ -552,6 +583,14 @@ namespace EsroRecord
             int i = Math.Min(segs.Count - 1, f.Index);
             if (i < 0 || segs.Count == 0) return 0;
             return (segs[i].Time - segs[0].Time).TotalSeconds;
+        }
+
+        static bool IsSensitive(SilkFrame f)
+        {
+            // the login exchanges, by opcode first
+            if (f.Opcode == 0x6102 || f.Opcode == 0xA102 || f.Opcode == 0x6103 || f.Opcode == 0xA103) return true;
+            // then by content, whatever the opcode claims
+            return Creds.Appears(f.Payload);
         }
 
         static byte[] Join(List<Packet> segs, out double[] times)
@@ -578,7 +617,7 @@ namespace EsroRecord
                 expected = (long)p.Seq + p.Payload.Length;
             }
             var bytes = buffer.ToArray();
-            if (when.Count == bytes.Length)
+            if (when.Count == bytes.Length && when.Count > 0)
             {
                 double first = when[0];
                 times = new double[when.Count];
@@ -590,10 +629,10 @@ namespace EsroRecord
         // ------------------------------------------------------------------ the report
         static void WriteTimeline(DateTime startedAt, bool sawWindow, string title, string exe, List<Flow> flows)
         {
-            Log("===== the timeline =====");
-            Log("sBot started: " + (startedAt == DateTime.MinValue ? "unknown" : startedAt.ToString("yyyy-MM-dd HH:mm:ss")));
-            Log("sBot exe: " + exe);
-            Log("window: " + (sawWindow ? "\"" + title + "\"" : "none. sBot runs with no game window of its own, which means it is clientless"));
+            Out("===== the timeline =====");
+            Out("sBot started: " + (startedAt == DateTime.MinValue ? "unknown" : startedAt.ToString("yyyy-MM-dd HH:mm:ss")));
+            Out("sBot exe: " + exe);
+            Out("window: " + (sawWindow ? "\"" + title + "\"" : "none. sBot runs with no game window of its own, which means it is clientless"));
             var all = new List<Tuple<DateTime, string>>();
             foreach (var f in flows)
             {
@@ -603,42 +642,49 @@ namespace EsroRecord
                         (f.FinSeen ? ", a FIN was seen" : "") + (f.RstSeen ? ", a reset was seen" : "")));
             }
             all.Sort((x, y) => x.Item1.CompareTo(y.Item1));
-            foreach (var line in all) Log("  " + line.Item2);
-            Log("");
+            foreach (var line in all) Out("  " + line.Item2);
+            Out("");
         }
 
         static void WriteFlows(List<Flow> flows)
         {
-            Log("===== the flows =====");
+            Out("===== the flows =====");
             foreach (var f in flows)
             {
-                Log("");
-                Log("flow " + f.B + ": " + f.Packets + " packets, " + f.BytesOut + " bytes out, " + f.BytesIn + " bytes in, " +
+                Out("");
+                Out("flow " + f.B + ": " + f.Packets + " packets, " + f.BytesOut + " bytes out, " + f.BytesIn + " bytes in, " +
                     (f.Last - f.First).TotalSeconds.ToString("0.0") + " s");
                 if (f.Session != null && f.Session.Setup != null)
                 {
                     var s = f.Session.Setup;
-                    Log("  security setup: flag 0x" + s.Flag.ToString("x2") + " generator 0x" + s.G.ToString("x8") +
+                    Out("  security setup: flag 0x" + s.Flag.ToString("x2") + " generator 0x" + s.G.ToString("x8") +
                         " modulus 0x" + s.P.ToString("x8") + " server public 0x" + s.A.ToString("x8"));
-                    Log("  key: " + f.Session.Note);
+                    Out("  key: " + f.Session.Note);
                 }
-                foreach (var n in f.Notes) Log("  note: " + n);
-                Log("  frames: " + f.Frames.Count);
+                foreach (var n in f.Notes) Out("  note: " + n);
+                Out("  frames: " + f.Frames.Count);
                 int shown = 0;
                 foreach (var fr in f.Frames)
                 {
-                    if (shown++ > 3000) { Log("  ... the rest of this flow is in the capture"); break; }
-                    Log(string.Format("  #{0:0000} {1} {2,7:0.000}s len {3,-5} op 0x{4:x4} {5} {6}",
+                    if (shown++ > 3000) { Out("  ... the rest of this flow is in the capture"); break; }
+                    string line = string.Format("  #{0:0000} {1} {2,7:0.000}s len {3,-5} op 0x{4:x4} {5} {6}",
                         fr.Index, fr.FromClient ? "out" : "in ", fr.At, fr.Length, fr.Opcode,
-                        fr.Encrypted ? (fr.Decrypted ? "dec " : "ENC ") : "    ", fr.PayloadHex(64) + Strings.In(fr.Payload)));
+                        fr.Encrypted ? (fr.Decrypted ? "dec " : "ENC ") : "    ", fr.PayloadHex(64) + Strings.In(fr.Payload));
+                    if (fr.Sensitive)
+                    {
+                        RedactedFrames++;
+                        Out(line, string.Format("  #{0:0000} {1} {2,7:0.000}s len {3,-5} op 0x{4:x4} REDACTED-CREDENTIALS ({5} bytes, kept in the local copy only)",
+                            fr.Index, fr.FromClient ? "out" : "in ", fr.At, fr.Length, fr.Opcode, fr.Payload.Length));
+                    }
+                    else Out(line);
                 }
             }
-            Log("");
+            Out("");
         }
 
         static void WriteMoments(List<Flow> flows)
         {
-            Log("===== the moments that matter =====");
+            Out("===== the moments that matter =====");
             var named = new Dictionary<ushort, string>
             {
                 {0x5000, "security setup"},
@@ -668,25 +714,29 @@ namespace EsroRecord
                     if (!firsts.ContainsKey(fr.Opcode)) firsts[fr.Opcode] = fr;
                     counts[fr.Opcode] = counts.ContainsKey(fr.Opcode) ? counts[fr.Opcode] + 1 : 1;
                 }
-                Log("");
-                Log("flow " + f.B);
+                Out("");
+                Out("flow " + f.B);
                 foreach (var kv in named)
                 {
                     if (!firsts.ContainsKey(kv.Key)) continue;
                     var fr = firsts[kv.Key];
-                    Log(string.Format("  {0,-26} 0x{1:x4}  first at {2,7:0.000}s  {3}  {4}  x{5}",
-                        kv.Value, kv.Key, fr.At, fr.FromClient ? "out" : "in ", fr.PayloadHex(48), counts[kv.Key]));
+                    string line = string.Format("  {0,-26} 0x{1:x4}  first at {2,7:0.000}s  {3}  {4}  x{5}",
+                        kv.Value, kv.Key, fr.At, fr.FromClient ? "out" : "in ", fr.PayloadHex(48), counts[kv.Key]);
+                    Out(line, fr.Sensitive
+                        ? string.Format("  {0,-26} 0x{1:x4}  first at {2,7:0.000}s  {3}  REDACTED-CREDENTIALS ({4} bytes)  x{5}",
+                            kv.Value, kv.Key, fr.At, fr.FromClient ? "out" : "in ", fr.Payload.Length, counts[kv.Key])
+                        : null);
                 }
                 var unknown = new List<ushort>();
                 foreach (var kv in counts) if (!named.ContainsKey(kv.Key)) unknown.Add(kv.Key);
-                if (unknown.Count > 0) Log("  " + unknown.Count + " other opcodes, listed below");
+                if (unknown.Count > 0) Out("  " + unknown.Count + " other opcodes, listed below");
             }
-            Log("");
+            Out("");
         }
 
         static void WriteOpcodes(List<Flow> flows)
         {
-            Log("===== every opcode seen =====");
+            Out("===== every opcode seen =====");
             var counts = new Dictionary<ushort, int>();
             var example = new Dictionary<ushort, SilkFrame>();
             foreach (var f in flows)
@@ -700,9 +750,12 @@ namespace EsroRecord
             foreach (var k in keys)
             {
                 var fr = example[k];
-                Log(string.Format("  0x{0:x4}  {1,6} times  {2}  {3}", k, counts[k], fr.FromClient ? "out" : "in ", fr.PayloadHex(64)));
+                string line = string.Format("  0x{0:x4}  {1,6} times  {2}  {3}", k, counts[k], fr.FromClient ? "out" : "in ", fr.PayloadHex(64));
+                Out(line, fr.Sensitive
+                    ? string.Format("  0x{0:x4}  {1,6} times  {2}  REDACTED-CREDENTIALS ({3} bytes)", k, counts[k], fr.FromClient ? "out" : "in ", fr.Payload.Length)
+                    : null);
             }
-            Log("");
+            Out("");
         }
 
         // ------------------------------------------------------------------ hooks the self test uses
