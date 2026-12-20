@@ -18,10 +18,20 @@ namespace EsroHunt
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref POINT p);
+        [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
         [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_SHOWWINDOW = 0x40;
+
         [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr param);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint msg, IntPtr wp, string lp);
@@ -137,7 +147,7 @@ namespace EsroHunt
             // 1. the Select button on the server dialog
             bringForward("the server select");
             var selectPoint = new ClickPoint(s.ServerSelectX, s.ServerSelectY);
-            Click(window, selectPoint, 1);
+            Click(window, selectPoint, 1, log);
             log(Stamp() + "login: clicked Select at " + s.ServerSelectX.ToString("0.###") + "," + s.ServerSelectY.ToString("0.###") + " of the window");
 
             bool inWorld = false;
@@ -150,14 +160,14 @@ namespace EsroHunt
                 if (presses == 0 && pick.ElapsedMilliseconds > 5000)
                 {
                     var row = new ClickPoint(s.ServerRowX, s.ServerRowY);
-                    Click(window, row, 2);
+                    Click(window, row, 2, log);
                     presses++;
                     log(Stamp() + "login: no game connection yet; double clicked the server row at " + s.ServerRowX.ToString("0.###") + "," + s.ServerRowY.ToString("0.###"));
                 }
                 // 3. the button again
                 else if (presses == 1 && pick.ElapsedMilliseconds > 11000)
                 {
-                    Click(window, selectPoint, 1);
+                    Click(window, selectPoint, 1, log);
                     presses++;
                     log(Stamp() + "login: clicked Select a second time");
                 }
@@ -263,32 +273,33 @@ namespace EsroHunt
 
         public const ushort VK_TAB = 0x09, VK_RETURN = 0x0D, VK_ESCAPE = 0x1B;
 
-        /// <summary>A real cursor click at a fraction of the client window.</summary>
-        public static bool Click(IntPtr window, ClickPoint at, int times = 1)
+        /// <summary>
+        /// A real cursor click at a fraction of the CLIENT AREA, which is what the fractions were
+        /// measured against in the screenshot. The window rect includes the title bar and borders,
+        /// so using it shifts every click down by tens of pixels. The move is sent before the
+        /// button, because some clients ignore a click that arrives without one.
+        /// </summary>
+        public static bool Click(IntPtr window, ClickPoint at, int times = 1, Action<string> log = null)
         {
-            RECT r;
-            if (!GetWindowRect(window, out r)) return false;
-            int w = r.Right - r.Left, h = r.Bottom - r.Top;
-            if (w <= 0 || h <= 0) return false;
-            int x = r.Left + (int)(w * at.X), y = r.Top + (int)(h * at.Y);
-            if (!SetCursorPos(x, y)) return false;
-            Thread.Sleep(120);
+            RECT wr, cr;
+            if (!GetWindowRect(window, out wr) || !GetClientRect(window, out cr)) return false;
+            var pt = new POINT { X = (int)(cr.Right * at.X), Y = (int)(cr.Bottom * at.Y) };
+            if (!ClientToScreen(window, ref pt)) return false;
+            if (log != null)
+                log("click: client area " + cr.Right + "x" + cr.Bottom + ", window " + (wr.Right - wr.Left) + "x" + (wr.Bottom - wr.Top) +
+                    " at " + wr.Left + "," + wr.Top + " - fraction " + at.X.ToString("0.###") + "," + at.Y.ToString("0.###") +
+                    " is screen " + pt.X + "," + pt.Y);
+            if (!SetCursorPos(pt.X, pt.Y)) return false;
+            Thread.Sleep(180);
             for (int i = 0; i < times; i++)
             {
                 mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, IntPtr.Zero);
-                Thread.Sleep(45);
+                Thread.Sleep(70);
                 mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, IntPtr.Zero);
-                Thread.Sleep(120);
+                Thread.Sleep(140);
             }
             return true;
         }
-
-        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
-        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
-        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-        static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
-        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_SHOWWINDOW = 0x40;
 
         /// <summary>
         /// Brings the client forward even when another process owns the foreground. Windows refuses
