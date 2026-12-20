@@ -36,6 +36,11 @@ namespace EsroHunt
         // clicks. Empty means click.
         public string SelectFrame1 = "";
         public string SelectFrame2 = "";
+        // the same, for the two frames after the server is chosen: character select (0xa277) and
+        // enter world (0xa119). Filled from hook.log's dump of his own client; empty means the chain
+        // stops at the character screen and says so.
+        public string CharacterFrame = "";
+        public string EnterFrame = "";
         public int ServerSelectDx = -36, ServerSelectDy = 161;   // from the centre of the client area
         public int ServerRowDx = -108, ServerRowDy = -58;
 
@@ -125,6 +130,8 @@ namespace EsroHunt
             yield return Pair("HideClient", HideClient ? "1" : "0");
             yield return Pair("Pin", Pin);
             yield return Pair("HardwareId", HardwareId);
+            yield return Pair("CharacterFrame", CharacterFrame);
+            yield return Pair("EnterFrame", EnterFrame);
             yield return Pair("SelectFrame1", SelectFrame1);
             yield return Pair("SelectFrame2", SelectFrame2);
             yield return Pair("ServerSelectDx", ServerSelectDx.ToString());
@@ -172,6 +179,8 @@ namespace EsroHunt
                 case "HideClient": HideClient = Flag(v, HideClient); break;
                 case "Pin": Pin = v; break;
                 case "HardwareId": HardwareId = v; break;
+                case "CharacterFrame": CharacterFrame = v; break;
+                case "EnterFrame": EnterFrame = v; break;
                 case "SelectFrame1": SelectFrame1 = v; break;
                 case "SelectFrame2": SelectFrame2 = v; break;
                 case "ServerSelectDx": ServerSelectDx = Int(v, ServerSelectDx); break;

@@ -31,9 +31,80 @@ static WSASend_t real_WSASend = NULL;
 // use the client's own tables.
 #define RVA_P 0xae48b0
 #define RVA_S 0xae48f8
+// The key schedule: it copies the constants into the cipher object and then mixes the key in.
+// The object's own P and S pointers live at +4 and +8, and those are the tables the client
+// actually encrypts with. The constants at RVA_P are only the template.
+#define RVA_SCHED 0x4aa4c0
 static unsigned int* g_p = NULL;
 static unsigned int* g_s = NULL;
 static int g_framesLogged = 0;
+
+// the cipher object the key schedule was last handed, and whether the tables we hold are keyed
+static unsigned int g_ctx = 0;
+static void* g_schedTramp = NULL;
+static int g_keyed = 0;
+static int g_ctxLogged = 0;
+static int g_keyedLogged = 0;
+
+/// Re-reads the live cipher's own P and S arrays from the object the key schedule wrote into.
+/// Returns true only when they are readable and no longer the constants, because reading a keyed
+/// table is the whole point and reading the constants again would decrypt to noise.
+static bool RefreshTables()
+{
+    if (!g_ctx) return false;
+    unsigned int* ctx = (unsigned int*)g_ctx;
+    MEMORY_BASIC_INFORMATION mbi;
+    if (!VirtualQuery(ctx, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT ||
+        (mbi.Protect & PAGE_NOACCESS) || (mbi.Protect & PAGE_GUARD)) return false;
+    unsigned int* p = (unsigned int*)ctx[1];
+    unsigned int* s = (unsigned int*)ctx[2];
+    if (!p || !s) return false;
+    if (!VirtualQuery(p, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT ||
+        (mbi.Protect & PAGE_NOACCESS) || (mbi.Protect & PAGE_GUARD)) return false;
+    if (!VirtualQuery(s, &mbi, sizeof(mbi)) || mbi.State != MEM_COMMIT ||
+        (mbi.Protect & PAGE_NOACCESS) || (mbi.Protect & PAGE_GUARD)) return false;
+    if (p[0] == 0x243f6a88u) return false;        // still the constants: not keyed yet
+    g_p = p; g_s = s;
+    g_keyed = 1;
+    return true;
+}
+
+/// Sits on the key schedule's first five bytes. It records the object it was handed and then
+/// continues the function through the trampoline, so the client's own setup runs unchanged.
+static void __declspec(naked) Hook_Sched()
+{
+    __asm
+    {
+        mov dword ptr [g_ctx], ecx
+        jmp dword ptr [g_schedTramp]
+    }
+}
+
+static bool InstallSched()
+{
+    BYTE* p = (BYTE*)GetModuleHandleA(NULL) + RVA_SCHED;
+    static const BYTE expect[5] = { 0x83, 0xEC, 0x08, 0x55, 0x56 };   // sub esp,8; push ebp; push esi
+    if (memcmp(p, expect, 5) != 0)
+    {
+        LogLine("key schedule: unexpected prologue %02X %02X %02X %02X %02X at 0x%08x, left alone",
+                p[0], p[1], p[2], p[3], p[4], (unsigned)p);
+        return false;
+    }
+    BYTE* tramp = (BYTE*)VirtualAlloc(NULL, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!tramp) { LogLine("key schedule: no trampoline"); return false; }
+    memcpy(tramp, p, 5);
+    tramp[5] = 0xE9;
+    *(DWORD*)(tramp + 6) = (DWORD)(p + 5) - (DWORD)(tramp + 10);
+    g_schedTramp = tramp;
+    DWORD old = 0;
+    if (!VirtualProtect(p, 8, PAGE_EXECUTE_READWRITE, &old)) { LogLine("key schedule: not writable"); return false; }
+    p[0] = 0xE9;
+    *(DWORD*)(p + 1) = (DWORD)Hook_Sched - (DWORD)(p + 5);
+    VirtualProtect(p, 8, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, 8);
+    LogLine("key schedule: hooked at 0x%08x", (unsigned)p);
+    return true;
+}
 
 // The socket the client uses for the game, remembered from its own connect/recv, so a frame we
 // build can be sent on the client's own connection instead of a second one the guard would see.
@@ -164,6 +235,7 @@ static int BuildFrame(BYTE* plain, int plainLen, int content, BYTE* out)
 
 static void DumpFrame(const char* dir, BYTE* b, int len)
 {
+    RefreshTables();
     if (!g_p || !b || len < 10) return;
     unsigned short hdr = *(unsigned short*)b;
     if ((hdr & 0x8000) == 0) return;               // not encrypted, nothing to decrypt
@@ -221,7 +293,8 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
     }
     bool sane = (op >= 0x0001 && op <= 0x8fff);
     LogLine("%s %d bytes op=0x%04x count=0x%02x crc=0x%02x payload %s%s", dir, len, op, cnt, crc, hex,
-            sane ? "" : " (this opcode looks wrong - the tables may not be the key yet)");
+            sane ? "" : (g_keyed ? " (this opcode looks wrong even with the keyed tables)"
+                                 : " (the tables are still the constants - the key schedule has not been seen, so this is noise)"));
 }
 
 static int WSAAPI Hook_WSARecv(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD received, LPDWORD flags,
@@ -473,19 +546,24 @@ static bool Install(void* fn, void* detour, void** real, const char* name)
 
 static DWORD WINAPI TableWatch(LPVOID)
 {
-    bool reported = false;
-    for (int i = 0; i < 900 && !reported; i++)
+    for (int i = 0; i < 900; i++)
     {
         Sleep(2000);
-        if (!g_p) continue;
-        if (g_p[0] != 0x243f6a88u)
+        if (g_ctx && !g_ctxLogged)
         {
-            LogLine("tables changed: p[0]=0x%08x p[1]=0x%08x s0=0x%08x - this is the session cipher",
-                    g_p[0], g_p[1], g_s[0]);
-            reported = true;
+            g_ctxLogged = 1;
+            LogLine("key schedule ran: the cipher object is at 0x%08x, P at 0x%08x, S at 0x%08x",
+                    g_ctx, ((unsigned int*)g_ctx)[1], ((unsigned int*)g_ctx)[2]);
+        }
+        if (RefreshTables() && !g_keyedLogged)
+        {
+            g_keyedLogged = 1;
+            LogLine("tables: the live keyed cipher is at 0x%08x, p[0]=0x%08x p[1]=0x%08x s0=0x%08x (P 0x%08x, S 0x%08x)",
+                    g_ctx, g_p[0], g_p[1], g_s[0], (unsigned)g_p, (unsigned)g_s);
         }
     }
-    if (!reported) LogLine("the tables never changed; the key schedule has not run or uses another address");
+    if (!g_ctxLogged) LogLine("the key schedule was never called at 0x%08x; the cipher lives somewhere else", (unsigned)(GetModuleHandleA(NULL)) + RVA_SCHED);
+    else if (!g_keyedLogged) LogLine("the key schedule ran but the object it wrote never showed keyed tables; nothing was decrypted with it");
     return 0;
 }
 
@@ -498,6 +576,7 @@ static DWORD WINAPI InstallThread(LPVOID)
     HMODULE ws = LoadLibraryA("ws2_32.dll");
     if (!ws) { LogLine("ws2_32.dll would not load"); return 0; }
     LogTables();
+    InstallSched();
     FARPROC wsasend = GetProcAddress(ws, "WSASend");
     if (wsasend) Install((void*)wsasend, (void*)Hook_WSASend, (void**)&real_WSASend, "WSASend");
     FARPROC wsarecv = GetProcAddress(ws, "WSARecv");

@@ -176,17 +176,12 @@ namespace EsroHunt
                 // so it is not typed at all; the chain goes straight to choosing the server.
                 log(Stamp() + "login: this client was already running with our hook, so the account and password are NOT typed again. If it is sitting at the login screen, close it and start a new run.");
             }
-            else if (edits.Count >= 2)
-            {
-                SendMessageW(edits[0], WM_SETTEXT, IntPtr.Zero, s.Username);
-                SendMessageW(edits[1], WM_SETTEXT, IntPtr.Zero, s.Password);
-                log(Stamp() + "login: account and password set with WM_SETTEXT (posted, no focus needed)");
-                PostKey(edits[1], VK_RETURN);
-                log(Stamp() + "login: enter posted to the password field");
-            }
             else
             {
-                log(Stamp() + "login: the client has no plain edit controls, so the account goes in as real keystrokes after activating the window");
+                // real keystrokes only, with the window actually in front. The client keeps its own
+                // copy of what is typed and does not read the Edit controls, so posted text fills the
+                // box on screen and leaves the game's own state empty - it looked like success and
+                // was not. Posted text is kept as a fallback, tried only after keystrokes fail.
                 var how = ForceForeground(window);
                 Thread.Sleep(500);
                 log(Stamp() + "login: window brought forward for the account with " + how);
@@ -202,8 +197,30 @@ namespace EsroHunt
                     return "the client window could not be made the foreground window, so the account was not typed";
                 }
                 log(Stamp() + "login: the foreground window is the client");
-                Type(s.Username); Key(VK_TAB); Type(s.Password); Key(VK_RETURN);
-                log(Stamp() + "login: account and password typed as real keystrokes");
+                Type(s.Username);
+                Key(VK_TAB);
+                Type(s.Password);
+                Key(VK_RETURN);
+                log(Stamp() + "login: account and password typed as real keystrokes, enter sent. Nothing here says the client took them; the login connection is the only proof.");
+
+                // give the keystrokes a fair chance before the fallback: six seconds with no login
+                // connection means the client did not take them
+                var tried = Stopwatch.StartNew();
+                bool took = false;
+                while (tried.ElapsedMilliseconds < 6000)
+                {
+                    if (Net.ConnectedTo(p.Id, s.LoginPort)) { took = true; break; }
+                    Thread.Sleep(200);
+                }
+                if (!took && edits.Count >= 2)
+                {
+                    log(Stamp() + "login: the keystrokes did not bring the login connection up in 6 s, so posted text is tried as a fallback. The client may ignore it; that is what happened last time.");
+                    SendMessageW(edits[0], WM_SETTEXT, IntPtr.Zero, s.Username);
+                    SendMessageW(edits[1], WM_SETTEXT, IntPtr.Zero, s.Password);
+                    PostKey(edits[1], VK_RETURN);
+                    log(Stamp() + "login: posted the account and password into the edit controls and posted enter (fallback, unproven)");
+                }
+                else if (took) log(Stamp() + "login: the login connection came up after the keystrokes, so the client took them");
             }
 
             // the login connection: it appears when the client reaches the login server, and its
@@ -312,6 +329,22 @@ namespace EsroHunt
             if (inWorld)
             {
                 log(Stamp() + "login: the game connection to port " + s.GamePort + " is up after " + pick.ElapsedMilliseconds + " ms");
+                // the last two steps by protocol: pick the character and enter the world, with the
+                // frames his own client sent. Empty settings mean the chain stops here and says so.
+                if (!string.IsNullOrEmpty(s.CharacterFrame))
+                {
+                    Thread.Sleep(800);
+                    bool c = HookCmd.SendOp(s.CharacterFrame, log);
+                    log(Stamp() + "login: character select " + (c ? "handed to the hook" : "was NOT sent, see the line above"));
+                    if (c && !string.IsNullOrEmpty(s.EnterFrame))
+                    {
+                        Thread.Sleep(900);
+                        bool e = HookCmd.SendOp(s.EnterFrame, log);
+                        log(Stamp() + "login: enter world " + (e ? "handed to the hook" : "was NOT sent, see the line above"));
+                    }
+                    else if (c) log(Stamp() + "login: no enter-world frame is set, so the character select was the last thing sent");
+                }
+                else log(Stamp() + "login: no character-select frame is set, so nothing was sent after the connection came up");
                 return null;
             }
             return "the character screen never took us into the world: the login connection was up but no game connection appeared on port " + s.GamePort;
