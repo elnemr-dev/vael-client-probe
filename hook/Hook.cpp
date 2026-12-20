@@ -176,20 +176,26 @@ static bool Install(void** target, void* detour, const char* name)
     tramp[5] = 0xE9;
     *(DWORD*)(tramp + 6) = (DWORD)(p + 5) - (DWORD)(tramp + 10);
 
+    // the real function must be reachable through the trampoline BEFORE the patch goes in:
+    // otherwise a thread that calls it in the microseconds after the patch calls a null pointer,
+    // and that is a crash inside his client, not a hook
+    *target = tramp;
     DWORD old = 0;
     if (!VirtualProtect(p, 8, PAGE_EXECUTE_READWRITE, &old)) { LogLine("%s: not writable", name); return false; }
     p[0] = 0xE9;
     *(DWORD*)(p + 1) = (DWORD)detour - (DWORD)(p + 5);
     VirtualProtect(p, 8, old, &old);
     FlushInstructionCache(GetCurrentProcess(), p, 8);
-    *target = tramp;
     LogLine("%s: hooked", name);
     return true;
 }
 
 static DWORD WINAPI InstallThread(LPVOID)
 {
-    Sleep(30);
+    // everything that touches a file or a system dll happens here, on our own thread, never
+    // inside the loader lock where a file write can hang the process that is starting up
+    LogLine("hook thread running: pid %u module base 0x%08x", GetCurrentProcessId(), (unsigned)GetModuleHandleA(NULL));
+    Sleep(400);
     HMODULE ws = LoadLibraryA("ws2_32.dll");
     if (!ws) { LogLine("ws2_32.dll would not load"); return 0; }
     LogTables();
@@ -215,7 +221,7 @@ BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
-        LogLine("hook attached: pid %u module base 0x%08x", GetCurrentProcessId(), (unsigned)GetModuleHandleA(NULL));
+
         DisableThreadLibraryCalls(GetModuleHandle(NULL));
         HANDLE t = CreateThread(NULL, 0, InstallThread, NULL, 0, NULL);
         if (t) CloseHandle(t);

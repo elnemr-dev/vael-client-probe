@@ -106,11 +106,12 @@ namespace EsroHunt
             {
                 if (p.HasExited) return "the client closed on the character screen";
                 if (agent != null && agent.ClientConnected) { log(Stamp() + "login: the game connection came up after " + pick.ElapsedMilliseconds + " ms"); return null; }
-                if (presses == 0 || pick.ElapsedMilliseconds > presses * 1500)
+                if (presses == 0 || pick.ElapsedMilliseconds > presses * 2500)
                 {
-                    PostKey(window, VK_RETURN);
+                    if (presses == 0) { Focus(p); log(Stamp() + "login: window activated for the character screen"); }
+                    Key(VK_RETURN);          // real input: this client ignores posted keys on that screen
                     presses++;
-                    log(Stamp() + "login: enter posted to the window for the character screen (press " + presses + ")");
+                    log(Stamp() + "login: real enter sent to the character screen (press " + presses + ")");
                 }
                 Thread.Sleep(100);
             }
