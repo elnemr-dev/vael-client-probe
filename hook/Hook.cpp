@@ -34,7 +34,6 @@ static WSASend_t real_WSASend = NULL;
 static unsigned int* g_p = NULL;
 static unsigned int* g_s = NULL;
 static int g_framesLogged = 0;
-static int g_inLogged = 0;
 
 #define BF_F(x) ((((g_s[((x)>>24)&0xff] + g_s[256+(((x)>>16)&0xff)]) ^ g_s[512+(((x)>>8)&0xff)]) + g_s[768+((x)&0xff)]))
 static void BfDecrypt(unsigned int* l, unsigned int* r)
