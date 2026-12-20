@@ -87,7 +87,18 @@ namespace EsroHunt
                 var how = ForceForeground(window);
                 Thread.Sleep(500);
                 log(Stamp() + "login: window brought forward for the account with " + how);
-                if (GetForegroundWindow() != window) log(Stamp() + "login: warning - the window is still not the foreground window");
+                if (GetForegroundWindow() != window)
+                {
+                    ForceForeground(window);
+                    Thread.Sleep(600);
+                }
+                var front = GetForegroundWindow();
+                if (front != window)
+                {
+                    log(Stamp() + "login: foreground is still 0x" + front.ToString("x") + " and the client is 0x" + window.ToString("x") + " - not typing, because the keystrokes would land in the wrong window");
+                    return "the client window could not be made the foreground window, so the account was not typed";
+                }
+                log(Stamp() + "login: the foreground window is the client");
                 Type(s.Username); Key(VK_TAB); Type(s.Password); Key(VK_RETURN);
                 log(Stamp() + "login: account and password typed as real keystrokes");
             }

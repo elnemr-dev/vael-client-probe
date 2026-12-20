@@ -248,3 +248,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: server select and pin
 
 # trigger: tcp offsets
+
+# trigger: foreground gate
