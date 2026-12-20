@@ -1,9 +1,9 @@
 === EsroHunt smoke test ===
 runner: Windows Microsoft Windows NT 10.0.26100.0
 build exit: 0
-exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  72192 bytes  md5 DD541DE9A1EFCC7F0924A74DBB2D1293
+exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  74240 bytes  md5 2016D444DADBF82754EEAC07DD39F02C
 seeded settings at C:\Users\runneradmin\AppData\Roaming\EsroHunt\settings.ini
-started, pid 8764, window title: 'EsroHunt 0.8.0-hunt1'
+started, pid 7604, window title: 'EsroHunt 0.8.0-hunt1'
 window: 'EsroHunt 0.8.0-hunt1' class WindowsForms10.Window.8.app.0.141b42a_r6_ad1
 tabs: 
 buttons: 
@@ -15,21 +15,23 @@ clicking Start Client at 134,95
 still running after Start Client
 screenshot after the click: hunt-after.png
 --- log file ---
-10:42:16 the client was not found in any of: F:\games\VAEL, F:\games\ESRO (110)\ESRO
-10:42:16 client: SRO_Client_VTX.exe was not found. Set the client folder in General.
+11:09:14 client: there is no SRO_Client_VTX.exe in 'D:\fakeclient'. Nothing was started. Put the right folder in General and press Save.
 
 --- end log ---
-PASS: the wrong client path was reported plainly
+FAIL: the relay does not name the real server address
+PASS: the relay is not forwarding to itself
+NOTE: the client launch line is not in the log
 closed
 --- settings after the run ---
-ClientRoot=C:\nope\no-client-here
+ClientRoot=D:\\fakeclient
 LoginHost=siegerwork61.maxiguard.org
 LoginPort=12191
 GamePort=18004
+ServerIp=51.77.190.98
 Username=smoke-user
 Password=
 Character=SmokeMarker
-AutoLogin=1
+AutoLogin=0
 AutoRelogin=1
 ReloginSeconds=60
 LoginWaitSeconds=12
@@ -63,7 +65,7 @@ injector build exit 0
 injector: D:\a\vael-client-probe\vael-client-probe\hook\bin\Release\net48\EsroHuntInjector.exe
 --- the stand-in client, injected, told to connect to 203.0.113.9:12191 ---
 hook loaded into the client
-client running, pid 984
+client running, pid 9052
 connected to 127.0.0.1:12191
 
 the local listener saw a connection: True
@@ -72,9 +74,9 @@ PASS: the hook sent the client to this machine instead of the real address
 connect did not complete within 3 seconds
 
 --- hook log ---
-10:42:42 connect: hooked
-10:42:42 WSAConnect: hooked
-10:42:42 hook installed: connect=1 WSAConnect=1 pid=984
-10:42:42 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
+11:09:41 connect: hooked
+11:09:41 WSAConnect: hooked
+11:09:41 hook installed: connect=1 WSAConnect=1 pid=9052
+11:09:41 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
 
 === done ===
