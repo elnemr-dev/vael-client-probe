@@ -179,11 +179,51 @@ namespace EsroHunt
             return ip == "127.0.0.1" || ip.StartsWith("127.") || ip == "localhost" || ip == "::1";
         }
 
+        /// <summary>
+        /// Everything that leaves this machine goes through here first. The account, the password,
+        /// the pin, the hardware id and any frame payload hex are replaced with markers, and the
+        /// report says how many replacements were made. The unfiltered log stays in last-run.log.
+        /// </summary>
+        public static string Redact(string text, Settings s, out int changed)
+        {
+            int count = 0;
+            changed = 0;
+            if (string.IsNullOrEmpty(text)) return text;
+            var secrets = new List<string>();
+            if (s != null)
+            {
+                if (!string.IsNullOrEmpty(s.Username)) secrets.Add(s.Username);
+                if (!string.IsNullOrEmpty(s.Password)) secrets.Add(s.Password);
+                if (!string.IsNullOrEmpty(s.Pin)) secrets.Add(s.Pin);
+                if (!string.IsNullOrEmpty(s.HardwareId)) secrets.Add(s.HardwareId);
+            }
+            foreach (var secret in secrets)
+            {
+                if (secret.Length < 2) continue;
+                int before = text.Length;
+                text = text.Replace(secret, "REDACTED-CREDENTIALS");
+                if (text.Length != before) count++;
+            }
+            // frame payloads: "payload 8a 3a 00 00 ..." and any long run of hex bytes
+            var payload = new Regex(@"payload\s+(([0-9a-fA-F]{2}\s+){2,}[0-9a-fA-F]{2})", RegexOptions.Compiled);
+            text = payload.Replace(text, delegate(Match m) { count++; return "payload REDACTED-FRAME"; });
+            var hexrun = new Regex(@"\b(([0-9a-fA-F]{2}\s){8,}[0-9a-fA-F]{2})\b", RegexOptions.Compiled);
+            text = hexrun.Replace(text, delegate(Match m) { count++; return "REDACTED-FRAME"; });
+            changed = count;
+            return text;
+        }
+
         public static string UploadLog()
         {
             string text;
             lock (Gate) text = string.Join(Environment.NewLine, Lines.ToArray());
-            return Upload(text);
+            var s = Settings.Load();
+            int changed;
+            var clean = Redact(text, s, out changed);
+            var header = "REDACTION: credentials and frame payloads removed before upload (" + changed + " replacement(s)). " +
+                         "The unfiltered log stays on this machine in %APPDATA%\\EsroHunt\\last-run.log and is never uploaded." +
+                         Environment.NewLine + Environment.NewLine;
+            return Upload(header + clean);
         }
 
         public static string Hex(byte[] data)
@@ -208,6 +248,25 @@ namespace EsroHunt
                 return 0;
             }
 #endif
+            if (args.Length >= 1 && args[0] == "--redact-test")
+            {
+                var st = new Settings { Username = "smoke-user", Password = "S3cretPass!", Pin = "7412", HardwareId = "510766" };
+                var sample = string.Join(Environment.NewLine, new[]
+                {
+                    "login: account and password typed as real keystrokes",
+                    "the account is smoke-user and the password is S3cretPass! and the pin is 7412",
+                    "hardware id 510766 presented",
+                    "send 10 bytes op=0x0000 count=0x81 crc=0x4f payload 8a 3a 00 00 6c f1 a3 a3",
+                    "raw 0a d7 1e 01 7c 0e fb 04 c6 bc 76 f1 11 22 33 44 55 66",
+                    "a normal line with nothing secret in it"
+                });
+                int changed;
+                var clean = Redact(sample, st, out changed);
+                Console.WriteLine("replacements: " + changed);
+                Console.WriteLine(clean);
+                return 0;
+            }
+
             if (args.Length >= 1 && args[0] == "--recover-test")
             {
                 var setup = new Silk.Setup { Flag = 0x0e, G = 0x37c81a8b, P = 0x3b0e9401, A = 0x334b2412, HandshakeSeed = 0x0123456789abcdef, Complete = true };

@@ -29,6 +29,7 @@ namespace EsroHunt
         public bool ClickCharacter = false;
         public bool HideClient = false;
         public string Pin = "";
+        public string HardwareId = "";
         public double ServerSelectX = 0.472, ServerSelectY = 0.723;
         public double ServerRowX = 0.415, ServerRowY = 0.419;
 
@@ -117,6 +118,7 @@ namespace EsroHunt
             yield return Pair("ClickCharacter", ClickCharacter ? "1" : "0");
             yield return Pair("HideClient", HideClient ? "1" : "0");
             yield return Pair("Pin", Pin);
+            yield return Pair("HardwareId", HardwareId);
             yield return Pair("ServerSelectX", ServerSelectX.ToString("0.####", CultureInfo.InvariantCulture));
             yield return Pair("ServerSelectY", ServerSelectY.ToString("0.####", CultureInfo.InvariantCulture));
             yield return Pair("ServerRowX", ServerRowX.ToString("0.####", CultureInfo.InvariantCulture));
@@ -161,6 +163,7 @@ namespace EsroHunt
                 case "ClickCharacter": ClickCharacter = Flag(v, ClickCharacter); break;
                 case "HideClient": HideClient = Flag(v, HideClient); break;
                 case "Pin": Pin = v; break;
+                case "HardwareId": HardwareId = v; break;
                 case "ServerSelectX": ServerSelectX = Dbl(v, ServerSelectX); break;
                 case "ServerSelectY": ServerSelectY = Dbl(v, ServerSelectY); break;
                 case "ServerRowX": ServerRowX = Dbl(v, ServerRowX); break;
