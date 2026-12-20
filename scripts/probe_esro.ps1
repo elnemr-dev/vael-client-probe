@@ -214,3 +214,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: shell docking fixed
 
 # trigger: layout line
+
+# trigger: crash reporting

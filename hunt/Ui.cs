@@ -15,9 +15,9 @@ namespace EsroHunt
     /// </summary>
     class MainForm : Form
     {
-        readonly Settings _s;
-        readonly ListBox _chars = new ListBox();
-        readonly TextBox _log = new TextBox();
+        Settings _s;
+        ListBox _chars = new ListBox();
+        TextBox _log = new TextBox();
         Label _status;
         Panel _body;
         Button _startClient, _startBot, _stop, _report, _save;
