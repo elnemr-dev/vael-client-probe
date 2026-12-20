@@ -7,7 +7,7 @@
     <RootNamespace>EsroBot</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>esro.ico</ApplicationIcon>
-    <Version>0.7.8</Version>
+    <Version>0.7.9</Version>
     <Company>EsroBot</Company>
     <Product>ESRO Bot</Product>
     <DebugType>none</DebugType>
@@ -29,6 +29,7 @@
     <EmbeddedResource Include="engine\esro-gateway.ps1" LogicalName="esro-gateway.ps1" />
     <EmbeddedResource Include="engine\esro-hosts.ps1" LogicalName="esro-hosts.ps1" />
     <EmbeddedResource Include="engine\esro-frames.ps1" LogicalName="esro-frames.ps1" />
+    <EmbeddedResource Include="engine\esro-report.ps1" LogicalName="esro-report.ps1" />
     <EmbeddedResource Include="driver\WinDivert.dll" LogicalName="EsroBot.WinDivert.dll" />
     <EmbeddedResource Include="driver\WinDivert64.sys" LogicalName="EsroBot.WinDivert64.sys" />
     <EmbeddedResource Include="driver\windivertctl.exe" LogicalName="EsroBot.windivertctl.exe" />

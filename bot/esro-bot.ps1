@@ -31,6 +31,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'esro-gateway.ps1')
 . (Join-Path $here 'esro-hosts.ps1')
 . (Join-Path $here 'esro-frames.ps1')
+. (Join-Path $here 'esro-report.ps1')
 
 # ---------------------------------------------------------------- config
 
@@ -1312,7 +1313,7 @@ function Enter-World {
 # Second check, now that every function in this file has been defined: a missing helper
 # must be found here, not in the middle of a login.
 $botProblems = @()
-foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents','Start-EsroGateway','Stop-EsroGateway','Get-EsroGatewayEvents','Add-EsroHostsEntry','Remove-EsroHostsEntry','Get-EsroHostsState','Write-EsroGatewayFrames')) {
+foreach ($f in @('Get-Rect','Stop-GameProcesses','Start-Client','Wait-ScreenChange','Invoke-Login','Invoke-Pin','Invoke-CharacterSelect','Wait-World','Invoke-MacroSettings','Watch-Session','Close-Session','Save-SessionBundle','Resolve-Ui','Click-Ui','Click-UiPhysical','Measure-Screen','Find-BottomButtons','Set-AutoHunt','Send-PostedText','Send-PostedKey','Clear-Field','Test-LoginFormDead','Enter-World','Get-ObservedLaunch','Save-ObservedLaunch','Get-LauncherChildren','Split-CommandLine','Save-BotState','Clear-BotState','Test-InWorld','Get-GameWindowAny','Use-GameWindow','Dump-Windows','Find-GameWindow','Describe-Window','Test-GameWindow','Get-SelfPids','Get-DescendantPids','Write-WindowPoll','Get-IntegrityLine','Describe-Foreground','Assert-Foreground','Set-FieldText','Write-InputRefused','Start-EsroNet','Update-EsroNet','Test-WorldByTraffic','Test-CharacterSelect','Confirm-World','Stop-EsroNet','Write-Net','Initialize-Pktmon','Invoke-NetCycle','Stop-PktmonCapture','Start-EsroWatch','Stop-EsroWatch','Start-EsroRedirect','Stop-EsroRedirect','Get-EsroRedirectEvents','Start-EsroGateway','Stop-EsroGateway','Get-EsroGatewayEvents','Add-EsroHostsEntry','Remove-EsroHostsEntry','Get-EsroHostsState','Write-EsroGatewayFrames','Send-EsroReport','New-EsroReportText')) {
   if (-not (Get-Command $f -ErrorAction SilentlyContinue)) { $botProblems += ('function ' + $f + ' is missing') }
 }
 if ($botProblems.Count -gt 0) {
@@ -1551,10 +1552,36 @@ try {
   } catch { Write-Action 'hosts' ('the hosts file could not be cleaned (' + $_.Exception.Message + '); the block is still in it') }
   Write-Action 'close' 'the game is left running exactly as it is'
   if (-not $script:HeaderWritten -and $config) { Write-SessionHeader $config 'client window never appeared' }
+  # The one line that answers the gateway test: did the game hop come to us or go straight to
+  # the server. It is written before the log is closed so it is in the report as well.
+  $hopLine = ''
+  if ($gatewayRunning) {
+    if ($script:Relay -and $script:Relay.Connections -gt 0) {
+      $hopLine = 'THE GAME HOP WENT THROUGH THE RELAY: ' + $script:Relay.Connections + ' connection(s), ' + $script:Relay.BytesUp + ' bytes up and ' + $script:Relay.BytesDown + ' bytes down. The client used the address it had resolved, so the hosts line alone is enough and no frame needs rewriting.'
+    } else {
+      $hopLine = 'THE GAME HOP DID NOT COME TO THE RELAY: the client connected straight to the server, so the hosts line covers only the gateway hop and the network-layer redirect is the way in.'
+    }
+    Write-Action 'result' $hopLine
+  }
   Write-SessionTail $script:Result
   $zip = Save-SessionBundle
   Write-Host ''
   Write-Host ('Session log : ' + $script:LogPath)
   Write-Host ('Send this   : ' + $zip)
+  # One link at the end, so nobody has to copy anything out of the window.
+  try {
+    $reportText = New-EsroReportText -HopLine $hopLine -Zip $zip
+    $sent = Send-EsroReport -Text $reportText -Title ('EsroBot ' + (Get-Date).ToString('yyyy-MM-dd HH:mm'))
+    if ($sent) {
+      $script:ReportUrl = $sent.Url
+      Write-Action 'upload' ('the report was uploaded to ' + $sent.Service + ': the session log and the gateway frames, text only, no capture and no bundle. It contains the account name, the character name and everything the run did, and anyone with the link can read it.')
+    } else {
+      Write-Action 'upload' 'the report could not be uploaded to either service. Nothing else changed: the session log and the bundle are on this machine and their paths are printed above.'
+    }
+  } catch {
+    Write-Action 'upload' ('the upload step failed (' + $_.Exception.Message + '); the run result is unchanged')
+  }
+  Write-Host ''
+  if ($script:ReportUrl) { Write-Host ('REPORT: ' + $script:ReportUrl) }
 }
 exit $exitCode
