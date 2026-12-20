@@ -226,7 +226,7 @@ namespace EsroHunt
         void BuildToolbar()
         {
             var bar = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.FromArgb(38, 41, 46) };
-            _startClient = MakeButton("Start Game", 8, delegate { StartClient(); }); _startClient.Width = 150;
+            _startClient = MakeButton("Start Game", 8, delegate { StartClient(true); }); _startClient.Width = 150;
             _startBot = MakeButton("Go clientless", 166, delegate { }); _startBot.Width = 150; _startBot.Enabled = false;
             _stop = MakeButton("Disconnect", 324, delegate { StopBot(); }); _stop.Width = 150;
             _report = MakeButton("REPORT", 482, delegate { Report(); });
@@ -297,6 +297,10 @@ namespace EsroHunt
             }
             // a real Windows menu: it is drawn above everything and cannot be covered by a panel
             var menu = new MenuStrip();
+            var startMenu = new ToolStripMenuItem("Start");
+            startMenu.DropDownItems.Add(new ToolStripMenuItem("Start with the hook (recommended)", null, delegate { StartClient(true); }));
+            startMenu.DropDownItems.Add(new ToolStripMenuItem("Start plain, no hook (to compare)", null, delegate { StartClient(false); }));
+            menu.Items.Add(startMenu);
             menu.Items.Add(new ToolStripMenuItem("File"));
             var settingsMenu = new ToolStripMenuItem("Settings");
             var names2 = new[] { "Attack", "Target", "Training area", "General" };
@@ -577,7 +581,9 @@ namespace EsroHunt
             return "sro_client.exe";
         }
 
-        void StartClient()
+        void StartClient() { StartClient(true); }
+
+        void StartClient(bool inject)
         {
             SaveSettings();
             if (_client != null && !_client.HasExited) { SetStatus("client already running"); return; }
@@ -595,13 +601,22 @@ namespace EsroHunt
                 {
                     // no hosts line and no relay for the login: the client talks to the server
                     // itself and the hook sits inside it. A silent fallback is what cost a run.
-                    string problem2;
-                    _client = Program.LaunchClientInjected(root, Path.Combine(root, ClientExeName(root)), out problem2);
+                    string problem2 = null;
+                    if (inject)
+                    {
+                        Program.Log("client: starting with the hook");
+                        _client = Program.LaunchClientInjected(root, Path.Combine(root, ClientExeName(root)), out problem2);
+                    }
+                    else
+                    {
+                        Program.Log("client: starting plain, no hook - this is the comparison run");
+                        _client = Program.LaunchClient(root);
+                    }
                     if (_client == null)
                     {
-                        Program.Log("injection: " + problem2);
+                        Program.Log("injection: " + (problem2 ?? "the client was not started"));
                         Program.Log("injection: the client was NOT started. The relay fallback is under the Settings menu if you want it, but it is not used automatically.");
-                        SetStatus("injection failed");
+                        SetStatus("start failed");
                         return;
                     }
                     Program.Log("client: started from " + root);

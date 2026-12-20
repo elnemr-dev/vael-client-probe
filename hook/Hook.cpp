@@ -15,6 +15,7 @@
 #include <stdlib.h>
 
 #pragma comment(lib, "ws2_32.lib")
+#pragma comment(lib, "user32.lib")
 
 static const unsigned short kPorts[] = { 12191, 18004 };
 
@@ -55,10 +56,13 @@ static WSAConnect_t real_WSAConnect = NULL;
 
 static void LogLine(const char* fmt, ...)
 {
+    // the hook has to be able to say it ran, in a place the bot's own log can be read beside
     char path[MAX_PATH];
-    DWORD n = GetEnvironmentVariableA("TEMP", path, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH - 32) return;
-    lstrcatA(path, "\\EsroHunt-hook.log");
+    const char* appdata = getenv("APPDATA");
+    if (!appdata) return;
+    wsprintfA(path, "%s\\EsroHunt", appdata);
+    CreateDirectoryA(path, NULL);
+    wsprintfA(path, "%s\\EsroHunt\\hook.log", appdata);
     FILE* f = NULL;
     if (fopen_s(&f, path, "a") != 0 || !f) return;
     SYSTEMTIME st; GetLocalTime(&st);
@@ -211,6 +215,7 @@ BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
+        LogLine("hook attached: pid %u module base 0x%08x", GetCurrentProcessId(), (unsigned)GetModuleHandleA(NULL));
         DisableThreadLibraryCalls(GetModuleHandle(NULL));
         HANDLE t = CreateThread(NULL, 0, InstallThread, NULL, 0, NULL);
         if (t) CloseHandle(t);
