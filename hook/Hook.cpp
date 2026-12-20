@@ -34,6 +34,7 @@ static WSASend_t real_WSASend = NULL;
 static unsigned int* g_p = NULL;
 static unsigned int* g_s = NULL;
 static int g_framesLogged = 0;
+static int g_inLogged = 0;
 
 #define BF_F(x) ((((g_s[((x)>>24)&0xff] + g_s[256+(((x)>>16)&0xff)]) ^ g_s[512+(((x)>>8)&0xff)]) + g_s[768+((x)&0xff)]))
 static void BfDecrypt(unsigned int* l, unsigned int* r)
@@ -105,10 +106,33 @@ static void LogTables()
             (unsigned)h, g_p[0], g_p[1], g_s[0]);
 }
 
+typedef int (WSAAPI *WSARecv_t)(SOCKET, LPWSABUF, DWORD, LPDWORD, LPDWORD, LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE);
+static WSARecv_t real_WSARecv = NULL;
+
+static int WSAAPI Hook_WSARecv(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD received, LPDWORD flags,
+                               LPWSAOVERLAPPED ov, LPWSAOVERLAPPED_COMPLETION_ROUTINE fn)
+{
+    int r = real_WSARecv(s, bufs, count, received, flags, ov, fn);
+    if (g_p && g_inLogged < 40 && received && *received >= 10 && bufs && bufs[0].buf)
+    {
+        BYTE* b = (BYTE*)bufs[0].buf;
+        unsigned short hdr = *(unsigned short*)b;
+        if ((hdr & 0x8000) && *received >= 10)
+        {
+            unsigned int l = *(unsigned int*)(b + 2), rr = *(unsigned int*)(b + 6);
+            BfDecrypt(&l, &rr);
+            LogLine("recv %u bytes -> op=0x%04x count=0x%02x crc=0x%02x", *received,
+                    (unsigned short)(l & 0xffff), (unsigned char)((l >> 16) & 0xff), (unsigned char)((l >> 24) & 0xff));
+            g_inLogged++;
+        }
+    }
+    return r;
+}
+
 static int WSAAPI Hook_WSASend(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD sent,
                                DWORD flags, LPWSAOVERLAPPED ov, LPWSAOVERLAPPED_COMPLETION_ROUTINE fn)
 {
-    if (g_p && g_framesLogged < 6 && count > 0 && bufs && bufs[0].len >= 10)
+    if (g_p && g_framesLogged < 40 && count > 0 && bufs && bufs[0].len >= 10)
     {
         BYTE* b = (BYTE*)bufs[0].buf;
         int len = (int)bufs[0].len;
@@ -121,8 +145,10 @@ static int WSAAPI Hook_WSASend(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD sen
             BfDecrypt(&l, &r);
             unsigned short op = (unsigned short)(l & 0xffff);
             unsigned char cnt = (unsigned char)((l >> 16) & 0xff);
-            LogLine("send %d bytes hdr=0x%04x -> decrypt gives op=0x%04x count=0x%02x crc=0x%02x first=0x%08x",
-                    len, hdr, op, cnt, (unsigned char)((l >> 24) & 0xff), r);
+            LogLine("send %d bytes hdr=0x%04x -> op=0x%04x count=0x%02x crc=0x%02x payload %02x %02x %02x %02x %02x %02x %02x %02x",
+                    len, hdr, op, cnt, (unsigned char)((l >> 24) & 0xff),
+                    ((unsigned char*)&r)[0], ((unsigned char*)&r)[1], ((unsigned char*)&r)[2], ((unsigned char*)&r)[3],
+                    len > 10 ? b[10] : 0, len > 11 ? b[11] : 0, len > 12 ? b[12] : 0, len > 13 ? b[13] : 0);
             g_framesLogged++;
         }
     }
@@ -216,6 +242,8 @@ static DWORD WINAPI InstallThread(LPVOID)
     LogTables();
     FARPROC wsasend = GetProcAddress(ws, "WSASend");
     if (wsasend) Install((void*)wsasend, (void*)Hook_WSASend, (void**)&real_WSASend, "WSASend");
+    FARPROC wsarecv = GetProcAddress(ws, "WSARecv");
+    if (wsarecv) Install((void*)wsarecv, (void*)Hook_WSARecv, (void**)&real_WSARecv, "WSARecv");
     FARPROC c = GetProcAddress(ws, "connect");
     FARPROC wc = GetProcAddress(ws, "WSAConnect");
     bool ok1 = Install((void*)c, (void*)Hook_connect, (void**)&real_connect, "connect");

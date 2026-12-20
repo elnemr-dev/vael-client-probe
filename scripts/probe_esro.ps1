@@ -252,3 +252,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: foreground gate
 
 # trigger: client-area clicks
+
+# trigger: frame logging
