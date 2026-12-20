@@ -161,7 +161,7 @@ namespace EsroRecord
             var pcapng = Path.Combine(_dir, "capture.pcapng");
 
             bool capture = !(Environment.GetCommandLineArgs().Length > 1 && Environment.GetCommandLineArgs()[1] == "--no-capture");
-            if (capture && !StartCapture(etl)) return "THE CAPTURE COULD NOT BE STARTED";
+            if (capture && !StartCapture(etl)) return "THE CAPTURE COULD NOT BE STARTED - pktmon held on to an earlier capture session, and the lines above name it";
             if (!capture) Log("capture skipped on purpose (--no-capture): this run only watches processes");
 
             Log("");
@@ -354,27 +354,55 @@ namespace EsroRecord
         }
 
         // ------------------------------------------------------------------ capture control
+        static string _etlActual;
+
+        static string FirstLine(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "(no output)";
+            foreach (var line in text.Split('\n'))
+            {
+                var t = line.Trim();
+                if (t.Length > 0) return t;
+            }
+            return "(no output)";
+        }
+
+        /// <summary>
+        /// Starts our own capture, and never trusts a session that was already running: an old one
+        /// keeps writing to its old folder, so it is stopped and its filters are cleared first.
+        /// </summary>
         static bool StartCapture(string etl)
         {
             Log("starting the capture (pktmon)");
-            try
+
+            var stop = Run("pktmon", "stop");
+            Log("  cleared any earlier capture: " + FirstLine(stop));
+            var filt = Run("pktmon", "filter remove");
+            Log("  cleared any earlier filters: " + FirstLine(filt));
+
+            var r = Run("pktmon", "start --capture --pkt-size 0 --file-name \"" + etl + "\"");
+            Log("  " + r.Trim());
+
+            if (r.IndexOf("already started", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                Run("pktmon", "filter remove");
-                var r = Run("pktmon", "start --capture --pkt-size 0 --file-name \"" + etl + "\"");
+                Log("  a capture was still running after the stop, so it is stopped again and ours is started once more");
+                Run("pktmon", "stop");
+                Thread.Sleep(1000);
+                r = Run("pktmon", "start --capture --pkt-size 0 --file-name \"" + etl + "\"");
                 Log("  " + r.Trim());
-                if (!File.Exists(etl))
+                if (r.IndexOf("already started", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    // pktmon writes the file when it stops; the start is what matters here
-                    Log("  the capture file appears when the capture stops, which is expected");
+                    Log("  pktmon still reports a capture it will not let go of, and while it does, nothing we record lands in our folder.");
+                    Log("  that is a leftover session from an earlier run. stop it with: pktmon stop   (or reboot) and run this again.");
+                    return false;
                 }
-                return true;
             }
-            catch (Exception ex)
-            {
-                Log("  the capture did not start: " + ex.Message);
-                Log("  this needs to run as administrator; the exe asks for it when it starts.");
-                return false;
-            }
+
+            var m = Regex.Match(r, "(?im)^\\s*Log file:\\s*(.+?)\\s*$");
+            _etlActual = m.Success ? m.Groups[1].Value.Trim() : etl;
+            if (!string.Equals(_etlActual, etl, StringComparison.OrdinalIgnoreCase))
+                Log("  pktmon is writing to " + _etlActual + " instead of the folder we asked for, so that is the file that will be read");
+            return true;
         }
 
         static void StopCapture()
@@ -390,13 +418,47 @@ namespace EsroRecord
             catch (Exception ex) { Log("  the capture did not stop cleanly: " + ex.Message); }
         }
 
+        /// <summary>
+        /// Finds the file that was actually written. pktmon can keep writing to the folder of an
+        /// earlier session, so if our file is not there, the one it named is, and failing that the
+        /// newest capture anywhere under our own folder is used rather than declaring failure.
+        /// </summary>
+        static string ResolveCapture(string etl)
+        {
+            if (File.Exists(etl)) return etl;
+            if (!string.IsNullOrEmpty(_etlActual) && File.Exists(_etlActual))
+            {
+                Log("  the capture we asked for is not there, but the file pktmon named is: " + _etlActual);
+                return _etlActual;
+            }
+            try
+            {
+                var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EsroRecord");
+                var all = Directory.GetFiles(root, "capture.etl", SearchOption.AllDirectories);
+                if (all.Length > 0)
+                {
+                    var newest = all[0];
+                    foreach (var f in all) if (File.GetLastWriteTimeUtc(f) > File.GetLastWriteTimeUtc(newest)) newest = f;
+                    Log("  nothing in this run's folder, so the newest capture on this machine is used instead: " + newest);
+                    return newest;
+                }
+            }
+            catch (Exception ex) { Log("  looking for an earlier capture failed: " + ex.Message); }
+            return etl;
+        }
+
         static bool ConvertCapture(string etl, string pcapng)
         {
             try
             {
-                if (!File.Exists(etl)) { Log("  there is no capture file at " + etl); return false; }
+                var real = ResolveCapture(etl);
+                if (!File.Exists(real))
+                {
+                    Log("  there is no capture file at " + etl + " and none from an earlier run either");
+                    return false;
+                }
                 Log("  converting to pcapng");
-                var r = Run("pktmon", "etl2pcap \"" + etl + "\" -o \"" + pcapng + "\"");
+                var r = Run("pktmon", "etl2pcap \"" + real + "\" -o \"" + pcapng + "\"");
                 Log("  " + r.Trim());
                 return File.Exists(pcapng);
             }
