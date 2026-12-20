@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -26,6 +27,8 @@ namespace EsroHunt
         TcpListener _listener;
         TcpClient _client, _server;
         NetworkStream _cs, _ss, _upStream;
+        long _frames;
+        double _worstMs;
         readonly List<byte> _pending = new List<byte>();
         bool _running;
 
@@ -162,11 +165,17 @@ namespace EsroHunt
                 }
                 // the client's own bytes go through exactly as they came; we only watch them.
                 // re-encoding a frame that did not need changing is one more way to break his session.
+                var t0 = Stopwatch.GetTimestamp();
                 lock (_upLock)
                 {
                     if (_outCounter != null) _outCounter.Next();
                     to.Write(raw, 0, raw.Length);
                 }
+                var ms = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+                if (ms > _worstMs) _worstMs = ms;
+                _frames++;
+                if (_frames % 200 == 0)
+                    Program.Log("[" + Label + "] " + _frames + " frames through, worst added delay " + _worstMs.ToString("0.0") + " ms");
             }
         }
 
@@ -340,7 +349,18 @@ namespace EsroHunt
             }
             Program.Log("[" + Label + "] handshake: flag 0x" + Setup.Flag.ToString("x2") + " g 0x" + Setup.G.ToString("x8") +
                         " p 0x" + Setup.P.ToString("x8") + " a 0x" + Setup.A.ToString("x8") + " answer " + Program.Hex(Answer));
-            var session = Silk.Session.Recover(Setup, Answer);
+            // the key work never runs on the forwarding path: the bytes keep moving while this
+            // happens on its own thread, because a stall here costs him the login
+            var setup = Setup; var answer = Answer;
+            var t = new Thread(() => RecoverKey(setup, answer)) { IsBackground = true };
+            t.Start();
+        }
+
+        void RecoverKey(Silk.Setup setup, byte[] answer)
+        {
+            var clock = Stopwatch.StartNew();
+            var session = Silk.Session.Recover(setup, answer);
+            Program.Log("[" + Label + "] key search took " + clock.ElapsedMilliseconds + " ms, off the forwarding path");
             if (!session.Recovered)
             {
                 Note = session.Note;
@@ -348,15 +368,14 @@ namespace EsroHunt
                 return;
             }
             _outCipher = session.Cipher;
-            _outCounter = new Sec.Counter(Setup.CountSeed);
-            _outCrc = new Sec.Checksum(Setup.CrcSeed);
-            // the client used two count values during the handshake (0x5000 and 0x9000)
+            _outCounter = new Sec.Counter(setup.CountSeed);
+            _outCrc = new Sec.Checksum(setup.CrcSeed);
             _outCounter.Next();
             _outCounter.Next();
             _secured = true;
             _inCipher = session.Cipher;
-            _inCounter = new Sec.Counter(Setup.CountSeed);
-            _inCrc = new Sec.Checksum(Setup.CrcSeed);
+            _inCounter = new Sec.Counter(setup.CountSeed);
+            _inCrc = new Sec.Checksum(setup.CrcSeed);
             _securedIn = true;
             KeyRecovered = true;
             Ready = true;

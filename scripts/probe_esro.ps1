@@ -200,3 +200,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: menu build
 
 # trigger: opens on General
+
+# trigger: key work off the path
