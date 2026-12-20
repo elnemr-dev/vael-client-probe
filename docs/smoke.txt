@@ -1,9 +1,9 @@
 === EsroHunt smoke test ===
 runner: Windows Microsoft Windows NT 10.0.26100.0
 build exit: 0
-exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  75776 bytes  md5 C4747E6DE14A8DBD338B4CAE5ED78222
+exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  76288 bytes  md5 67AF0A910147AE2514EAAE0E5B53384F
 seeded settings at C:\Users\runneradmin\AppData\Roaming\EsroHunt\settings.ini
-started, pid 2100, window title: 'EsroHunt 0.8.0-hunt1'
+started, pid 7176, window title: 'EsroHunt 0.8.0-hunt1'
 window: 'EsroHunt 0.8.0-hunt1' class WindowsForms10.Window.8.app.0.141b42a_r6_ad1
 tabs: 
 buttons: 
@@ -15,7 +15,7 @@ clicking Start Client at 134,95
 still running after Start Client
 screenshot after the click: hunt-after.png
 --- log file ---
-11:12:06 client: there is no SRO_Client_VTX.exe in 'D:\fakeclient'. Nothing was started. Put the right folder in General and press Save.
+11:16:57 client: there is no SRO_Client_VTX.exe in 'D:\fakeclient'. Nothing was started. Put the right folder in General and press Save.
 
 --- end log ---
 FAIL: the relay does not name the real server address
@@ -38,7 +38,7 @@ AutoRelogin=1
 ReloginSeconds=60
 LoginWaitSeconds=12
 ClickCharacter=0
-SkipNearUnique=0
+SkipNearUnique=1
 Berserk=0
 LureEnabled=0
 LureCount=5
@@ -67,7 +67,7 @@ injector build exit 0
 injector: D:\a\vael-client-probe\vael-client-probe\hook\bin\Release\net48\EsroHuntInjector.exe
 --- the stand-in client, injected, told to connect to 203.0.113.9:12191 ---
 hook loaded into the client
-client running, pid 8596
+client running, pid 8160
 connected to 127.0.0.1:12191
 
 the local listener saw a connection: True
@@ -76,9 +76,9 @@ PASS: the hook sent the client to this machine instead of the real address
 connect did not complete within 3 seconds
 
 --- hook log ---
-11:12:33 connect: hooked
-11:12:33 WSAConnect: hooked
-11:12:33 hook installed: connect=1 WSAConnect=1 pid=8596
-11:12:33 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
+11:17:26 connect: hooked
+11:17:26 WSAConnect: hooked
+11:17:26 hook installed: connect=1 WSAConnect=1 pid=8160
+11:17:26 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
 
 === done ===
