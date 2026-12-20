@@ -264,7 +264,12 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
     unsigned char cnt = plain[2], crc = plain[3];
     char hex[3 * 33 + 1];
     int k = 0;
-    for (int i = 4; i < n && i < 36; i++) { k += wsprintfA(hex + k, "%02x ", plain[i]); }
+    // the login request carries the account and password inside its own encryption. Its ciphertext
+    // is as good as the password to anyone holding the fixed key, so it is never written down here.
+    bool withhold = (op == 0xa175 || op == 0xa102);
+    if (withhold) { k += wsprintfA(hex + k, "withheld: this is the login request"); }
+    else if (n <= 8) { k += wsprintfA(hex + k, "none - the frame is only its 4-byte header (opcode, count, crc)"); }
+    else for (int i = 4; i < n && i < 36; i++) { k += wsprintfA(hex + k, "%02x ", plain[i]); }
     hex[k] = 0;
     // the builder is proven on the client's own traffic: re-encrypt what we just decrypted and it
     // must be the same bytes that went over the wire
