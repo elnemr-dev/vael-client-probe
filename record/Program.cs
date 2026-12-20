@@ -26,6 +26,7 @@ namespace EsroRecord
         static readonly List<string> SectionFull = new List<string>();
         static readonly List<string> SectionRedacted = new List<string>();
         static int RedactedFrames;
+        static string _stopReason = "";
 
         /// <summary>
         /// Writes one line of the report. When a line has a redacted twin, the twin is what leaves
@@ -175,6 +176,7 @@ namespace EsroRecord
             bool sawWindow = false;
             int restarts = 0;
             DateTime lastSeen = DateTime.MinValue;
+            DateTime lastConnSeen = DateTime.MinValue;
 
             while (watch.Elapsed.TotalMinutes < 90 && !_stop)
             {
@@ -211,23 +213,36 @@ namespace EsroRecord
                     lastSeen = DateTime.Now;
                 }
 
-                if (pid != 0 && watch.Elapsed.TotalSeconds % 15 < 1)
+                // the capture never stops because of its size while sBot is alive: his machine makes
+                // more background traffic than the game does, and stopping on bytes cut the last run
+                // short before combat. the only caps are a long time limit and a hard disk guard.
+                if (pid != 0 && watch.Elapsed.TotalMinutes >= 20)
+                {
+                    _stopReason = "the twenty minute time limit";
+                    Log("  twenty minutes are up, so the capture stops here");
+                    break;
+                }
+                if (pid != 0)
                 {
                     try
                     {
                         var info = new FileInfo(etl);
-                        if (info.Exists && info.Length > 250L * 1024 * 1024)
+                        if (info.Exists && info.Length > 2L * 1024 * 1024 * 1024)
                         {
-                            Log("  the capture has reached 250 MB, so it stops here rather than filling the disk");
+                            _stopReason = "the two gigabyte disk guard";
+                            Log("  the capture has reached two gigabytes, so it stops here rather than filling the disk");
                             break;
                         }
                     }
                     catch { }
                 }
+                bool anyNow = false;
                 if (pid != 0)
                 {
                     foreach (var c in ReadConnections(pid))
                     {
+                        anyNow = true;
+                        lastConnSeen = DateTime.Now;
                         if (!conns.Exists(x => x.LocalPort == c.LocalPort && x.RemoteIp == c.RemoteIp && x.RemotePort == c.RemotePort && x.Protocol == c.Protocol))
                         {
                             c.FirstSeen = DateTime.Now;
@@ -235,6 +250,12 @@ namespace EsroRecord
                             Log("  connection opened: " + c.LocalPort + " -> " + c.RemoteIp + ":" + c.RemotePort + " (" + c.Protocol + ")");
                         }
                     }
+                }
+                if (conns.Count > 0 && !anyNow && (DateTime.Now - lastConnSeen).TotalSeconds > 60)
+                {
+                    _stopReason = "sBot's connection closed";
+                    Log("  sBot has no connection left and a minute has passed, so the capture stops here");
+                    break;
                 }
                 Thread.Sleep(1000);
             }
@@ -289,7 +310,8 @@ namespace EsroRecord
             Log("the capture itself is kept on this machine at " + pcapng + " (it is not uploaded)");
             var accepted = false;
             foreach (var f in flows) if (f.Session != null && f.Session.Recovered) accepted = true;
-            return "RECORDED " + flows.Count + " FLOWS, " + mine.Count + " PACKETS, " +
+            return "RECORDED " + flows.Count + " FLOWS, " + mine.Count + " PACKETS" +
+                   (_stopReason.Length > 0 ? " (stopped by " + _stopReason + ")" : "") + ", " +
                    (accepted ? "AND THE SESSION WAS DECRYPTED WITH THE KEY RECOVERED FROM THE HANDSHAKE" : "BUT NO HANDSHAKE KEY COULD BE RECOVERED, SO THE FRAMES ARE CIPHERTEXT");
         }
 

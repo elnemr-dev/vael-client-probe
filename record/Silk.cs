@@ -127,7 +127,53 @@ namespace EsroRecord
         public static uint DiscreteLog(uint g, uint p, uint target, int maxSteps)
         {
             if (p < 2) return 0;
+            uint a = g % p, b = target % p;
+            int stripped = 0;
+            // this server picks its modulus at random, so it is usually composite and the base is
+            // usually not invertible. strip the common factors first, then solve what is left.
+            while (true)
+            {
+                uint d = Gcd(a, p);
+                if (d == 1) break;
+                if (b % d != 0) return 0;
+                uint m2 = p / d;
+                long inv = ModInverse(a / d, m2);
+                if (inv < 0) return 0;
+                b = (uint)(((ulong)(b / d) * (ulong)inv) % m2);
+                p = m2;
+                stripped++;
+                if (stripped > 64) return 0;
+            }
+            uint x = BabyStepGiantStep(a % p, p, b % p);
+            if (x == 0 && !(a % p == b % p)) return 0;
+            return x + (uint)stripped;
+        }
+
+        static uint Gcd(uint a, uint b)
+        {
+            while (b != 0) { uint t = a % b; a = b; b = t; }
+            return a;
+        }
+
+        static long ModInverse(long a, long m)
+        {
+            long t = 0, newT = 1, r = m, newR = ((a % m) + m) % m;
+            while (newR != 0)
+            {
+                long q = r / newR;
+                long tmp = t - q * newT; t = newT; newT = tmp;
+                tmp = r - q * newR; r = newR; newR = tmp;
+            }
+            if (r != 1) return -1;
+            if (t < 0) t += m;
+            return t;
+        }
+
+        static uint BabyStepGiantStep(uint g, uint p, uint h)
+        {
+            if (p < 2) return 0;
             uint m = (uint)Math.Ceiling(Math.Sqrt(p));
+            if (m == 0) m = 1;
             var table = new Dictionary<uint, uint>();
             ulong e = 1;
             for (uint j = 0; j < m; j++)
@@ -135,11 +181,11 @@ namespace EsroRecord
                 if (!table.ContainsKey((uint)e)) table[(uint)e] = j;
                 e = (e * g) % p;
             }
-            // g^-m mod p, by Fermat
             ulong gm = ModPow(g, m, p);
-            ulong factor = ModPow((uint)gm, p - 2, p);
-            ulong gamma = target % p;
-            for (uint i = 0; i <= m && i <= maxSteps; i++)
+            long inv = ModInverse((long)gm, p);
+            if (inv < 0) return 0;
+            ulong gamma = h % p;
+            for (uint i = 0; i <= m; i++)
             {
                 uint key = (uint)gamma;
                 if (table.ContainsKey(key))
@@ -147,7 +193,7 @@ namespace EsroRecord
                     ulong x = (ulong)i * m + table[key];
                     if (x < p) return (uint)x;
                 }
-                gamma = (gamma * factor) % p;
+                gamma = (gamma * (ulong)inv) % p;
             }
             return 0;
         }
@@ -174,30 +220,74 @@ namespace EsroRecord
             public ulong FinalKey;
             public bool Recovered;
             public string Note = "";
+            public string Layout = "";
             public Blowfish Cipher;
 
             public static Session Recover(Setup setup, byte[] clientAnswer)
             {
                 var s = new Session { Setup = setup };
                 if (setup == null || !setup.Complete) { s.Note = "the security setup was not complete"; return s; }
-                if (clientAnswer == null || clientAnswer.Length < 12) { s.Note = "the client's answer was shorter than twelve bytes"; return s; }
-                s.ClientPublic = BitConverter.ToUInt32(clientAnswer, 0);
-                s.ClientKey = BitConverter.ToUInt64(clientAnswer, 4);
-                uint b = DiscreteLog(setup.G, setup.P, s.ClientPublic, 1 << 22);
-                if (b == 0) { s.Note = "the client's private value could not be recovered from this connection"; return s; }
-                s.Shared = ModPow(setup.A, b, setup.P);
-                var key = Sec.TransformKey(Sec.ToU64(setup.A, s.ClientPublic), s.Shared, (byte)((s.Shared & 0xFF) & 0x03));
-                var bf = Sec.FromInt(key);
-                var plain = bf.DecryptBlock(U64(s.ClientKey));
-                ulong got = BitConverter.ToUInt64(plain, 0);
-                ulong want = Sec.TransformKey(Sec.ToU64(s.ClientPublic, setup.A), s.Shared, (byte)((s.ClientPublic & 0xFF) & 0x07));
-                s.Recovered = got == want;
-                s.FinalKey = Sec.TransformKey(setup.HandshakeSeed, s.Shared, 3);
-                s.Cipher = Sec.FromInt(s.FinalKey);
-                s.Note = s.Recovered
-                    ? "the key exchange was recovered and checked against the client's own signature"
-                    : "the client's signature did not match, so the recovered key is not trustworthy";
+                if (clientAnswer == null || clientAnswer.Length < 8) { s.Note = "the client's answer was shorter than eight bytes"; return s; }
+
+                // The reference layout is public then key, and the three group values in the order
+                // the setup carries them. This server has already disagreed with the reference once,
+                // so every arrangement is tried and the one that verifies is the one that is used.
+                var orders = new[] { 0, 1, 2, 3, 4, 5 };
+                foreach (int order in orders)
+                {
+                    uint g, p, a;
+                    Assign(setup, order, out g, out p, out a);
+                    if (p < 2 || a == 0) continue;
+                    for (int pubOff = 0; pubOff + 4 <= clientAnswer.Length; pubOff++)
+                    {
+                        uint bPub = BitConverter.ToUInt32(clientAnswer, pubOff);
+                        if (bPub == 0 || bPub >= p) continue;
+                        uint b = DiscreteLog(g, p, bPub, 1 << 22);
+                        if (b == 0) continue;
+                        uint shared = ModPow(a, b, p);
+                        for (int keyOff = 0; keyOff + 8 <= clientAnswer.Length; keyOff++)
+                        {
+                            if (keyOff == pubOff) continue;
+                            ulong ck = BitConverter.ToUInt64(clientAnswer, keyOff);
+                            foreach (var pair in new[] { Sec.ToU64(bPub, a), Sec.ToU64(a, bPub) })
+                            {
+                                foreach (byte kb in new byte[] { (byte)((bPub & 0xFF) & 0x07), (byte)((a & 0xFF) & 0x07), (byte)((shared & 0xFF) & 0x07), (byte)((shared & 0xFF) & 0x03) })
+                                {
+                                    if (Sec.TransformKey(pair, shared, kb) != ck) continue;
+                                    s.ClientPublic = bPub;
+                                    s.ClientKey = ck;
+                                    s.Shared = shared;
+                                    s.Recovered = true;
+                                    s.FinalKey = Sec.TransformKey(setup.HandshakeSeed, shared, 3);
+                                    s.Cipher = Sec.FromInt(s.FinalKey);
+                                    s.Layout = string.Format("group values taken as {0}, client public at byte {1}, client key at byte {2}, key byte 0x{3:x2}",
+                                        order == 0 ? "generator, modulus, public" : "arrangement " + order, pubOff, keyOff, kb);
+                                    s.Note = "the key exchange was recovered and checked against the client's own signature (" + s.Layout + ")";
+                                    return s;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                s.Note = "the client's signature could not be matched by any arrangement of the values in the setup and the answer, so this server's handshake differs from the reference in a way we have not seen yet";
                 return s;
+            }
+
+            static void Assign(Setup setup, int order, out uint g, out uint p, out uint a)
+            {
+                uint[] v = { setup.G, setup.P, setup.A };
+                int[] idx;
+                switch (order)
+                {
+                    case 0: idx = new[] { 0, 1, 2 }; break;
+                    case 1: idx = new[] { 0, 2, 1 }; break;
+                    case 2: idx = new[] { 1, 0, 2 }; break;
+                    case 3: idx = new[] { 1, 2, 0 }; break;
+                    case 4: idx = new[] { 2, 0, 1 }; break;
+                    default: idx = new[] { 2, 1, 0 }; break;
+                }
+                g = v[idx[0]]; p = v[idx[1]]; a = v[idx[2]];
             }
 
             public bool TryDecrypt(SilkFrame f)
