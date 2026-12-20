@@ -59,6 +59,9 @@ namespace EsroHunt
             ForeColor = Color.Gainsboro;
 
             BuildToolbar();
+            BuildShell();
+            BuildRail();
+            BuildStats();
             _body = new Panel { Dock = DockStyle.Fill };
             Controls.Add(_body);
             BuildTabs();
@@ -87,14 +90,110 @@ namespace EsroHunt
             };
         }
 
+        Label _lblHp, _lblMp, _lblXp, _lblServer, _lblBot, _lblConn, _lblBadge;
+        ProgressBar _barHp, _barMp, _barXp;
+        readonly System.Collections.Generic.Dictionary<string, Label> _stats = new System.Collections.Generic.Dictionary<string, Label>();
+
+        void BuildShell()
+        {
+            // the top band: HP, MP, XP on the left, the three status lines in the middle, a badge slot right
+            var band = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.FromArgb(24, 26, 30) };
+            _barHp = new ProgressBar { Left = 10, Top = 8, Width = 180, Height = 14, Style = ProgressBarStyle.Continuous };
+            _lblHp = new Label { Left = 196, Top = 8, Width = 90, ForeColor = Color.Gainsboro, Text = "HP 0/0" };
+            _barMp = new ProgressBar { Left = 10, Top = 26, Width = 180, Height = 14, Style = ProgressBarStyle.Continuous };
+            _lblMp = new Label { Left = 196, Top = 26, Width = 90, ForeColor = Color.Gainsboro, Text = "MP 0/0" };
+            _barXp = new ProgressBar { Left = 10, Top = 44, Width = 180, Height = 10, Style = ProgressBarStyle.Continuous };
+            _lblXp = new Label { Left = 196, Top = 42, Width = 90, ForeColor = Color.Gainsboro, Text = "XP 0%" };
+            _lblServer = new Label { Left = 300, Top = 8, Width = 260, ForeColor = Color.FromArgb(150, 200, 150), Text = "server: -" };
+            _lblBot = new Label { Left = 300, Top = 26, Width = 260, ForeColor = Color.Gainsboro, Text = "bot: idle" };
+            _lblConn = new Label { Left = 300, Top = 44, Width = 260, ForeColor = Color.FromArgb(150, 156, 164), Text = "connection: -" };
+            _lblBadge = new Label { Left = 600, Top = 14, Width = 200, Height = 30, ForeColor = Color.FromArgb(220, 200, 140), Text = "VAEL", TextAlign = ContentAlignment.MiddleCenter, BorderStyle = BorderStyle.FixedSingle };
+            band.Controls.Add(_barHp); band.Controls.Add(_lblHp); band.Controls.Add(_barMp); band.Controls.Add(_lblMp);
+            band.Controls.Add(_barXp); band.Controls.Add(_lblXp); band.Controls.Add(_lblServer); band.Controls.Add(_lblBot);
+            band.Controls.Add(_lblConn); band.Controls.Add(_lblBadge);
+            Controls.Add(band);
+        }
+
+        void BuildRail()
+        {
+            var rail = new Panel { Dock = DockStyle.Left, Width = 96, BackColor = Color.FromArgb(22, 24, 28) };
+            var names = new[] { "Login", "Items", "Setting", "Attack Spot", "Skills", "Chat" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int idx = i;
+                var b = new Button
+                {
+                    Text = names[i], Left = 6, Top = 8 + i * 56, Width = 84, Height = 48,
+                    FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro
+                };
+                b.FlatAppearance.BorderColor = Color.FromArgb(80, 86, 94);
+                b.Click += delegate { RailClick(idx); };
+                rail.Controls.Add(b);
+            }
+            Controls.Add(rail);
+        }
+
+        void RailClick(int index)
+        {
+            // Login and Setting are the pages that exist; the rest say so plainly
+            if (index == 0) { ShowPage(3); return; }     // Login lives on the General page for now
+            if (index == 2) { ShowPage(0); return; }     // Setting is the Attack page set
+            ShowPage(4);                                  // placeholder page
+        }
+
+        void BuildStats()
+        {
+            var right = new Panel { Dock = DockStyle.Right, Width = 210, BackColor = Color.FromArgb(24, 26, 30) };
+            var lines = new[] { "X/Y", "Char", "Level", "Gold", "SP", "Loc", "Total time", "Kills", "XP gained", "XP/min", "XP/h", "SP gained", "SP/min", "SP/h", "Died", "Died/sess", "Itemdrops", "Goldloop" };
+            int y = 10;
+            foreach (var name in lines)
+            {
+                right.Controls.Add(new Label { Text = name, Left = 10, Top = y, Width = 80, ForeColor = Color.FromArgb(150, 156, 164) });
+                var v = new Label { Text = "-", Left = 92, Top = y, Width = 108, ForeColor = Color.Gainsboro };
+                right.Controls.Add(v);
+                _stats[name] = v;
+                y += 18;
+            }
+            var buttons = new[] { "Reset stats", "Save settings", "Hide client", "Start training", "Stop training" };
+            y += 8;
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                int idx = i;
+                var b = new Button
+                {
+                    Text = buttons[i], Left = 10, Top = y + i * 32, Width = 190, Height = 28,
+                    FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(48, 52, 58), ForeColor = Color.Gainsboro
+                };
+                b.FlatAppearance.BorderColor = Color.FromArgb(80, 86, 94);
+                b.Click += delegate { StatsButton(idx); };
+                right.Controls.Add(b);
+            }
+            Controls.Add(right);
+        }
+
+        void StatsButton(int index)
+        {
+            switch (index)
+            {
+                case 0: foreach (var k in new System.Collections.Generic.List<string>(_stats.Keys)) _stats[k].Text = "-"; break;
+                case 1: SaveSettings(); Program.Log("settings saved to " + Settings.FilePath); SetStatus("saved"); break;
+                case 2: try { if (_client != null && !_client.HasExited) ShowWindowAsync(_client.MainWindowHandle, 6); } catch { } break;
+                case 3: StartBot(); break;
+                case 4: StopBot(); break;
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
         void BuildToolbar()
         {
             var bar = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.FromArgb(38, 41, 46) };
-            _startClient = MakeButton("Start Client", 8, delegate { StartClient(); });
-            _startBot = MakeButton("Start Bot", 132, delegate { StartBot(); });
-            _stop = MakeButton("Stop", 244, delegate { StopBot(); });
-            _report = MakeButton("REPORT", 340, delegate { Report(); });
-            _save = MakeButton("Save", 440, delegate { SaveSettings(); Program.Log("settings saved to " + Settings.FilePath); SetStatus("saved"); });
+            _startClient = MakeButton("Start Game", 8, delegate { StartClient(); }); _startClient.Width = 150;
+            _startBot = MakeButton("Go clientless", 166, delegate { }); _startBot.Width = 150; _startBot.Enabled = false;
+            _stop = MakeButton("Disconnect", 324, delegate { StopBot(); }); _stop.Width = 150;
+            _report = MakeButton("REPORT", 482, delegate { Report(); });
+            _save = MakeButton("Save", 582, delegate { SaveSettings(); Program.Log("settings saved to " + Settings.FilePath); SetStatus("saved"); });
             bar.Controls.Add(_startClient); bar.Controls.Add(_startBot); bar.Controls.Add(_stop); bar.Controls.Add(_report); bar.Controls.Add(_save);
             _status = new Label { Text = "idle", ForeColor = Color.FromArgb(150, 200, 150), AutoSize = true, Location = new Point(548, 16) };
             bar.Controls.Add(_status);
@@ -137,7 +236,7 @@ namespace EsroHunt
         }
 
         Panel _pages, _host;
-        readonly Panel[] _pageList = new Panel[4];
+        readonly Panel[] _pageList = new Panel[5];
         readonly Button[] _sectionButtons = new Button[4];
 
         void BuildTabs()
@@ -161,6 +260,7 @@ namespace EsroHunt
             }
             // a real Windows menu: it is drawn above everything and cannot be covered by a panel
             var menu = new MenuStrip();
+            menu.Items.Add(new ToolStripMenuItem("File"));
             var settingsMenu = new ToolStripMenuItem("Settings");
             var names2 = new[] { "Attack", "Target", "Training area", "General" };
             for (int i = 0; i < names2.Length; i++)
@@ -169,6 +269,8 @@ namespace EsroHunt
                 settingsMenu.DropDownItems.Add(new ToolStripMenuItem(names2[i], null, delegate { ShowPage(idx); }));
             }
             menu.Items.Add(settingsMenu);
+            menu.Items.Add(new ToolStripMenuItem("Lists"));
+            menu.Items.Add(new ToolStripMenuItem("Update"));
             menu.BackColor = Color.FromArgb(38, 41, 46);
             menu.ForeColor = Color.Gainsboro;
             Controls.Add(menu);
@@ -181,10 +283,18 @@ namespace EsroHunt
             _pageList[1] = TargetTab();
             _pageList[2] = TrainingTab();
             _pageList[3] = GeneralTab();
+            _pageList[4] = NotBuiltTab();
             foreach (var pg in _pageList) { pg.Dock = DockStyle.Fill; pg.Visible = false; _host.Controls.Add(pg); }
             _pages.Controls.Add(bar);
             _body.Controls.Add(_pages);
             ShowPage(0);
+        }
+
+        Panel NotBuiltTab()
+        {
+            var p = Page();
+            p.Controls.Add(new Label { Text = "This page is not built yet.", Left = 24, Top = 24, AutoSize = true, ForeColor = Color.FromArgb(170, 176, 184) });
+            return p;
         }
 
         void ShowPage(int index)
