@@ -55,11 +55,25 @@ namespace EsroHunt
         /// </summary>
         public static bool SendFrame(string spec, Action<string> log)
         {
-            if (string.IsNullOrEmpty(spec)) return false;
+            string line = Format(spec);
+            if (line == null) { if (log != null) log("hook command refused: '" + spec + "' is neither a frame in hex nor replay:OPCODE"); return false; }
+            return Send(line, log);
+        }
+
+        /// <summary>The command line a frame setting turns into: built hex, or a replay of the client's own bytes.</summary>
+        public static string Format(string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return null;
             string t = spec.Trim();
             if (t.StartsWith("replay:", StringComparison.OrdinalIgnoreCase))
-                return Send("replay " + Clean(t.Substring(7)), log);
-            return SendOp(t, log);
+            {
+                string op = Clean(t.Substring(7));
+                if (op.Length < 4) return null;
+                return "replay " + op.Substring(0, 4);
+            }
+            string clean = Clean(t);
+            if (clean.Length < 8) return null;
+            return "sendop " + clean.Substring(0, 4) + " " + Spaced(clean.Substring(4));
         }
 
         public static bool Check(string plainHex, Action<string> log)

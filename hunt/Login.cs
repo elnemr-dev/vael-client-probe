@@ -256,6 +256,16 @@ namespace EsroHunt
                 }
             }
 
+            // the frame chain takes over from here: it waits for the server list, sends the select,
+            // waits for the character list, sends the character and the enter, and stops on the ack.
+            Chain chain = null;
+            if (!alreadyRunning)
+            {
+                chain = new Chain(s, spec => HookCmd.SendFrame(spec, log), log);
+                Program.HookLineArrived += chain.OnHookLine;
+                chain.Start();
+            }
+
             // the login connection: it appears when the client reaches the login server, and its
             // disappearance is the moment the client moves on. Both are read from the TCP table,
             // so nothing here assumes a screen after a fixed wait.
@@ -362,22 +372,18 @@ namespace EsroHunt
             if (inWorld)
             {
                 log(Stamp() + "login: the game connection to port " + s.GamePort + " is up after " + pick.ElapsedMilliseconds + " ms");
-                // the last two steps by protocol: pick the character and enter the world, with the
-                // frames his own client sent. Empty settings mean the chain stops here and says so.
-                if (!string.IsNullOrEmpty(s.CharacterFrame))
+                if (chain != null)
                 {
-                    Thread.Sleep(800);
-                    bool c = HookCmd.SendFrame(s.CharacterFrame, log);
-                    log(Stamp() + "login: character select " + (c ? "handed to the hook" : "was NOT sent, see the line above"));
-                    if (c && !string.IsNullOrEmpty(s.EnterFrame))
+                    var wait = Stopwatch.StartNew();
+                    while (wait.ElapsedMilliseconds < 60000 && chain.Current != Chain.State.Done && chain.Current != Chain.State.Stopped)
                     {
-                        Thread.Sleep(900);
-                        bool e = HookCmd.SendFrame(s.EnterFrame, log);
-                        log(Stamp() + "login: enter world " + (e ? "handed to the hook" : "was NOT sent, see the line above"));
+                        chain.Tick(250);
+                        Thread.Sleep(250);
                     }
-                    else if (c) log(Stamp() + "login: no enter-world frame is set, so the character select was the last thing sent");
+                    Program.HookLineArrived -= chain.OnHookLine;
+                    log(Stamp() + "login: the frame chain ended in state " + chain.Current +
+                        (chain.StopReason != null ? " - " + chain.StopReason : ""));
                 }
-                else log(Stamp() + "login: no character-select frame is set, so nothing was sent after the connection came up");
                 return null;
             }
             return "the character screen never took us into the world: the login connection was up but no game connection appeared on port " + s.GamePort;

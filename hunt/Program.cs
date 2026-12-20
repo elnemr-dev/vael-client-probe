@@ -157,6 +157,9 @@ namespace EsroHunt
 
         static long _hookLogOffset = -1;
 
+        /// <summary>Every new line the hook writes, raised for the frame chain to act on.</summary>
+        public static event Action<string> HookLineArrived;
+
         /// <summary>
         /// Copies new lines from the hook's own log into this log, so one file carries what both
         /// sides did. The hook writes into hook.log, which is never uploaded; this is how its
@@ -184,7 +187,12 @@ namespace EsroHunt
                                     using (var sr = new StreamReader(fs))
                                     {
                                         string line;
-                                        while ((line = sr.ReadLine()) != null) Log("hook: " + line);
+                                        while ((line = sr.ReadLine()) != null)
+                                        {
+                                            Log("hook: " + line);
+                                            var h = HookLineArrived;
+                                            if (h != null) { try { h(line); } catch (Exception e) { Log("hook: a listener threw: " + e.Message); } }
+                                        }
                                         _hookLogOffset = fs.Position;
                                     }
                                 }
@@ -406,6 +414,9 @@ namespace EsroHunt
         [STAThread]
         static int Main(string[] args)
         {
+            foreach (var a in args)
+                if (string.Equals(a, "--selftest", StringComparison.OrdinalIgnoreCase)) return SelfTest.Run();
+
 #if NETFRAMEWORK
             if (args.Length == 0)
             {
