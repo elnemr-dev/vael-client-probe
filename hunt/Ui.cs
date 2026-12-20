@@ -58,12 +58,14 @@ namespace EsroHunt
             BackColor = Color.FromArgb(28, 30, 34);
             ForeColor = Color.Gainsboro;
 
-            BuildToolbar();
-            BuildShell();
-            BuildRail();
-            BuildStats();
+            // docking is resolved in reverse order of Controls: the body goes in first so it fills
+            // whatever the bars leave, and each bar added after it takes its edge before the body
             _body = new Panel { Dock = DockStyle.Fill };
             Controls.Add(_body);
+            BuildStats();
+            BuildRail();
+            BuildShell();
+            BuildToolbar();
             BuildTabs();
             BuildLog();
             BuildLeft();

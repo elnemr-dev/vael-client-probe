@@ -205,3 +205,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: key work off the path
 
 # trigger: shell build
+
+# trigger: shell docking fixed
