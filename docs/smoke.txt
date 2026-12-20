@@ -1,0 +1,48 @@
+=== EsroHunt smoke test ===
+runner: Windows Microsoft Windows NT 10.0.26100.0
+build exit: 0
+exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  71680 bytes  md5 3A44E73637D3DA4DEA8300B2F9F22058
+seeded settings at C:\Users\runneradmin\AppData\Roaming\EsroHunt\settings.ini
+started, pid 8140, window title: 'EsroHunt 0.8.0-hunt1'
+window: 'EsroHunt 0.8.0-hunt1' class WindowsForms10.Window.8.app.0.141b42a_r6_ad1
+tabs: 
+buttons: 
+edit fields: 0
+FAIL: expected four tabs, found 0
+FAIL: expected at least four buttons, found 0
+screenshot: hunt-window.png
+FAIL: no Start Client button
+closed
+--- settings after the run ---
+ClientRoot=C:\nope\no-client-here
+LoginHost=siegerwork61.maxiguard.org
+LoginPort=12191
+GamePort=18004
+Username=smoke-user
+Password=
+Character=SmokeMarker
+AutoLogin=1
+AutoRelogin=1
+ReloginSeconds=60
+LoginWaitSeconds=12
+ClickCharacter=0
+SkipNearUnique=1
+Berserk=0
+LureEnabled=0
+LureCount=5
+NoAttackInvisible=1
+LevelDifference=0
+IgnoreList=
+CtfMonsters=1
+CtfPlayers=0
+AutoUnique=0
+UniqueList=
+AttackPlayers=0
+Slots=Select,Attack
+CharacterRowX=0.3
+CharacterRowY=0.34
+StartButtonX=0.5
+StartButtonY=0.9
+
+PASS: settings survived
+=== done ===
