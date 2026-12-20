@@ -108,21 +108,52 @@ static void LogTables()
 
 typedef int (WSAAPI *WSARecv_t)(SOCKET, LPWSABUF, DWORD, LPDWORD, LPDWORD, LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE);
 static WSARecv_t real_WSARecv = NULL;
+static int g_inLogged = 0;
+static int g_outLogged = 0;
+
+/// Decrypts a whole frame with the client's own tables and logs what it says. If the first block
+/// does not decrypt to something that looks like an opcode, it says so instead of printing nothing.
+static void DumpFrame(const char* dir, BYTE* b, int len)
+{
+    if (!g_p || !b || len < 10) return;
+    unsigned short hdr = *(unsigned short*)b;
+    if ((hdr & 0x8000) == 0) return;               // not encrypted, nothing to decrypt
+    int content = hdr & 0x7fff;
+    int cipher = ((content + 4 + 7) / 8) * 8;
+    if (cipher > len - 2) cipher = ((len - 2) / 8) * 8;
+    if (cipher < 8) return;
+    unsigned char plain[512];
+    int n = 0;
+    for (int off = 0; off + 8 <= cipher && n + 8 <= (int)sizeof(plain); off += 8)
+    {
+        unsigned int l = *(unsigned int*)(b + 2 + off), r = *(unsigned int*)(b + 6 + off);
+        BfDecrypt(&l, &r);
+        *(unsigned int*)(plain + n) = l;
+        *(unsigned int*)(plain + n + 4) = r;
+        n += 8;
+    }
+    unsigned short op = *(unsigned short*)plain;
+    unsigned char cnt = plain[2], crc = plain[3];
+    char hex[3 * 33 + 1];
+    int k = 0;
+    for (int i = 4; i < n && i < 36; i++) { k += wsprintfA(hex + k, "%02x ", plain[i]); }
+    hex[k] = 0;
+    bool sane = (op >= 0x0001 && op <= 0x8fff);
+    LogLine("%s %d bytes op=0x%04x count=0x%02x crc=0x%02x payload %s%s", dir, len, op, cnt, crc, hex,
+            sane ? "" : " (this opcode looks wrong - the tables may not be the key yet)");
+}
 
 static int WSAAPI Hook_WSARecv(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD received, LPDWORD flags,
                                LPWSAOVERLAPPED ov, LPWSAOVERLAPPED_COMPLETION_ROUTINE fn)
 {
     int r = real_WSARecv(s, bufs, count, received, flags, ov, fn);
-    if (g_p && g_inLogged < 40 && received && *received >= 10 && bufs && bufs[0].buf)
+    if (g_inLogged < 60 && received && *received >= 10 && bufs && bufs[0].buf)
     {
         BYTE* b = (BYTE*)bufs[0].buf;
-        unsigned short hdr = *(unsigned short*)b;
-        if ((hdr & 0x8000) && *received >= 10)
+        unsigned short op0 = *(unsigned short*)(b + 2);
+        if ((*(unsigned short*)b & 0x8000) || op0 == 0xa288 || op0 == 0xa101 || op0 == 0xa289)
         {
-            unsigned int l = *(unsigned int*)(b + 2), rr = *(unsigned int*)(b + 6);
-            BfDecrypt(&l, &rr);
-            LogLine("recv %u bytes -> op=0x%04x count=0x%02x crc=0x%02x", *received,
-                    (unsigned short)(l & 0xffff), (unsigned char)((l >> 16) & 0xff), (unsigned char)((l >> 24) & 0xff));
+            DumpFrame("recv", b, (int)*received);
             g_inLogged++;
         }
     }
@@ -132,25 +163,10 @@ static int WSAAPI Hook_WSARecv(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD rec
 static int WSAAPI Hook_WSASend(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD sent,
                                DWORD flags, LPWSAOVERLAPPED ov, LPWSAOVERLAPPED_COMPLETION_ROUTINE fn)
 {
-    if (g_p && g_framesLogged < 40 && count > 0 && bufs && bufs[0].len >= 10)
+    if (g_outLogged < 60 && count > 0 && bufs && bufs[0].buf && bufs[0].len >= 10)
     {
-        BYTE* b = (BYTE*)bufs[0].buf;
-        int len = (int)bufs[0].len;
-        unsigned short hdr = *(unsigned short*)b;
-        bool enc = (hdr & 0x8000) != 0;
-        int content = hdr & 0x7fff;
-        if (enc && len >= 10)
-        {
-            unsigned int l = *(unsigned int*)(b + 2), r = *(unsigned int*)(b + 6);
-            BfDecrypt(&l, &r);
-            unsigned short op = (unsigned short)(l & 0xffff);
-            unsigned char cnt = (unsigned char)((l >> 16) & 0xff);
-            LogLine("send %d bytes hdr=0x%04x -> op=0x%04x count=0x%02x crc=0x%02x payload %02x %02x %02x %02x %02x %02x %02x %02x",
-                    len, hdr, op, cnt, (unsigned char)((l >> 24) & 0xff),
-                    ((unsigned char*)&r)[0], ((unsigned char*)&r)[1], ((unsigned char*)&r)[2], ((unsigned char*)&r)[3],
-                    len > 10 ? b[10] : 0, len > 11 ? b[11] : 0, len > 12 ? b[12] : 0, len > 13 ? b[13] : 0);
-            g_framesLogged++;
-        }
+        DumpFrame("send", (BYTE*)bufs[0].buf, (int)bufs[0].len);
+        g_outLogged++;
     }
     return real_WSASend(s, bufs, count, sent, flags, ov, fn);
 }
