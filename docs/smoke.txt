@@ -2,9 +2,9 @@
 runner: Windows Microsoft Windows NT 10.0.26100.0
 hook dll built before the exe: 136192 bytes
 build exit: 0
-exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  257536 bytes  md5 81E0DF46E579589F80486ECA8BCBD3E4
+exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  257536 bytes  md5 03F219466DCC8000BF38A80453EB1929
 seeded settings at C:\Users\runneradmin\AppData\Roaming\EsroHunt\settings.ini
-started, pid 3208, window title: 'EsroHunt 0.8.0-hunt1'
+started, pid 2680, window title: 'EsroHunt 0.8.0-hunt1'
 window: 'EsroHunt 0.8.0-hunt1' class WindowsForms10.Window.8.app.0.141b42a_r6_ad1
 tabs: 
 buttons: 
@@ -73,7 +73,7 @@ injector build exit 0
 injector: D:\a\vael-client-probe\vael-client-probe\hook\bin\Release\net48\EsroHuntInjector.exe
 --- the stand-in client, injected, told to connect to 203.0.113.9:12191 ---
 hook loaded into the client
-client running, pid 1416
+client running, pid 3600
 
 the local listener saw a connection: False
 FAIL: nothing arrived at the local listener
