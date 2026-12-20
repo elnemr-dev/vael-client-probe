@@ -20,7 +20,8 @@ namespace EsroHunt
         readonly TextBox _log = new TextBox();
         Label _status;
         Panel _body;
-        Button _startClient, _startBot, _stop, _report;
+        Button _startClient, _startBot, _stop, _report, _save;
+        bool _loading;
 
         // attack
         CheckBox _skipNearUnique, _berserk, _lure, _noInvisible, _ctfMonsters, _ctfPlayers;
@@ -35,7 +36,7 @@ namespace EsroHunt
         TextBox _slots;
 
         // general
-        TextBox _clientRoot, _loginHost, _username, _password, _character;
+        TextBox _clientRoot, _loginHost, _serverIp, _username, _password, _character;
         NumericUpDown _loginPort, _gamePort, _relogin, _loginWait;
         CheckBox _autoLogin, _autoRelogin;
 
@@ -64,6 +65,7 @@ namespace EsroHunt
             BuildLog();
             BuildLeft();
             LoadFromSettings();
+            WireAutoSave();
 
             Program.OnLog += Append;
             Program.Log("window ready, version " + Program.Version + ", settings loaded from " + Settings.FilePath);
@@ -86,8 +88,9 @@ namespace EsroHunt
             _startBot = MakeButton("Start Bot", 132, delegate { StartBot(); });
             _stop = MakeButton("Stop", 244, delegate { StopBot(); });
             _report = MakeButton("REPORT", 340, delegate { Report(); });
-            bar.Controls.Add(_startClient); bar.Controls.Add(_startBot); bar.Controls.Add(_stop); bar.Controls.Add(_report);
-            _status = new Label { Text = "idle", ForeColor = Color.FromArgb(150, 200, 150), AutoSize = true, Location = new Point(450, 16) };
+            _save = MakeButton("Save", 440, delegate { SaveSettings(); Program.Log("settings saved to " + Settings.FilePath); SetStatus("saved"); });
+            bar.Controls.Add(_startClient); bar.Controls.Add(_startBot); bar.Controls.Add(_stop); bar.Controls.Add(_report); bar.Controls.Add(_save);
+            _status = new Label { Text = "idle", ForeColor = Color.FromArgb(150, 200, 150), AutoSize = true, Location = new Point(548, 16) };
             bar.Controls.Add(_status);
             Controls.Add(bar);
         }
@@ -199,6 +202,7 @@ namespace EsroHunt
             _clientRoot = new TextBox { Left = 130, Top = 18, Width = 380, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _loginHost = new TextBox { Left = 130, Top = 48, Width = 240, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _loginPort = new NumericUpDown { Left = 380, Top = 48, Width = 70, Maximum = 65535, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
+            _serverIp = new TextBox { Left = 460, Top = 48, Width = 120, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _gamePort = new NumericUpDown { Left = 130, Top = 78, Width = 70, Maximum = 65535, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
             _username = new TextBox { Left = 130, Top = 112, Width = 200, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _password = new TextBox { Left = 130, Top = 142, Width = 200, UseSystemPasswordChar = true, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
@@ -210,6 +214,7 @@ namespace EsroHunt
 
             p.Controls.Add(L("Client folder", 16, 20)); p.Controls.Add(_clientRoot);
             p.Controls.Add(L("Login server", 16, 50)); p.Controls.Add(_loginHost); p.Controls.Add(_loginPort);
+            p.Controls.Add(L("server address", 380, 50)); p.Controls.Add(_serverIp);
             p.Controls.Add(L("Game port", 16, 80)); p.Controls.Add(_gamePort);
             p.Controls.Add(L("Account", 16, 114)); p.Controls.Add(_username);
             p.Controls.Add(L("Password", 16, 144)); p.Controls.Add(_password);
@@ -220,8 +225,24 @@ namespace EsroHunt
             return p;
         }
 
+        void WireAutoSave()
+        {
+            // nothing depends on him closing the window: every change is written as it is made
+            Action save = delegate { if (!_loading) SaveSettings(); };
+            Action<Control> walk = null;
+            walk = delegate (Control c)
+            {
+                var cb = c as CheckBox; if (cb != null) cb.CheckedChanged += delegate { save(); };
+                var tb = c as TextBox; if (tb != null) tb.TextChanged += delegate { save(); };
+                var nu = c as NumericUpDown; if (nu != null) nu.ValueChanged += delegate { save(); };
+                foreach (Control child in c.Controls) walk(child);
+            };
+            walk(this);
+        }
+
         void LoadFromSettings()
         {
+            _loading = true;
             _skipNearUnique.Checked = _s.SkipNearUnique; _berserk.Checked = _s.Berserk;
             _lure.Checked = _s.LureEnabled; _lureCount.Value = Math.Max(1, Math.Min(50, _s.LureCount));
             _noInvisible.Checked = _s.NoAttackInvisible; _ctfMonsters.Checked = _s.CtfMonsters; _ctfPlayers.Checked = _s.CtfPlayers;
@@ -231,12 +252,13 @@ namespace EsroHunt
             _uniques.Text = _s.UniqueList.Replace("\n", Environment.NewLine);
             _slots.Text = _s.Slots;
             _clientRoot.Text = _s.ClientRoot; _loginHost.Text = _s.LoginHost;
-            _loginPort.Value = _s.LoginPort; _gamePort.Value = _s.GamePort;
+            _loginPort.Value = _s.LoginPort; _gamePort.Value = _s.GamePort; _serverIp.Text = _s.ServerIp;
             _username.Text = _s.Username; _password.Text = _s.Password; _character.Text = _s.Character;
             _autoLogin.Checked = _s.AutoLogin; _autoRelogin.Checked = _s.AutoRelogin;
             _relogin.Value = Math.Max(5, Math.Min(3600, _s.ReloginSeconds));
             _loginWait.Value = Math.Max(3, Math.Min(120, _s.LoginWaitSeconds));
             RefreshCharacters();
+            _loading = false;
         }
 
         void SaveSettings()
@@ -250,7 +272,7 @@ namespace EsroHunt
             _s.UniqueList = _uniques.Text.Replace("\r\n", "\n");
             _s.Slots = _slots.Text;
             _s.ClientRoot = _clientRoot.Text.Trim(); _s.LoginHost = _loginHost.Text.Trim();
-            _s.LoginPort = (int)_loginPort.Value; _s.GamePort = (int)_gamePort.Value;
+            _s.LoginPort = (int)_loginPort.Value; _s.GamePort = (int)_gamePort.Value; _s.ServerIp = _serverIp.Text.Trim();
             _s.Username = _username.Text.Trim(); _s.Password = _password.Text; _s.Character = _character.Text.Trim();
             _s.AutoLogin = _autoLogin.Checked; _s.AutoRelogin = _autoRelogin.Checked;
             _s.ReloginSeconds = (int)_relogin.Value; _s.LoginWaitSeconds = (int)_loginWait.Value;
@@ -284,6 +306,12 @@ namespace EsroHunt
             if (_gateway != null) return true;
             if (!Program.SetHosts()) { Program.Log("relays: the hosts file could not be written"); return false; }
             var ip = Program.ServerIpFor(_s);
+            if (Program.IsLoopback(ip))
+            {
+                Program.Log("relays: the forward target is " + ip + ", which is this machine. That would loop the session back into itself, so nothing is started. Set the server address in General and press Save.");
+                return false;
+            }
+            Program.Log("relays: the real server is " + ip + " on ports " + _s.LoginPort + " and " + _s.GamePort + " (this is the address the relays forward to, not a name)");
             _gateway = new Hop { Label = "gw", ListenIp = "127.0.0.1", ListenPort = _s.LoginPort, RealHost = ip, RealPort = _s.LoginPort };
             _gateway.Rewrite = f => Program.RewriteAddress(f.Payload);
             _gateway.Start();
@@ -317,7 +345,12 @@ namespace EsroHunt
             SaveSettings();
             if (_client != null && !_client.HasExited) { SetStatus("client already running"); return; }
             var root = Program.FindClientRoot(_s.ClientRoot);
-            if (root == null) { Program.Log("client: SRO_Client_VTX.exe was not found. Set the client folder in General."); SetStatus("no client"); return; }
+            if (root == null)
+            {
+                Program.Log("client: there is no SRO_Client_VTX.exe in '" + _s.ClientRoot + "'. Nothing was started. Put the right folder in General and press Save.");
+                SetStatus("pick the client folder");
+                return;
+            }
             SetStatus("starting client");
             var t = new Thread(() =>
             {

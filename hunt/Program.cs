@@ -59,16 +59,16 @@ namespace EsroHunt
         /// <summary>The client folder, either the one set in the window or the one we find ourselves.</summary>
         public static string FindClientRoot(string preferred)
         {
+            // exactly the folder he set, nothing else. guessing another install is how the wrong
+            // client got started once, and that costs him a whole evening.
             try
             {
-                if (!string.IsNullOrEmpty(preferred))
-                {
-                    foreach (var name in new[] { "SRO_Client_VTX.exe", "sro_client.exe", "SRO_Client.exe" })
-                        if (File.Exists(Path.Combine(preferred, name))) return preferred;
-                }
+                if (string.IsNullOrEmpty(preferred)) return null;
+                foreach (var name in new[] { "SRO_Client_VTX.exe", "sro_client.exe", "SRO_Client.exe" })
+                    if (File.Exists(Path.Combine(preferred, name))) return preferred;
             }
             catch { }
-            return ClientRoot();
+            return null;
         }
 
         public static Process LaunchClient(string root)
@@ -86,16 +86,16 @@ namespace EsroHunt
         /// <summary>The address the client is pointed at: the login host resolved, or the known one.</summary>
         public static string ServerIpFor(Settings s)
         {
-            try
-            {
-                if (!string.IsNullOrEmpty(s.LoginHost))
-                {
-                    var addrs = Dns.GetHostAddresses(s.LoginHost);
-                    foreach (var a in addrs) if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) return a.ToString();
-                }
-            }
-            catch { }
+            // the address is a setting on purpose. resolving the login host here would answer with
+            // our own hosts line and the relay would forward to itself, which is exactly the bug
+            // that made a whole session go nowhere.
+            if (s != null && !string.IsNullOrEmpty(s.ServerIp)) return s.ServerIp;
             return ServerIp;
+        }
+
+        public static bool IsLoopback(string ip)
+        {
+            return ip == "127.0.0.1" || ip.StartsWith("127.") || ip == "localhost" || ip == "::1";
         }
 
         public static string UploadLog()

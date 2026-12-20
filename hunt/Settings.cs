@@ -13,10 +13,11 @@ namespace EsroHunt
     /// </summary>
     public class Settings
     {
-        public string ClientRoot = "";
+        public string ClientRoot = "F:\\games\\VAEL";
         public string LoginHost = "siegerwork61.maxiguard.org";
         public int LoginPort = 12191;
         public int GamePort = 18004;
+        public string ServerIp = "51.77.190.98";
 
         public string Username = "";
         public string Password = "";
@@ -101,6 +102,7 @@ namespace EsroHunt
             yield return Pair("LoginHost", LoginHost);
             yield return Pair("LoginPort", LoginPort.ToString());
             yield return Pair("GamePort", GamePort.ToString());
+            yield return Pair("ServerIp", ServerIp);
             yield return Pair("Username", Username);
             yield return Pair("Password", Password);
             yield return Pair("Character", Character);
@@ -138,6 +140,7 @@ namespace EsroHunt
                 case "LoginHost": LoginHost = v; break;
                 case "LoginPort": LoginPort = Int(v, LoginPort); break;
                 case "GamePort": GamePort = Int(v, GamePort); break;
+                case "ServerIp": ServerIp = v; break;
                 case "Username": Username = v; break;
                 case "Password": Password = v; break;
                 case "Character": Character = v; break;

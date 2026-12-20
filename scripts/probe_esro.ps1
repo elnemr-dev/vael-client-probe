@@ -24,14 +24,19 @@ $appDir = Join-Path $env:APPDATA 'EsroHunt'
 New-Item -ItemType Directory -Force -Path $appDir | Out-Null
 $ini = Join-Path $appDir 'settings.ini'
 @(
-  'ClientRoot=C:\nope\no-client-here',
+  'ClientRoot=D:\fakeclient',
   'Character=SmokeMarker',
   'Username=smoke-user',
   'LoginPort=12191',
   'GamePort=18004',
-  'Slots=Select,Attack'
+  'Slots=Select,Attack',
+  'AutoLogin=0',
+  'ServerIp=51.77.190.98'
 ) | Set-Content $ini -Encoding UTF8
 Say "seeded settings at $ini"
+# a stand-in client in the folder, so the launch path runs without the game
+New-Item -ItemType Directory -Force -Path 'D:\fakeclient' | Out-Null
+Copy-Item 'hook\bin\Release\net48\FakeClient.exe' 'D:\fakeclient\SRO_Client_VTX.exe' -Force -ErrorAction SilentlyContinue
 
 # 3. start it
 $p = Start-Process -FilePath $exe -PassThru
@@ -102,7 +107,9 @@ else {
       Say "--- log file ---"
       Say $logText
       Say "--- end log ---"
-      if ($logText -match 'was not found') { Say "PASS: the wrong client path was reported plainly" } else { Say "FAIL: the log does not say the client was not found" }
+      if ($logText -match 'the real server is 51\.77\.190\.98') { Say "PASS: the relay says the real server address out loud" } else { Say "FAIL: the relay does not name the real server address" }
+      if ($logText -match 'forwarding to 127\.0\.0\.1:12191 and') { Say "FAIL: the relay is forwarding to itself again" } else { Say "PASS: the relay is not forwarding to itself" }
+      if ($logText -match 'client: started from') { Say "PASS: the client was launched" } else { Say "NOTE: the client launch line is not in the log" }
       Copy-Item $logFile docs\ -Force
     } else { Say "FAIL: no log file was written" }
   }
