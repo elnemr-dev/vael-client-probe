@@ -117,7 +117,8 @@ namespace EsroHunt
             _chars.BorderStyle = BorderStyle.None;
             panel.Controls.Add(_chars);
             panel.Controls.Add(title);
-            _body.Controls.Add(panel);
+            // the list is not shown: there is one character and the settings are what matter
+            _chars.Visible = false;
         }
 
         void BuildLog()
@@ -129,7 +130,7 @@ namespace EsroHunt
             _body.Controls.Add(_log);
         }
 
-        Panel _pages;
+        Panel _pages, _host;
         readonly Panel[] _pageList = new Panel[4];
         readonly Button[] _sectionButtons = new Button[4];
 
@@ -153,11 +154,13 @@ namespace EsroHunt
                 _sectionButtons[i] = b;
             }
             _pages = new Panel { Dock = DockStyle.Fill };
+            _host = new Panel { Dock = DockStyle.Fill };
+            _pages.Controls.Add(_host);
             _pageList[0] = AttackTab();
             _pageList[1] = TargetTab();
             _pageList[2] = TrainingTab();
             _pageList[3] = GeneralTab();
-            foreach (var pg in _pageList) { pg.Dock = DockStyle.Fill; pg.Visible = false; _pages.Controls.Add(pg); }
+            foreach (var pg in _pageList) { pg.Dock = DockStyle.Fill; pg.Visible = false; _host.Controls.Add(pg); }
             _pages.Controls.Add(bar);
             _body.Controls.Add(_pages);
             ShowPage(0);
