@@ -66,6 +66,7 @@ namespace EsroHunt
             LoadFromSettings();
 
             Program.OnLog += Append;
+            Program.Log("window ready, version " + Program.Version + ", settings loaded from " + Settings.FilePath);
             FormClosing += delegate
             {
                 SaveSettings();

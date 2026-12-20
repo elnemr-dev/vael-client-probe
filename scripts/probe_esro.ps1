@@ -90,6 +90,13 @@ else {
   if ($p.HasExited) { Say ("FAIL: it exited after Start Client, code " + $p.ExitCode) }
   else {
     Say "still running after Start Client"
+    try {
+      $bmp2 = New-Object System.Drawing.Bitmap ([int]$r2.Width), ([int]$r2.Height)
+      $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+      $g2.CopyFromScreen([int]$r2.X, [int]$r2.Y, 0, 0, $bmp2.Size)
+      $bmp2.Save("$evidence\hunt-after.png", [System.Drawing.Imaging.ImageFormat]::Png)
+      Say "screenshot after the click: hunt-after.png"
+    } catch { Say ("screenshot after the click failed: " + $_.Exception.Message) }
     if (Test-Path $logFile) {
       $logText = Get-Content $logFile -Raw
       Say "--- log file ---"
@@ -162,3 +169,4 @@ $out | Set-Content "$evidence\smoke.txt"
 New-Item -ItemType Directory -Force -Path docs | Out-Null
 Copy-Item "$evidence\smoke.txt" docs\ -Force
 if (Test-Path "$evidence\hunt-window.png") { Copy-Item "$evidence\hunt-window.png" docs\ -Force }
+if (Test-Path "$evidence\hunt-after.png") { Copy-Item "$evidence\hunt-after.png" docs\ -Force }

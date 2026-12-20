@@ -44,6 +44,14 @@ namespace EsroHunt
                 Lines.Add(line);
                 Console.WriteLine(line);
             }
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EsroHunt");
+                Directory.CreateDirectory(dir);
+                File.AppendAllText(Path.Combine(dir, "last-run.log"),
+                    DateTime.Now.ToString("HH:mm:ss") + " " + line + Environment.NewLine, new UTF8Encoding(false));
+            }
+            catch { }
             var h = OnLog;
             if (h != null) { try { h(line); } catch { } }
         }
