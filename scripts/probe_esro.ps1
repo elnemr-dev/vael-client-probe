@@ -112,6 +112,22 @@ else {
       if ($logText -match 'client: started from') { Say "PASS: the client was launched" } else { Say "NOTE: the client launch line is not in the log" }
       Copy-Item $logFile docs\ -Force
     } else { Say "FAIL: no log file was written" }
+
+    # the settings have to be reachable: click the General section and photograph it
+    Say ("clicking General at " + ($r2.X + 431) + "," + ($r2.Y + 97))
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(([int]$r2.X + 431), ([int]$r2.Y + 97))
+    Start-Sleep -Milliseconds 300
+    [W.M]::mouse_event(0x0002, 0, 0, 0, [System.IntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [W.M]::mouse_event(0x0004, 0, 0, 0, [System.IntPtr]::Zero)
+    Start-Sleep -Seconds 2
+    try {
+      $bmp3 = New-Object System.Drawing.Bitmap ([int]$r2.Width), ([int]$r2.Height)
+      $g3 = [System.Drawing.Graphics]::FromImage($bmp3)
+      $g3.CopyFromScreen([int]$r2.X, [int]$r2.Y, 0, 0, $bmp3.Size)
+      $bmp3.Save("$evidence\hunt-general.png", [System.Drawing.Imaging.ImageFormat]::Png)
+      Say "screenshot of the General section: hunt-general.png"
+    } catch { Say ("screenshot of General failed: " + $_.Exception.Message) }
   }
 }
 
@@ -177,3 +193,4 @@ New-Item -ItemType Directory -Force -Path docs | Out-Null
 Copy-Item "$evidence\smoke.txt" docs\ -Force
 if (Test-Path "$evidence\hunt-window.png") { Copy-Item "$evidence\hunt-window.png" docs\ -Force }
 if (Test-Path "$evidence\hunt-after.png") { Copy-Item "$evidence\hunt-after.png" docs\ -Force }
+if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.png" docs\ -Force }

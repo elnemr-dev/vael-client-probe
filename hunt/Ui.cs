@@ -129,14 +129,52 @@ namespace EsroHunt
             _body.Controls.Add(_log);
         }
 
+        Panel _pages;
+        readonly Panel[] _pageList = new Panel[4];
+        readonly Button[] _sectionButtons = new Button[4];
+
         void BuildTabs()
         {
-            var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 6) };
-            tabs.TabPages.Add(AttackTab());
-            tabs.TabPages.Add(TargetTab());
-            tabs.TabPages.Add(TrainingTab());
-            tabs.TabPages.Add(GeneralTab());
-            _body.Controls.Add(tabs);
+            // four plain buttons in a row, because a tab strip can end up hidden behind another
+            // control and then he cannot reach the settings at all
+            var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.FromArgb(34, 37, 42) };
+            var names = new[] { "Attack", "Target", "Training area", "General" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int index = i;
+                var b = new Button
+                {
+                    Text = names[i], Left = 8 + i * 122, Top = 6, Width = 114, Height = 28,
+                    FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(52, 56, 62), ForeColor = Color.Gainsboro
+                };
+                b.FlatAppearance.BorderColor = Color.FromArgb(90, 96, 104);
+                b.Click += delegate { ShowPage(index); };
+                bar.Controls.Add(b);
+                _sectionButtons[i] = b;
+            }
+            _pages = new Panel { Dock = DockStyle.Fill };
+            _pageList[0] = AttackTab();
+            _pageList[1] = TargetTab();
+            _pageList[2] = TrainingTab();
+            _pageList[3] = GeneralTab();
+            foreach (var pg in _pageList) { pg.Dock = DockStyle.Fill; pg.Visible = false; _pages.Controls.Add(pg); }
+            _pages.Controls.Add(bar);
+            _body.Controls.Add(_pages);
+            ShowPage(0);
+        }
+
+        void ShowPage(int index)
+        {
+            for (int i = 0; i < _pageList.Length; i++)
+            {
+                if (_pageList[i] == null) continue;
+                _pageList[i].Visible = i == index;
+                if (i == index) _pageList[i].BringToFront();
+                if (_sectionButtons[i] != null)
+                {
+                    _sectionButtons[i].BackColor = i == index ? Color.FromArgb(70, 96, 78) : Color.FromArgb(52, 56, 62);
+                }
+            }
         }
 
         static Label L(string text, int x, int y)
@@ -149,14 +187,14 @@ namespace EsroHunt
             return new CheckBox { Text = text, Location = new Point(x, y), AutoSize = true, ForeColor = Color.Gainsboro };
         }
 
-        TabPage Page(string name)
+        Panel Page()
         {
-            return new TabPage(name) { BackColor = Color.FromArgb(32, 35, 40), ForeColor = Color.Gainsboro };
+            return new Panel { BackColor = Color.FromArgb(32, 35, 40), ForeColor = Color.Gainsboro, AutoScroll = true };
         }
 
-        TabPage AttackTab()
+        Panel AttackTab()
         {
-            var p = Page("Attack");
+            var p = Page();
             _skipNearUnique = C("Skip monsters standing near a unique when a unique is in range", 16, 18);
             _berserk = C("Berserk", 16, 44);
             _lure = C("Lure mode (beta) - pull monsters around the character", 16, 70);
@@ -175,9 +213,9 @@ namespace EsroHunt
             return p;
         }
 
-        TabPage TargetTab()
+        Panel TargetTab()
         {
-            var p = Page("Target");
+            var p = Page();
             _autoUnique = C("Auto unique selecting", 16, 18);
             _attackPlayers = C("Attack players", 16, 44);
             _uniques = new TextBox { Left = 16, Top = 84, Width = 420, Height = 160, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
@@ -187,18 +225,18 @@ namespace EsroHunt
             return p;
         }
 
-        TabPage TrainingTab()
+        Panel TrainingTab()
         {
-            var p = Page("Training area");
+            var p = Page();
             _slots = new TextBox { Left = 16, Top = 44, Width = 420, Height = 120, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             p.Controls.Add(L("Script slots the bot cycles, in order: Select, Pull, Pickup, Attack, General, Turn 1-3", 16, 18));
             p.Controls.Add(_slots);
             return p;
         }
 
-        TabPage GeneralTab()
+        Panel GeneralTab()
         {
-            var p = Page("General");
+            var p = Page();
             _clientRoot = new TextBox { Left = 130, Top = 18, Width = 380, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _loginHost = new TextBox { Left = 130, Top = 48, Width = 240, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _loginPort = new NumericUpDown { Left = 380, Top = 48, Width = 70, Maximum = 65535, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
@@ -212,7 +250,17 @@ namespace EsroHunt
             _relogin = new NumericUpDown { Left = 330, Top = 256, Width = 60, Minimum = 5, Maximum = 3600, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
             _loginWait = new NumericUpDown { Left = 330, Top = 286, Width = 60, Minimum = 3, Maximum = 120, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
 
-            p.Controls.Add(L("Client folder", 16, 20)); p.Controls.Add(_clientRoot);
+            var browse = new Button { Text = "Browse...", Left = 520, Top = 16, Width = 90, Height = 24, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(52, 56, 62), ForeColor = Color.Gainsboro };
+            browse.Click += delegate
+            {
+                using (var dlg = new FolderBrowserDialog())
+                {
+                    dlg.Description = "The folder that holds SRO_Client_VTX.exe";
+                    if (!string.IsNullOrEmpty(_clientRoot.Text) && Directory.Exists(_clientRoot.Text)) dlg.SelectedPath = _clientRoot.Text;
+                    if (dlg.ShowDialog() == DialogResult.OK) { _clientRoot.Text = dlg.SelectedPath; SaveSettings(); Program.Log("client folder set to " + dlg.SelectedPath); }
+                }
+            };
+            p.Controls.Add(L("Client folder", 16, 20)); p.Controls.Add(_clientRoot); p.Controls.Add(browse);
             p.Controls.Add(L("Login server", 16, 50)); p.Controls.Add(_loginHost); p.Controls.Add(_loginPort);
             p.Controls.Add(L("server address", 380, 50)); p.Controls.Add(_serverIp);
             p.Controls.Add(L("Game port", 16, 80)); p.Controls.Add(_gamePort);
