@@ -216,3 +216,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: layout line
 
 # trigger: crash reporting
+
+# trigger: page index bounds

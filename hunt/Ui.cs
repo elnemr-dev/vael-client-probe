@@ -329,7 +329,7 @@ namespace EsroHunt
                 if (_pageList[i] == null) continue;
                 _pageList[i].Visible = i == index;
                 if (i == index) _pageList[i].BringToFront();
-                if (_sectionButtons[i] != null)
+                if (i < _sectionButtons.Length && _sectionButtons[i] != null)
                 {
                     _sectionButtons[i].BackColor = i == index ? Color.FromArgb(70, 96, 78) : Color.FromArgb(52, 56, 62);
                 }
