@@ -100,14 +100,41 @@ namespace EsroRecord
             if (url != null) Log("REPORT: " + url);
             else Log("REPORT: (the upload failed; the report is on this machine in " + _dir + ")");
 
+            // the link goes into a file too, so closing the window can never lose it
+            try
+            {
+                var linkText = (url ?? "(the upload failed; the report is on this machine in " + _dir + ")") + nl +
+                               "written " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + nl +
+                               "report folder: " + _dir + nl;
+                var beside = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "report-link.txt");
+                try { File.WriteAllText(beside, linkText, new UTF8Encoding(false)); }
+                catch { File.WriteAllText(Path.Combine(_dir, "report-link.txt"), linkText, new UTF8Encoding(false)); }
+                File.WriteAllText(Path.Combine(_dir, "report-link.txt"), linkText, new UTF8Encoding(false));
+                Log("the link is also saved in report-link.txt next to this exe and in the report folder");
+            }
+            catch (Exception ex) { Log("the link file could not be written: " + ex.Message); }
+
             try { File.WriteAllText(Path.Combine(_dir, "report-full.txt"), full, new UTF8Encoding(false)); } catch { }
             try { File.WriteAllText(Path.Combine(_dir, "report-uploaded.txt"), note + nl + nl + redacted, new UTF8Encoding(false)); } catch { }
             Log("the full report, credentials included, is on this machine only: " + Path.Combine(_dir, "report-full.txt"));
             if (!_stop)
             {
                 Log("");
-                Log("press Enter to close");
-                try { Console.ReadLine(); } catch { }
+                Log("this window stays open until you press a key, and closes by itself after 10 minutes.");
+                Log("the link above is saved in report-link.txt next to this exe.");
+                var deadline = DateTime.UtcNow.AddMinutes(10);
+                while (DateTime.UtcNow < deadline && !_stop)
+                {
+                    try
+                    {
+                        if (Console.KeyAvailable) { Console.ReadKey(true); break; }
+                    }
+                    catch
+                    {
+                        // no console to read from: keep the window alive until the cap instead
+                    }
+                    Thread.Sleep(250);
+                }
             }
             return 0;
         }
@@ -115,7 +142,11 @@ namespace EsroRecord
         // ------------------------------------------------------------------ the run
         static string Run(string[] args)
         {
-            if (args != null && args.Length >= 2 && args[0] == "--file") return Analyse(args[1]);
+            if (args != null && args.Length >= 2 && args[0] == "--file") return Analyse(Open(args[1]));
+            // a capture dragged onto the exe is read the same way, so an old session can be
+            // reported again without recording anything
+            if (args != null && args.Length >= 1 && args[0].IndexOf("--", StringComparison.Ordinal) != 0 &&
+                File.Exists(args[0])) return Analyse(Open(args[0]));
             if (args != null && args.Length >= 1 && args[0] == "--selftest") return Checks.Run();
             var etl = Path.Combine(_dir, "capture.etl");
             var pcapng = Path.Combine(_dir, "capture.pcapng");
@@ -250,6 +281,21 @@ namespace EsroRecord
             foreach (var f in flows) if (f.Session != null && f.Session.Recovered) accepted = true;
             return "RECORDED " + flows.Count + " FLOWS, " + mine.Count + " PACKETS, " +
                    (accepted ? "AND THE SESSION WAS DECRYPTED WITH THE KEY RECOVERED FROM THE HANDSHAKE" : "BUT NO HANDSHAKE KEY COULD BE RECOVERED, SO THE FRAMES ARE CIPHERTEXT");
+        }
+
+        /// <summary>A capture may be a pcapng already, or the raw pktmon file; convert that one first.</summary>
+        static string Open(string path)
+        {
+            if (!path.EndsWith(".etl", StringComparison.OrdinalIgnoreCase)) return path;
+            var target = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + ".pcapng");
+            Log("converting " + path + " to " + target);
+            try
+            {
+                var r = Run("pktmon", "etl2pcap \"" + path + "\" -o \"" + target + "\"");
+                Log("  " + r.Trim());
+            }
+            catch (Exception ex) { Log("  the conversion failed: " + ex.Message); }
+            return File.Exists(target) ? target : path;
         }
 
         /// <summary>
