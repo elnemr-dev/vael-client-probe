@@ -107,10 +107,14 @@ namespace EsroRecord
                                "written " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + nl +
                                "report folder: " + _dir + nl;
                 var beside = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "report-link.txt");
-                try { File.WriteAllText(beside, linkText, new UTF8Encoding(false)); }
-                catch { File.WriteAllText(Path.Combine(_dir, "report-link.txt"), linkText, new UTF8Encoding(false)); }
-                File.WriteAllText(Path.Combine(_dir, "report-link.txt"), linkText, new UTF8Encoding(false));
-                Log("the link is also saved in report-link.txt next to this exe and in the report folder");
+                var folder = Path.Combine(_dir, "report-link.txt");
+                var where = new List<string>();
+                try { File.WriteAllText(beside, linkText, new UTF8Encoding(false)); where.Add(beside); }
+                catch (Exception ex) { Log("could not write next to the exe (" + ex.Message + ")"); }
+                try { File.WriteAllText(folder, linkText, new UTF8Encoding(false)); where.Add(folder); }
+                catch (Exception ex) { Log("could not write in the report folder (" + ex.Message + ")"); }
+                if (where.Count > 0) Log("the link is also saved in: " + string.Join(" and ", where.ToArray()));
+                else Log("the link could not be saved to a file anywhere; copy it from the line above");
             }
             catch (Exception ex) { Log("the link file could not be written: " + ex.Message); }
 
@@ -276,6 +280,7 @@ namespace EsroRecord
             Log("");
 
             WriteTimeline(startedAt, sawWindow, title, exe, flows);
+            WriteSummary(flows);
             WriteFlows(flows);
             WriteMoments(flows);
             WriteOpcodes(flows);
@@ -317,6 +322,7 @@ namespace EsroRecord
             Log("  flows: " + flows.Count);
             Log("");
             WriteTimeline(DateTime.MinValue, true, "", "(offline)", flows);
+            WriteSummary(flows);
             WriteFlows(flows);
             WriteMoments(flows);
             WriteOpcodes(flows);
@@ -540,6 +546,8 @@ namespace EsroRecord
             public int Packets, BytesOut, BytesIn;
             public List<SilkFrame> Frames = new List<SilkFrame>();
             public bool SynSeen, FinSeen, RstSeen;
+            public bool HasSetup, ParsedOk, Detailed;
+            public int Score, FramesOut, FramesIn;
             public Silk.Session Session;
             public List<string> Notes = new List<string>();
         }
@@ -547,6 +555,21 @@ namespace EsroRecord
         static List<Flow> Group(List<Packet> packets, List<Conn> conns)
         {
             var flows = new List<Flow>();
+            // packets are bucketed by the local port once, so a big capture does not cost a full
+            // scan per connection
+            var byPort = new Dictionary<int, List<Packet>>();
+            foreach (var p in packets)
+            {
+                List<Packet> a;
+                if (!byPort.TryGetValue(p.SrcPort, out a)) { a = new List<Packet>(); byPort[p.SrcPort] = a; }
+                a.Add(p);
+                if (p.DstPort != p.SrcPort)
+                {
+                    List<Packet> b;
+                    if (!byPort.TryGetValue(p.DstPort, out b)) { b = new List<Packet>(); byPort[p.DstPort] = b; }
+                    b.Add(p);
+                }
+            }
             foreach (var c in conns)
             {
                 var f = new Flow
@@ -560,7 +583,9 @@ namespace EsroRecord
                 };
                 var outSegs = new List<Packet>();
                 var inSegs = new List<Packet>();
-                foreach (var p in packets)
+                List<Packet> candidates;
+                if (!byPort.TryGetValue(c.LocalPort, out candidates)) candidates = new List<Packet>();
+                foreach (var p in candidates)
                 {
                     if (p.SrcPort == c.LocalPort && p.DstPort == c.RemotePort)
                     {
@@ -619,10 +644,20 @@ namespace EsroRecord
                     f.Notes.Add(setup == null ? "no security setup was seen on this flow" : "the client's answer was not seen on this flow");
                 }
 
+
                 foreach (var fr in toServer) { fr.Sensitive = IsSensitive(fr); f.Frames.Add(fr); }
                 foreach (var fr in toClient) { fr.Sensitive = IsSensitive(fr); f.Frames.Add(fr); }
                 f.Frames.Sort((x, y) => x.At.CompareTo(y.At));
                 for (int i = 0; i < f.Frames.Count; i++) f.Frames[i].Index = i;
+
+                // did this stream read as our protocol from start to end? this has to be asked
+                // after the frames are collected, or the answer is always no
+                f.ParsedOk = f.Frames.Count > 0 && !f.Notes.Exists(n => n.Contains("is not frames")) &&
+                             f.Frames.Exists(fr => fr.Opcode != 0);
+                foreach (var fr in toServer) if (!fr.Encrypted && fr.Opcode == 0x5000) f.HasSetup = true;
+                foreach (var fr in toClient) if (!fr.Encrypted && fr.Opcode == 0x5000) f.HasSetup = true;
+                foreach (var fr in f.Frames) { if (fr.FromClient) f.FramesOut++; else f.FramesIn++; }
+                f.Score = ScoreFlow(f);
                 flows.Add(f);
             }
             return flows;
@@ -634,6 +669,27 @@ namespace EsroRecord
             int i = Math.Min(segs.Count - 1, f.Index);
             if (i < 0 || segs.Count == 0) return 0;
             return (segs[i].Time - segs[0].Time).TotalSeconds;
+        }
+
+        /// <summary>
+        /// How much this flow is worth detailing. The security setup is the strongest signal there
+        /// is, because only a game connection starts with one; then a port that is not a well-known
+        /// service and not on the local network; then whether the bytes read as frames at all.
+        /// </summary>
+        static int ScoreFlow(Flow f)
+        {
+            int score = 0;
+            if (f.HasSetup) score += 1000;
+            bool privateRemote = f.B.StartsWith("192.168.") || f.B.StartsWith("10.") || f.B.StartsWith("172.16.") ||
+                                 f.B.StartsWith("172.17.") || f.B.StartsWith("172.18.") || f.B.StartsWith("127.");
+            if (privateRemote) score -= 800;
+            int port = f.PortB;
+            bool service = port == 80 || port == 443 || port == 8080 || port == 8443 || port == 53 ||
+                           port == 5222 || port == 5223 || port == 3478 || port == 37777;
+            if (!service && !privateRemote) score += 300;
+            if (f.ParsedOk) score += 200;
+            if (f.FramesOut + f.FramesIn > 4) score += 50;
+            return score;
         }
 
         static bool IsSensitive(SilkFrame f)
@@ -697,11 +753,49 @@ namespace EsroRecord
             Out("");
         }
 
+        /// <summary>
+        /// Every flow, ranked, so a flow that gets no detail can still be identified at a glance.
+        /// </summary>
+        static void WriteSummary(List<Flow> flows)
+        {
+            var ranked = new List<Flow>(flows);
+            ranked.Sort((a, b) => b.Score.CompareTo(a.Score));
+            Out("");
+            Out("===== every flow, most interesting first =====");
+            Out("  score  flow                        out        in     frames  setup  frames-ok");
+            foreach (var f in ranked)
+            {
+                Out(string.Format("  {0,5}  {1,-26} {2,8}  {3,8}  {4,7}  {5,5}  {6}",
+                    f.Score, f.B, f.BytesOut, f.BytesIn, f.FramesOut + f.FramesIn,
+                    f.HasSetup ? "yes" : "no", f.ParsedOk ? "yes" : "no"));
+            }
+            Out("");
+        }
+
         static void WriteFlows(List<Flow> flows)
         {
             Out("===== the flows =====");
-            foreach (var f in flows)
+            var ranked = new List<Flow>(flows);
+            ranked.Sort((a, b) => b.Score.CompareTo(a.Score));
+            int detailed = 0;
+            foreach (var f in ranked)
             {
+                if (f.ParsedOk && detailed >= 6)
+                {
+                    Out("");
+                    Out("flow " + f.B + ": " + f.Packets + " packets, " + f.BytesOut + " bytes out, " + f.BytesIn +
+                        " bytes in. It reads as this protocol but is lower priority, so it is only in the list above.");
+                    continue;
+                }
+                if (!f.ParsedOk)
+                {
+                    Out("");
+                    Out("flow " + f.B + ": " + f.Packets + " packets, " + f.BytesOut + " bytes out, " + f.BytesIn +
+                        " bytes in. This stream does not read as this protocol - TLS or something else - so no frames are printed for it.");
+                    continue;
+                }
+                f.Detailed = true;
+                detailed++;
                 Out("");
                 Out("flow " + f.B + ": " + f.Packets + " packets, " + f.BytesOut + " bytes out, " + f.BytesIn + " bytes in, " +
                     (f.Last - f.First).TotalSeconds.ToString("0.0") + " s");
@@ -713,11 +807,13 @@ namespace EsroRecord
                     Out("  key: " + f.Session.Note);
                 }
                 foreach (var n in f.Notes) Out("  note: " + n);
-                Out("  frames: " + f.Frames.Count);
-                int shown = 0;
+                Out("  frames: " + f.Frames.Count + "  (out " + f.FramesOut + ", in " + f.FramesIn + ")");
+                int shownOut = 0, shownIn = 0, printed = 0;
                 foreach (var fr in f.Frames)
                 {
-                    if (shown++ > 3000) { Out("  ... the rest of this flow is in the capture"); break; }
+                    if (fr.FromClient) { if (shownOut >= 200) continue; shownOut++; }
+                    else { if (shownIn >= 200) continue; shownIn++; }
+                    printed++;
                     string line = string.Format("  #{0:0000} {1} {2,7:0.000}s len {3,-5} op 0x{4:x4} {5} {6}",
                         fr.Index, fr.FromClient ? "out" : "in ", fr.At, fr.Length, fr.Opcode,
                         fr.Encrypted ? (fr.Decrypted ? "dec " : "ENC ") : "    ", fr.PayloadHex(64) + Strings.In(fr.Payload));
@@ -729,6 +825,7 @@ namespace EsroRecord
                     }
                     else Out(line);
                 }
+                Out("  printed " + printed + " of " + f.Frames.Count + " frames");
             }
             Out("");
         }
@@ -758,6 +855,7 @@ namespace EsroRecord
             };
             foreach (var f in flows)
             {
+                if (!f.Detailed) continue;
                 var firsts = new Dictionary<ushort, SilkFrame>();
                 var counts = new Dictionary<ushort, int>();
                 foreach (var fr in f.Frames)
@@ -791,6 +889,7 @@ namespace EsroRecord
             var counts = new Dictionary<ushort, int>();
             var example = new Dictionary<ushort, SilkFrame>();
             foreach (var f in flows)
+                if (f.Detailed)
                 foreach (var fr in f.Frames)
                 {
                     counts[fr.Opcode] = counts.ContainsKey(fr.Opcode) ? counts[fr.Opcode] + 1 : 1;
