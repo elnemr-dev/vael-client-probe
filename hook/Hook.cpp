@@ -39,6 +39,8 @@ static unsigned int* g_p = NULL;
 static unsigned int* g_s = NULL;
 static int g_framesLogged = 0;
 
+static void LogLine(const char* fmt, ...);   // defined below; the key schedule block above it uses it
+
 // the cipher object the key schedule was last handed, and whether the tables we hold are keyed
 static unsigned int g_ctx = 0;
 static void* g_schedTramp = NULL;

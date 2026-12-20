@@ -87,7 +87,7 @@ namespace EsroHunt
         [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
-        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_SHOWWINDOW = 0x40;
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_SHOWWINDOW = 0x40;
 
         [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr param);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder name, int max);
@@ -137,6 +137,28 @@ namespace EsroHunt
             log("children (" + when + "): " + n + " child window(s). If nothing here covers the server list, that screen is drawn by the game and no click can reach it.");
         }
 
+        /// <summary>
+        /// The activation the build that worked used: restore the window, set it foreground, and
+        /// carry on. No AttachThreadInput, no TOPMOST, and no refusing to type afterwards - that
+        /// gate is what stopped the account going in when the window would not take focus.
+        /// </summary>
+        public static bool FocusPoll(IntPtr window, int limitMs, Action<string> log)
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < limitMs)
+            {
+                if (window == IntPtr.Zero) return false;
+                ShowWindow(window, 9);              // SW_RESTORE
+                SetForegroundWindow(window);
+                Thread.Sleep(250);
+                var front = GetForegroundWindow();
+                if (log != null) log("login: activated the window (foreground is 0x" + front.ToString("x") + ", client is 0x" + window.ToString("x") + ")");
+                if (front == window) return true;
+                Thread.Sleep(250);
+            }
+            return false;
+        }
+
         static void PostKey(IntPtr h, ushort vk)
         {
             PostMessage(h, WM_KEYDOWN, (IntPtr)vk, IntPtr.Zero);
@@ -169,6 +191,8 @@ namespace EsroHunt
 
             var edits = Edits(window);
             log(Stamp() + "login: " + edits.Count + " edit control(s) found in the window");
+
+            RECT was; GetWindowRect(window, out was);
             if (alreadyRunning)
             {
                 // this client was already running when the run started, so it may be past the login
@@ -178,33 +202,22 @@ namespace EsroHunt
             }
             else
             {
-                // real keystrokes only, with the window actually in front. The client keeps its own
-                // copy of what is typed and does not read the Edit controls, so posted text fills the
-                // box on screen and leaves the game's own state empty - it looked like success and
-                // was not. Posted text is kept as a fallback, tried only after keystrokes fail.
-                var how = ForceForeground(window);
-                Thread.Sleep(500);
-                log(Stamp() + "login: window brought forward for the account with " + how);
-                if (GetForegroundWindow() != window)
-                {
-                    ForceForeground(window);
-                    Thread.Sleep(600);
-                }
-                var front = GetForegroundWindow();
-                if (front != window)
-                {
-                    log(Stamp() + "login: foreground is still 0x" + front.ToString("x") + " and the client is 0x" + window.ToString("x") + " - not typing, because the keystrokes would land in the wrong window");
-                    return "the client window could not be made the foreground window, so the account was not typed";
-                }
-                log(Stamp() + "login: the foreground window is the client");
-                Type(s.Username);
-                Key(VK_TAB);
-                Type(s.Password);
-                Key(VK_RETURN);
-                log(Stamp() + "login: account and password typed as real keystrokes, enter sent. Nothing here says the client took them; the login connection is the only proof.");
+                // out of sight, not hidden: a hidden window cannot hold the foreground, and this
+                // client only takes real keystrokes. Moved off-screen it is still a normal visible
+                // window to Windows, so it can be activated and typed into.
+                SetWindowPos(window, IntPtr.Zero, -3000, -3000, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+                log(Stamp() + "login: moved the client off-screen to -3000,-3000 so it can be typed into without covering the screen");
 
-                // give the keystrokes a fair chance before the fallback: six seconds with no login
-                // connection means the client did not take them
+                bool gotFocus = FocusPoll(window, 8000, log);
+                log(Stamp() + "login: " + (gotFocus ? "the client is the foreground window" : "the client did not take the foreground; typing anyway, because that is what worked before"));
+                bool typed = Type(s.Username);
+                Key(VK_TAB);
+                typed &= Type(s.Password);
+                Key(VK_RETURN);
+                log(Stamp() + "login: account and password typed as real keystrokes (typed=" + typed + "). The login connection is the only proof the client took them.");
+
+                // give the keystrokes a fair chance: no login connection in 6 s means the client did
+                // not take them, and only then is anything else tried
                 var tried = Stopwatch.StartNew();
                 bool took = false;
                 while (tried.ElapsedMilliseconds < 6000)
@@ -212,15 +225,35 @@ namespace EsroHunt
                     if (Net.ConnectedTo(p.Id, s.LoginPort)) { took = true; break; }
                     Thread.Sleep(200);
                 }
-                if (!took && edits.Count >= 2)
+                if (took) log(Stamp() + "login: the login connection came up after the keystrokes, so the client took them");
+                else
                 {
-                    log(Stamp() + "login: the keystrokes did not bring the login connection up in 6 s, so posted text is tried as a fallback. The client may ignore it; that is what happened last time.");
-                    SendMessageW(edits[0], WM_SETTEXT, IntPtr.Zero, s.Username);
-                    SendMessageW(edits[1], WM_SETTEXT, IntPtr.Zero, s.Password);
-                    PostKey(edits[1], VK_RETURN);
-                    log(Stamp() + "login: posted the account and password into the edit controls and posted enter (fallback, unproven)");
+                    // fallback one: the window may have stopped taking input because it is off-screen,
+                    // so put it back where it was and type again
+                    log(Stamp() + "login: no login connection 6 s after the keystrokes. Putting the window back on screen and typing again.");
+                    SetWindowPos(window, IntPtr.Zero, was.Left, was.Top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW);
+                    FocusPoll(window, 5000, log);
+                    Type(s.Username);
+                    Key(VK_TAB);
+                    Type(s.Password);
+                    Key(VK_RETURN);
+                    var again = Stopwatch.StartNew();
+                    while (again.ElapsedMilliseconds < 6000)
+                    {
+                        if (Net.ConnectedTo(p.Id, s.LoginPort)) { took = true; break; }
+                        Thread.Sleep(200);
+                    }
+                    if (took) log(Stamp() + "login: the login connection came up after typing with the window back on screen");
+                    else if (edits.Count >= 2)
+                    {
+                        // fallback two: posted text. He reported the client ignores it, so this is
+                        // only ever a last try and the log says so.
+                        log(Stamp() + "login: still no login connection. Posting the account and password into the edit controls as a last try; the client is known to ignore this, so do not read a filled box as success.");
+                        SendMessageW(edits[0], WM_SETTEXT, IntPtr.Zero, s.Username);
+                        SendMessageW(edits[1], WM_SETTEXT, IntPtr.Zero, s.Password);
+                        PostKey(edits[1], VK_RETURN);
+                    }
                 }
-                else if (took) log(Stamp() + "login: the login connection came up after the keystrokes, so the client took them");
             }
 
             // the login connection: it appears when the client reaches the login server, and its
