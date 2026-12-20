@@ -45,8 +45,9 @@ static void LogLine(const char* fmt, ...);   // defined below; the key schedule 
 static unsigned int g_ctx = 0;
 static void* g_schedTramp = NULL;
 static int g_keyed = 0;
-static int g_ctxLogged = 0;
+static unsigned int g_ctxLogged = 0;
 static int g_keyedLogged = 0;
+static int g_selfAttempts = 0;
 
 /// Re-reads the live cipher's own P and S arrays from the object the key schedule wrote into.
 /// Returns true only when they are readable and no longer the constants, because reading a keyed
@@ -67,7 +68,11 @@ static bool RefreshTables()
         (mbi.Protect & PAGE_NOACCESS) || (mbi.Protect & PAGE_GUARD)) return false;
     if (p[0] == 0x243f6a88u) return false;        // still the constants: not keyed yet
     g_p = p; g_s = s;
-    g_keyed = 1;
+    if (!g_keyed)
+    {
+        g_keyed = 1;
+        g_selfAttempts = 0;                        // the self test now has real tables to try
+    }
     return true;
 }
 
@@ -263,7 +268,7 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
     hex[k] = 0;
     // the builder is proven on the client's own traffic: re-encrypt what we just decrypted and it
     // must be the same bytes that went over the wire
-    if (g_selfTested < 1 && len >= 10)
+    if (g_selfTested < 1 && len >= 10 && g_keyed)
     {
         BYTE rebuilt[512];
         int n2 = BuildFrame(plain, n, content, rebuilt);
@@ -277,11 +282,16 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
         }
         else
         {
-            LogLine("frame builder self test FAILED: rebuilt %d bytes, wire had %d, first difference at %d (rebuilt %02x%02x, wire %02x%02x)",
-                    n2, len - 2, diff,
+            g_selfAttempts++;
+            LogLine("frame builder self test try %d did not match: rebuilt %d bytes, wire had %d, first difference at %d (rebuilt %02x%02x, wire %02x%02x)",
+                    g_selfAttempts, n2, len - 2, diff,
                     n2 > 0 ? rebuilt[0] : 0, n2 > 1 ? rebuilt[1] : 0,
                     len > 2 ? b[2] : 0, len > 3 ? b[3] : 0);
-            g_selfTested = 1;
+            if (g_selfAttempts >= 3)
+            {
+                LogLine("frame builder self test FAILED after %d tries with the keyed tables; nothing will be sent", g_selfAttempts);
+                g_selfTested = 1;
+            }
         }
     }
     if (dir[0] == 's' && g_savedCount < MAXSAVED && n <= (int)sizeof(g_saved[0].plain) && len - 2 <= (int)sizeof(g_saved[0].wire))
@@ -551,11 +561,13 @@ static DWORD WINAPI TableWatch(LPVOID)
     for (int i = 0; i < 900; i++)
     {
         Sleep(2000);
-        if (g_ctx && !g_ctxLogged)
+        if (g_ctx && g_ctx != g_ctxLogged)
         {
-            g_ctxLogged = 1;
-            LogLine("key schedule ran: the cipher object is at 0x%08x, P at 0x%08x, S at 0x%08x",
-                    g_ctx, ((unsigned int*)g_ctx)[1], ((unsigned int*)g_ctx)[2]);
+            g_ctxLogged = g_ctx;
+            RefreshTables();
+            LogLine("key schedule ran: the cipher object is at 0x%08x, P at 0x%08x, S at 0x%08x, p[0]=0x%08x (%s)",
+                    g_ctx, ((unsigned int*)g_ctx)[1], ((unsigned int*)g_ctx)[2],
+                    g_keyed ? g_p[0] : 0u, g_keyed ? "keyed" : "still the constants");
         }
         if (RefreshTables() && !g_keyedLogged)
         {
@@ -564,7 +576,7 @@ static DWORD WINAPI TableWatch(LPVOID)
                     g_ctx, g_p[0], g_p[1], g_s[0], (unsigned)g_p, (unsigned)g_s);
         }
     }
-    if (!g_ctxLogged) LogLine("the key schedule was never called at 0x%08x; the cipher lives somewhere else", (unsigned)(GetModuleHandleA(NULL)) + RVA_SCHED);
+    if (!g_ctx) LogLine("the key schedule was never called at 0x%08x; the cipher lives somewhere else", (unsigned)(GetModuleHandleA(NULL)) + RVA_SCHED);
     else if (!g_keyedLogged) LogLine("the key schedule ran but the object it wrote never showed keyed tables; nothing was decrypted with it");
     return 0;
 }
