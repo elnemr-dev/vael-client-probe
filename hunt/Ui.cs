@@ -412,7 +412,7 @@ namespace EsroHunt
                     if (_client == null) { Program.Log("client: the exe was there but it would not start"); SetStatus("client failed"); return; }
                     Program.Log("client: started from " + root);
                     if (!_s.AutoLogin) { SetStatus("client up"); return; }
-                    var problem = Login.Sign(_client, _s, Program.Log);
+                    var problem = Login.Sign(_client, _s, _gateway, _agent, Program.Log);
                     if (problem != null) { Program.Log("login: stopped - " + problem); SetStatus("login stopped"); return; }
                     // the world is read from the traffic, never from the window title
                     for (int i = 0; i < 240 && _hunt != null && !_hunt.WorldReady; i++) Thread.Sleep(500);

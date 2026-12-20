@@ -119,55 +119,82 @@ namespace EsroHunt
         }
 
         /// <summary>
-        /// The whole chain: wait for the window, type the account, enter, then pick the character
-        /// and start. Every step is logged so a run that stops half way says where.
+        /// The whole chain, driven by what the client is doing rather than by fixed sleeps: every
+        /// step waits on a short poll and acts the moment the next screen is there. Each step is
+        /// logged with its time so a slow screen is visible instead of hidden behind a sleep.
         /// </summary>
-        public static string Sign(Process p, Settings s, Action<string> log)
+        internal static string Sign(Process p, Settings s, Hop gateway, Hop agent, Action<string> log)
         {
-            if (!Focus(p)) return "the client window never came up";
+            var clock = Stopwatch.StartNew();
+            string Stamp() { return "[" + clock.ElapsedMilliseconds + " ms] "; }
 
-            log("login: window is up, typing the account");
+            var focus = Stopwatch.StartNew();
+            if (!FocusPoll(p, 60000)) return "the client window never came up";
+            log(Stamp() + "login: window up after " + focus.ElapsedMilliseconds + " ms");
+
+            var typed = Stopwatch.StartNew();
             if (!Type(s.Username)) return "the account name could not be typed";
-            Thread.Sleep(250);
             Key(VK_TAB);
-            Thread.Sleep(200);
             if (!Type(s.Password)) return "the password could not be typed";
-            Thread.Sleep(250);
             Key(VK_RETURN);
+            log(Stamp() + "login: account and password entered in " + typed.ElapsedMilliseconds + " ms");
 
-            log("login: account entered, waiting for the character screen");
-            Thread.Sleep(Math.Max(3000, s.LoginWaitSeconds * 1000));
-
-            p.Refresh();
-            if (p.HasExited) return "the client closed after the login attempt";
-            var window = p.MainWindowHandle;
-            if (window == IntPtr.Zero) return "the client window went away after the login attempt";
-
-            SetForegroundWindow(window);
-            Thread.Sleep(600);
-
-            // the character screen takes the keyboard: the first character is already highlighted
-            // and enter starts the game with it, so nothing has to be clicked
-            if (s.ClickCharacter)
+            // the login server accepts the connection only once the account is through
+            var accept = Stopwatch.StartNew();
+            bool ok = false;
+            while (accept.ElapsedMilliseconds < (s.LoginWaitSeconds * 1000))
             {
-                log("login: clicking the character row and start (fallback path)");
-                Click(window, s.CharacterRow, 2);
-                Thread.Sleep(1200);
-                Click(window, s.StartButton, 1);
-                Thread.Sleep(800);
+                if (p.HasExited) return "the client closed after the login attempt";
+                if (gateway != null && gateway.ClientConnected && gateway.Ready) { ok = true; break; }
+                Thread.Sleep(100);
             }
-            else
-            {
-                log("login: pressing enter on the character screen");
-                SetForegroundWindow(window);
-                Thread.Sleep(600);
-                Key(VK_RETURN);
-                Thread.Sleep(1500);
-                Key(VK_RETURN);
-            }
-            log("login: done typing and pressing; whether we are in the world is read from the traffic");
+            if (!ok) return "the login server never took the account within " + s.LoginWaitSeconds + " s";
+            log(Stamp() + "login: the login server accepted the account after " + accept.ElapsedMilliseconds + " ms");
 
-            return null;
+            // the character screen: press enter the moment the game connection is not there yet,
+            // then watch for the game connection as the proof that the character went in
+            var pick = Stopwatch.StartNew();
+            int presses = 0;
+            while (pick.ElapsedMilliseconds < 20000)
+            {
+                if (p.HasExited) return "the client closed on the character screen";
+                if (agent != null && agent.ClientConnected)
+                {
+                    log(Stamp() + "login: the game connection came up after " + pick.ElapsedMilliseconds + " ms, " + presses + " enter press(es)");
+                    return null;
+                }
+                if (presses == 0 || pick.ElapsedMilliseconds > presses * 1500)
+                {
+                    Key(VK_RETURN);
+                    presses++;
+                    log(Stamp() + "login: pressed enter on the character screen (press " + presses + ")");
+                }
+                Thread.Sleep(100);
+            }
+            return "the character was never taken into the world within 20 s of the login";
+        }
+
+        static bool FocusPoll(Process p, int limitMs)
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < limitMs)
+            {
+                try
+                {
+                    p.Refresh();
+                    if (p.HasExited) return false;
+                    if (p.MainWindowHandle != IntPtr.Zero)
+                    {
+                        ShowWindow(p.MainWindowHandle, 9);
+                        SetForegroundWindow(p.MainWindowHandle);
+                        Thread.Sleep(250);
+                        return true;
+                    }
+                }
+                catch { return false; }
+                Thread.Sleep(100);
+            }
+            return false;
         }
     }
 }
