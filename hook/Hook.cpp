@@ -159,9 +159,9 @@ static int WSAAPI Hook_WSAConnect(SOCKET s, const struct sockaddr* name, int nam
 // A five byte patch at the front of the function, with the bytes it displaced moved into a
 // trampoline that jumps back. ws2_32's connect starts with mov edi,edi; push ebp; mov ebp,esp,
 // which is exactly five bytes, and that is checked before anything is written.
-static bool Install(void** target, void* detour, const char* name)
+static bool Install(void* fn, void* detour, void** real, const char* name)
 {
-    BYTE* p = (BYTE*)*target;
+    BYTE* p = (BYTE*)fn;
     if (!p) { LogLine("%s: no address", name); return false; }
     static const BYTE expect[5] = { 0x8B, 0xFF, 0x55, 0x8B, 0xEC };
     if (memcmp(p, expect, 5) != 0)
@@ -179,7 +179,7 @@ static bool Install(void** target, void* detour, const char* name)
     // the real function must be reachable through the trampoline BEFORE the patch goes in:
     // otherwise a thread that calls it in the microseconds after the patch calls a null pointer,
     // and that is a crash inside his client, not a hook
-    *target = tramp;
+    *real = tramp;          // reachable before the patch lands
     DWORD old = 0;
     if (!VirtualProtect(p, 8, PAGE_EXECUTE_READWRITE, &old)) { LogLine("%s: not writable", name); return false; }
     p[0] = 0xE9;
@@ -200,19 +200,12 @@ static DWORD WINAPI InstallThread(LPVOID)
     if (!ws) { LogLine("ws2_32.dll would not load"); return 0; }
     LogTables();
     FARPROC wsasend = GetProcAddress(ws, "WSASend");
-    if (wsasend) { void* pws = (void*)wsasend; if (Install(&pws, (void*)Hook_WSASend, "WSASend")) real_WSASend = (WSASend_t)pws; }
+    if (wsasend) Install((void*)wsasend, (void*)Hook_WSASend, (void**)&real_WSASend, "WSASend");
     FARPROC c = GetProcAddress(ws, "connect");
     FARPROC wc = GetProcAddress(ws, "WSAConnect");
-    void* pc = (void*)c;
-    void* pwc = (void*)wc;
-    bool ok1 = Install(&pc, (void*)Hook_connect, "connect");
-    real_connect = (connect_t)pc;
+    bool ok1 = Install((void*)c, (void*)Hook_connect, (void**)&real_connect, "connect");
     bool ok2 = false;
-    if (pwc)
-    {
-        ok2 = Install(&pwc, (void*)Hook_WSAConnect, "WSAConnect");
-        real_WSAConnect = (WSAConnect_t)pwc;
-    }
+    if (wc) ok2 = Install((void*)wc, (void*)Hook_WSAConnect, (void**)&real_WSAConnect, "WSAConnect");
     LogLine("hook installed: connect=%d WSAConnect=%d pid=%u", (int)ok1, (int)ok2, GetCurrentProcessId());
     return 0;
 }
