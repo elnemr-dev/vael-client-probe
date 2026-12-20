@@ -210,6 +210,17 @@ namespace EsroHunt
                       chain.StopReason.Contains("server list never arrived"), chain.StopReason);
             }
 
+            // the mouse: this build must contain no pointer control at all, and that is checkable
+            try
+            {
+                var self = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                var text = System.Text.Encoding.ASCII.GetString(System.IO.File.ReadAllBytes(self));
+                foreach (var banned in new[] { "mouse_event", "SetCursorPos", "MOUSEEVENTF_LEFTDOWN", "MOUSEEVENTF_LEFTUP", "MOUSEEVENTF_RIGHTDOWN" })
+                    Check("no pointer control: the exe does not reference " + banned, text.IndexOf(banned, StringComparison.Ordinal) < 0,
+                          text.IndexOf(banned, StringComparison.Ordinal) < 0 ? null : "it is referenced");
+            }
+            catch (Exception ex) { Check("no pointer control: the exe could be read", false, ex.Message); }
+
             Say("");
             Say(_failures == 0 ? "self test: all checks passed" : "self test: " + _failures + " check(s) failed");
             // a windowless exe has nowhere to print, so the verdict also goes to a file the runner reads

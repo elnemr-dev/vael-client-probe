@@ -26,7 +26,6 @@ namespace EsroHunt
         public bool AutoRelogin = true;
         public int ReloginSeconds = 60;
         public int LoginWaitSeconds = 12;
-        public bool ClickCharacter = false;
         public bool HideClient = false;
         public string Pin = "";
         public string HardwareId = "";
@@ -41,8 +40,6 @@ namespace EsroHunt
         // stops at the character screen and says so.
         public string CharacterFrame = "";
         public string EnterFrame = "";
-        public int ServerSelectDx = -36, ServerSelectDy = 161;   // from the centre of the client area
-        public int ServerRowDx = -108, ServerRowDy = -58;
 
         // attack preferences
         public bool SkipNearUnique = true;
@@ -63,12 +60,7 @@ namespace EsroHunt
         // training area script slots, in the order the bot cycles them
         public string Slots = "Select,Attack,Turn 1,Pickup";
 
-        // where the character row and the start button sit, as a fraction of the client window
-        public double CharacterRowX = 0.30, CharacterRowY = 0.34;
-        public double StartButtonX = 0.50, StartButtonY = 0.90;
-
-        public Login.ClickPoint CharacterRow { get { return new Login.ClickPoint(CharacterRowX, CharacterRowY); } }
-        public Login.ClickPoint StartButton { get { return new Login.ClickPoint(StartButtonX, StartButtonY); } }
+        // no click geometry is kept: this bot does not move the mouse at all
 
         public static string Dir
         {
@@ -126,7 +118,6 @@ namespace EsroHunt
             yield return Pair("AutoRelogin", AutoRelogin ? "1" : "0");
             yield return Pair("ReloginSeconds", ReloginSeconds.ToString());
             yield return Pair("LoginWaitSeconds", LoginWaitSeconds.ToString());
-            yield return Pair("ClickCharacter", ClickCharacter ? "1" : "0");
             yield return Pair("HideClient", HideClient ? "1" : "0");
             yield return Pair("Pin", Pin);
             yield return Pair("HardwareId", HardwareId);
@@ -134,10 +125,6 @@ namespace EsroHunt
             yield return Pair("EnterFrame", EnterFrame);
             yield return Pair("SelectFrame1", SelectFrame1);
             yield return Pair("SelectFrame2", SelectFrame2);
-            yield return Pair("ServerSelectDx", ServerSelectDx.ToString());
-            yield return Pair("ServerSelectDy", ServerSelectDy.ToString());
-            yield return Pair("ServerRowDx", ServerRowDx.ToString());
-            yield return Pair("ServerRowDy", ServerRowDy.ToString());
             yield return Pair("SkipNearUnique", SkipNearUnique ? "1" : "0");
             yield return Pair("Berserk", Berserk ? "1" : "0");
             yield return Pair("LureEnabled", LureEnabled ? "1" : "0");
@@ -151,10 +138,6 @@ namespace EsroHunt
             yield return Pair("UniqueList", UniqueList);
             yield return Pair("AttackPlayers", AttackPlayers ? "1" : "0");
             yield return Pair("Slots", Slots);
-            yield return Pair("CharacterRowX", CharacterRowX.ToString("0.####", CultureInfo.InvariantCulture));
-            yield return Pair("CharacterRowY", CharacterRowY.ToString("0.####", CultureInfo.InvariantCulture));
-            yield return Pair("StartButtonX", StartButtonX.ToString("0.####", CultureInfo.InvariantCulture));
-            yield return Pair("StartButtonY", StartButtonY.ToString("0.####", CultureInfo.InvariantCulture));
         }
 
         static KeyValuePair<string, string> Pair(string k, string v) { return new KeyValuePair<string, string>(k, v ?? ""); }
@@ -175,7 +158,6 @@ namespace EsroHunt
                 case "AutoRelogin": AutoRelogin = Flag(v, AutoRelogin); break;
                 case "ReloginSeconds": ReloginSeconds = Int(v, ReloginSeconds); break;
                 case "LoginWaitSeconds": LoginWaitSeconds = Int(v, LoginWaitSeconds); break;
-                case "ClickCharacter": ClickCharacter = Flag(v, ClickCharacter); break;
                 case "HideClient": HideClient = Flag(v, HideClient); break;
                 case "Pin": Pin = v; break;
                 case "HardwareId": HardwareId = v; break;
@@ -183,10 +165,6 @@ namespace EsroHunt
                 case "EnterFrame": EnterFrame = v; break;
                 case "SelectFrame1": SelectFrame1 = v; break;
                 case "SelectFrame2": SelectFrame2 = v; break;
-                case "ServerSelectDx": ServerSelectDx = Int(v, ServerSelectDx); break;
-                case "ServerSelectDy": ServerSelectDy = Int(v, ServerSelectDy); break;
-                case "ServerRowDx": ServerRowDx = Int(v, ServerRowDx); break;
-                case "ServerRowDy": ServerRowDy = Int(v, ServerRowDy); break;
                 case "SkipNearUnique": SkipNearUnique = Flag(v, SkipNearUnique); break;
                 case "Berserk": Berserk = Flag(v, Berserk); break;
                 case "LureEnabled": LureEnabled = Flag(v, LureEnabled); break;
@@ -200,10 +178,6 @@ namespace EsroHunt
                 case "UniqueList": UniqueList = v; break;
                 case "AttackPlayers": AttackPlayers = Flag(v, AttackPlayers); break;
                 case "Slots": Slots = v; break;
-                case "CharacterRowX": CharacterRowX = Dbl(v, CharacterRowX); break;
-                case "CharacterRowY": CharacterRowY = Dbl(v, CharacterRowY); break;
-                case "StartButtonX": StartButtonX = Dbl(v, StartButtonX); break;
-                case "StartButtonY": StartButtonY = Dbl(v, StartButtonY); break;
             }
         }
 

@@ -56,30 +56,7 @@ namespace EsroHunt
         /// dialogs at a fixed size and centres them, so pixels transfer between resolutions and
         /// fractions do not.
         /// </summary>
-        public static bool ClickOffset(IntPtr window, int dx, int dy, int times, Action<string> log)
-        {
-            RECT wr, cr;
-            if (!GetWindowRect(window, out wr) || !GetClientRect(window, out cr)) return false;
-            int cx = cr.Right / 2 + dx, cy = cr.Bottom / 2 + dy;
-            var pt = new POINT { X = cx, Y = cy };
-            if (!ClientToScreen(window, ref pt)) return false;
-            if (log != null)
-                log("click: client area " + cr.Right + "x" + cr.Bottom + ", centre " + (cr.Right / 2) + "," + (cr.Bottom / 2) +
-                    " + offset " + dx + "," + dy + " = client " + cx + "," + cy + " = screen " + pt.X + "," + pt.Y);
-            if (!SetCursorPos(pt.X, pt.Y)) return false;
-            Thread.Sleep(180);
-            for (int i = 0; i < times; i++)
-            {
-                mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, IntPtr.Zero);
-                Thread.Sleep(70);
-                mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, IntPtr.Zero);
-                Thread.Sleep(140);
-            }
-            return true;
-        }
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
-        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-        [DllImport("user32.dll")] static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
         [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -314,8 +291,9 @@ namespace EsroHunt
             }
             else
             {
-                ClickOffset(window, s.ServerSelectDx, s.ServerSelectDy, 1, log);
-                log(Stamp() + "login: clicked Select at " + s.ServerSelectDx + "," + s.ServerSelectDy + " from the centre of the client area (no select frames are set)");
+                // no click, ever. if the frame is not known the only honest thing is to ask him.
+                log(Stamp() + "login: no select frame is set, and this bot does not touch the mouse. Click Select yourself once, and the hook will record the frame for the next run.");
+                return "the server select needs one click from him: no select frame is set and this bot does not move the mouse";
             }
 
             bool inWorld = false;
@@ -324,24 +302,16 @@ namespace EsroHunt
                 if (p.HasExited) return "the client closed during the login chain";
                 if (Net.ConnectedTo(p.Id, s.GamePort)) { inWorld = true; break; }
 
-                // 2. the row itself, double clicked
+                // 2. no click: say so once, then leave the mouse alone
                 if (presses == 0 && pick.ElapsedMilliseconds > 5000)
                 {
-                    ClickOffset(window, s.ServerRowDx, s.ServerRowDy, 2, log);
                     presses++;
-                    log(Stamp() + "login: no game connection yet; double clicked the server row at " + s.ServerRowDx + "," + s.ServerRowDy + " from the centre");
-                }
-                // 3. the button again
-                else if (presses == 1 && pick.ElapsedMilliseconds > 11000)
-                {
-                    ClickOffset(window, s.ServerSelectDx, s.ServerSelectDy, 1, log);
-                    presses++;
-                    log(Stamp() + "login: clicked Select a second time");
+                    log(Stamp() + "login: no game connection yet. This bot does not move the mouse, so if the server still needs a click it has to come from you.");
                 }
                 // 4. the PIN, if one is set: it is typed only after the server is chosen and only
                 //    when the game connection still has not come up, because that is when the client
                 //    is sitting on whatever screen comes next
-                else if (presses == 2 && pick.ElapsedMilliseconds > 17000)
+                else if (presses == 1 && pick.ElapsedMilliseconds > 17000)
                 {
                     if (!string.IsNullOrEmpty(s.Pin))
                     {
@@ -353,7 +323,7 @@ namespace EsroHunt
                     presses++;
                 }
                 // 5. tab and enter, as a last try
-                else if (presses == 3 && pick.ElapsedMilliseconds > 23000)
+                else if (presses == 2 && pick.ElapsedMilliseconds > 23000)
                 {
                     Key(VK_TAB);
                     Thread.Sleep(200);
@@ -361,7 +331,7 @@ namespace EsroHunt
                     presses++;
                     log(Stamp() + "login: tab then enter sent as the last attempt");
                 }
-                else if (presses == 4 && pick.ElapsedMilliseconds > 30000)
+                else if (presses == 3 && pick.ElapsedMilliseconds > 30000)
                 {
                     Key(VK_RETURN);
                     presses++;
@@ -413,18 +383,13 @@ namespace EsroHunt
         struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
 
         [StructLayout(LayoutKind.Sequential)]
+        // present only so INPUT has the size SendInput requires. Nothing ever fills it and no mouse
+        // event is ever sent: this bot does not move or click the pointer at all.
         struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
 
         const uint KEYEVENTF_UNICODE = 0x0004, KEYEVENTF_KEYUP = 0x0002;
-        const uint MOUSEEVENTF_LEFTDOWN = 0x0002, MOUSEEVENTF_LEFTUP = 0x0004;
 
         /// <summary>Where the character row and the start button sit, as a fraction of the window.</summary>
-        public class ClickPoint
-        {
-            public double X = 0.5, Y = 0.5;
-            public ClickPoint() { }
-            public ClickPoint(double x, double y) { X = x; Y = y; }
-        }
 
         public static bool Type(string text)
         {
@@ -458,27 +423,6 @@ namespace EsroHunt
         /// so using it shifts every click down by tens of pixels. The move is sent before the
         /// button, because some clients ignore a click that arrives without one.
         /// </summary>
-        public static bool Click(IntPtr window, ClickPoint at, int times = 1, Action<string> log = null)
-        {
-            RECT wr, cr;
-            if (!GetWindowRect(window, out wr) || !GetClientRect(window, out cr)) return false;
-            var pt = new POINT { X = (int)(cr.Right * at.X), Y = (int)(cr.Bottom * at.Y) };
-            if (!ClientToScreen(window, ref pt)) return false;
-            if (log != null)
-                log("click: client area " + cr.Right + "x" + cr.Bottom + ", window " + (wr.Right - wr.Left) + "x" + (wr.Bottom - wr.Top) +
-                    " at " + wr.Left + "," + wr.Top + " - fraction " + at.X.ToString("0.###") + "," + at.Y.ToString("0.###") +
-                    " is screen " + pt.X + "," + pt.Y);
-            if (!SetCursorPos(pt.X, pt.Y)) return false;
-            Thread.Sleep(180);
-            for (int i = 0; i < times; i++)
-            {
-                mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, IntPtr.Zero);
-                Thread.Sleep(70);
-                mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, IntPtr.Zero);
-                Thread.Sleep(140);
-            }
-            return true;
-        }
 
         /// <summary>
         /// Brings the client forward even when another process owns the foreground. Windows refuses
