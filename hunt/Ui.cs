@@ -80,6 +80,7 @@ namespace EsroHunt
 
             Program.OnLog += Append;
             Program.Log("window ready, version " + Program.Version + ", settings loaded from " + Settings.FilePath);
+            Program.Log("layout: " + DescribeLayout());
             FormClosing += delegate
             {
                 SaveSettings();
@@ -187,6 +188,18 @@ namespace EsroHunt
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+        string DescribeLayout()
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (Control c in Controls)
+            {
+                var b = c.Bounds;
+                var name = c is MenuStrip ? "menu" : c is Panel && c.Dock == DockStyle.Fill ? "body" : c.GetType().Name + "/" + c.Dock;
+                parts.Add(name + " " + b.Width + "x" + b.Height + " at " + b.X + "," + b.Y);
+            }
+            return string.Join(" | ", parts.ToArray());
+        }
 
         void BuildToolbar()
         {
