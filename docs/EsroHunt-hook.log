@@ -1,6 +1,6 @@
-12:25:22 the table address is not readable in this module; leaving the cipher alone
-12:25:22 WSASend: hooked
-12:25:22 connect: hooked
-12:25:22 WSAConnect: hooked
-12:25:22 hook installed: connect=1 WSAConnect=1 pid=7420
-12:25:22 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
+12:30:32 the table address is not readable in this module; leaving the cipher alone
+12:30:32 WSASend: hooked
+12:30:32 connect: hooked
+12:30:32 WSAConnect: hooked
+12:30:32 hook installed: connect=1 WSAConnect=1 pid=6860
+12:30:32 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
