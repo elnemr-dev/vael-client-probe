@@ -140,12 +140,14 @@ static int g_selfTested = 0;
 /// Builds a frame exactly the way the client does: the length with the encrypted flag, the blocks
 /// encrypted with the client's own tables. Proven by re-encrypting a frame the client itself just
 /// sent and comparing the bytes; nothing is sent from here until that matches.
-static int BuildFrame(BYTE* plain, int plainLen, BYTE* out)
+static int BuildFrame(BYTE* plain, int plainLen, int content, BYTE* out)
 {
-    int content = plainLen - 4;                       // opcode, count, crc are not part of the length
+    // content is the length field the client itself would write: the plaintext length minus the
+    // opcode, count and crc, with 0x8000 set because the frame is encrypted. It is passed in
+    // rather than assumed, because the wire frame's own header is the only honest source for it.
     int padded = ((plainLen + 7) / 8) * 8;
     BYTE buf[512];
-    if (padded > (int)sizeof(buf)) return 0;
+    if (padded > (int)sizeof(buf) || content < 0 || content > 0x7fff) return 0;
     memcpy(buf, plain, plainLen);
     memset(buf + plainLen, 0, padded - plainLen);
     out[0] = (BYTE)((content | 0x8000) & 0xff);
@@ -190,8 +192,10 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
     if (g_selfTested < 1 && len >= 10)
     {
         BYTE rebuilt[512];
-        int n2 = BuildFrame(plain, n, rebuilt);
-        if (n2 == len - 2 && memcmp(rebuilt, b + 2, n2) == 0)
+        int n2 = BuildFrame(plain, n, content, rebuilt);
+        int diff = -1;
+        if (n2 == len - 2) for (int i = 0; i < n2; i++) if (rebuilt[i] != b[2 + i]) { diff = i; break; }
+        if (n2 == len - 2 && diff < 0)
         {
             LogLine("frame builder self test: re-encrypting op=0x%04x gives the same %d bytes that were on the wire", op, n2);
             g_selfTested = 1;
@@ -199,8 +203,10 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
         }
         else
         {
-            LogLine("frame builder self test FAILED: rebuilt %d bytes, wire had %d, first difference at %d",
-                    n2, len - 2, n2 > 0 ? 0 : -1);
+            LogLine("frame builder self test FAILED: rebuilt %d bytes, wire had %d, first difference at %d (rebuilt %02x%02x, wire %02x%02x)",
+                    n2, len - 2, diff,
+                    n2 > 0 ? rebuilt[0] : 0, n2 > 1 ? rebuilt[1] : 0,
+                    len > 2 ? b[2] : 0, len > 3 ? b[3] : 0);
             g_selfTested = 1;
         }
     }
@@ -313,7 +319,7 @@ static void HandleCommand(char* line)
         if (tn > 0) memcpy(plain + 2, tail, tn);
         int plainLen = 2 + tn;
         BYTE frame[272];
-        int fl = BuildFrame(plain, plainLen, frame);
+        int fl = BuildFrame(plain, plainLen, plainLen - 4, frame);
         char hex[3 * 300 + 1]; HexOut(frame + 2, fl > 2 ? fl - 2 : 0, hex, sizeof(hex));
         if (fl <= 0) { LogLine("command: op=0x%04x would not build", op); return; }
 
