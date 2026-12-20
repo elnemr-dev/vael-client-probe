@@ -204,6 +204,14 @@ else {
 }
 
 Say "=== done ==="
+# the chain self test: a mock server that speaks the frame format, run inside the built exe
+$stFile = Join-Path $env:TEMP 'EsroHunt-selftest.txt'
+if (Test-Path $stFile) { Remove-Item $stFile -Force }
+$st = Start-Process -FilePath $exe -ArgumentList '--selftest' -Wait -PassThru
+$stText = if (Test-Path $stFile) { Get-Content $stFile -Raw } else { "the self test wrote no result file" }
+$out += "`n--- chain self test (exit $($st.ExitCode)) ---`n" + $stText
+Copy-Item $stFile docs\selftest.txt -Force -ErrorAction SilentlyContinue
+
 $out | Set-Content "$evidence\smoke.txt"
 New-Item -ItemType Directory -Force -Path docs | Out-Null
 Copy-Item "$evidence\smoke.txt" docs\ -Force
