@@ -198,3 +198,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # touched to trigger the smoke run for the section-button build
 
 # trigger: menu build
+
+# trigger: opens on General

@@ -66,6 +66,12 @@ namespace EsroHunt
             BuildLeft();
             LoadFromSettings();
             WireAutoSave();
+            // land on the fields he has to fill in first when the client folder is not usable yet
+            if (Program.FindClientRoot(_s.ClientRoot) == null)
+            {
+                ShowPage(3);
+                Program.Log("the client folder '" + _s.ClientRoot + "' has no SRO_Client_VTX.exe in it, so the window opens on General. Set the folder, then Save.");
+            }
 
             Program.OnLog += Append;
             Program.Log("window ready, version " + Program.Version + ", settings loaded from " + Settings.FilePath);
