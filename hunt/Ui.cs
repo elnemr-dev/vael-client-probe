@@ -36,7 +36,7 @@ namespace EsroHunt
         TextBox _slots;
 
         // general
-        TextBox _clientRoot, _loginHost, _serverIp, _username, _password, _character;
+        TextBox _clientRoot, _loginHost, _serverIp, _username, _password, _character, _pin;
         NumericUpDown _loginPort, _gamePort, _relogin, _loginWait;
         CheckBox _autoLogin, _autoRelogin;
 
@@ -425,6 +425,7 @@ namespace EsroHunt
             _gamePort = new NumericUpDown { Left = 130, Top = 78, Width = 70, Maximum = 65535, BackColor = Color.FromArgb(44, 48, 54), ForeColor = Color.Gainsboro };
             _username = new TextBox { Left = 130, Top = 112, Width = 200, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _password = new TextBox { Left = 130, Top = 142, Width = 200, UseSystemPasswordChar = true, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
+            _pin = new TextBox { Left = 380, Top = 172, Width = 120, UseSystemPasswordChar = true, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _character = new TextBox { Left = 130, Top = 172, Width = 200, BackColor = Color.FromArgb(24, 26, 30), ForeColor = Color.Gainsboro, BorderStyle = BorderStyle.FixedSingle };
             _autoLogin = C("Log the character in automatically when the client starts", 16, 206);
             _autoRelogin = C("Restart the client and log back in when the connection drops", 16, 232);
@@ -448,6 +449,7 @@ namespace EsroHunt
             p.Controls.Add(L("Account", 16, 114)); p.Controls.Add(_username);
             p.Controls.Add(L("Password", 16, 144)); p.Controls.Add(_password);
             p.Controls.Add(L("Character", 16, 174)); p.Controls.Add(_character);
+            p.Controls.Add(L("PIN (optional)", 290, 174)); p.Controls.Add(_pin);
             p.Controls.Add(_autoLogin); p.Controls.Add(_autoRelogin);
             p.Controls.Add(L("Seconds to wait after the login before picking the character", 16, 258)); p.Controls.Add(_relogin);
             p.Controls.Add(L("Seconds to wait for the character screen", 16, 288)); p.Controls.Add(_loginWait);
@@ -482,7 +484,7 @@ namespace EsroHunt
             _slots.Text = _s.Slots;
             _clientRoot.Text = _s.ClientRoot; _loginHost.Text = _s.LoginHost;
             _loginPort.Value = _s.LoginPort; _gamePort.Value = _s.GamePort; _serverIp.Text = _s.ServerIp;
-            _username.Text = _s.Username; _password.Text = _s.Password; _character.Text = _s.Character;
+            _username.Text = _s.Username; _password.Text = _s.Password; _character.Text = _s.Character; _pin.Text = _s.Pin;
             _autoLogin.Checked = _s.AutoLogin; _autoRelogin.Checked = _s.AutoRelogin;
             _relogin.Value = Math.Max(5, Math.Min(3600, _s.ReloginSeconds));
             _loginWait.Value = Math.Max(3, Math.Min(120, _s.LoginWaitSeconds));
@@ -502,7 +504,7 @@ namespace EsroHunt
             _s.Slots = _slots.Text;
             _s.ClientRoot = _clientRoot.Text.Trim(); _s.LoginHost = _loginHost.Text.Trim();
             _s.LoginPort = (int)_loginPort.Value; _s.GamePort = (int)_gamePort.Value; _s.ServerIp = _serverIp.Text.Trim();
-            _s.Username = _username.Text.Trim(); _s.Password = _password.Text; _s.Character = _character.Text.Trim();
+            _s.Username = _username.Text.Trim(); _s.Password = _password.Text; _s.Character = _character.Text.Trim(); _s.Pin = _pin.Text;
             _s.AutoLogin = _autoLogin.Checked; _s.AutoRelogin = _autoRelogin.Checked;
             _s.ReloginSeconds = (int)_relogin.Value; _s.LoginWaitSeconds = (int)_loginWait.Value;
             _s.Save();

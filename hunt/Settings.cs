@@ -28,6 +28,9 @@ namespace EsroHunt
         public int LoginWaitSeconds = 12;
         public bool ClickCharacter = false;
         public bool HideClient = false;
+        public string Pin = "";
+        public double ServerSelectX = 0.472, ServerSelectY = 0.723;
+        public double ServerRowX = 0.415, ServerRowY = 0.419;
 
         // attack preferences
         public bool SkipNearUnique = true;
@@ -113,6 +116,11 @@ namespace EsroHunt
             yield return Pair("LoginWaitSeconds", LoginWaitSeconds.ToString());
             yield return Pair("ClickCharacter", ClickCharacter ? "1" : "0");
             yield return Pair("HideClient", HideClient ? "1" : "0");
+            yield return Pair("Pin", Pin);
+            yield return Pair("ServerSelectX", ServerSelectX.ToString("0.####", CultureInfo.InvariantCulture));
+            yield return Pair("ServerSelectY", ServerSelectY.ToString("0.####", CultureInfo.InvariantCulture));
+            yield return Pair("ServerRowX", ServerRowX.ToString("0.####", CultureInfo.InvariantCulture));
+            yield return Pair("ServerRowY", ServerRowY.ToString("0.####", CultureInfo.InvariantCulture));
             yield return Pair("SkipNearUnique", SkipNearUnique ? "1" : "0");
             yield return Pair("Berserk", Berserk ? "1" : "0");
             yield return Pair("LureEnabled", LureEnabled ? "1" : "0");
@@ -152,6 +160,11 @@ namespace EsroHunt
                 case "LoginWaitSeconds": LoginWaitSeconds = Int(v, LoginWaitSeconds); break;
                 case "ClickCharacter": ClickCharacter = Flag(v, ClickCharacter); break;
                 case "HideClient": HideClient = Flag(v, HideClient); break;
+                case "Pin": Pin = v; break;
+                case "ServerSelectX": ServerSelectX = Dbl(v, ServerSelectX); break;
+                case "ServerSelectY": ServerSelectY = Dbl(v, ServerSelectY); break;
+                case "ServerRowX": ServerRowX = Dbl(v, ServerRowX); break;
+                case "ServerRowY": ServerRowY = Dbl(v, ServerRowY); break;
                 case "SkipNearUnique": SkipNearUnique = Flag(v, SkipNearUnique); break;
                 case "Berserk": Berserk = Flag(v, Berserk); break;
                 case "LureEnabled": LureEnabled = Flag(v, LureEnabled); break;

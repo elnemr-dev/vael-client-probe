@@ -244,3 +244,5 @@ if (Test-Path "$evidence\hunt-general.png") { Copy-Item "$evidence\hunt-general.
 # trigger: observer only
 
 # trigger: traffic-based screen detection
+
+# trigger: server select and pin

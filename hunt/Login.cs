@@ -103,31 +103,85 @@ namespace EsroHunt
             if (!sawLogin) return "the client never opened a connection to the login server on port " + s.LoginPort + " - the login did not get past the client itself";
             log(Stamp() + "login: the login connection to port " + s.LoginPort + " is up after " + accept.ElapsedMilliseconds + " ms");
 
+            // the server select dialog sits between the accepted account and the character screen.
+            // It takes a real click, not an enter, so the steps below are tried in order and each
+            // one says whether it worked.
+            Thread.Sleep(900);
             var pick = Stopwatch.StartNew();
             int presses = 0;
             bool focused = false;
-            while (pick.ElapsedMilliseconds < 30000)
+
+            Action<string> bringForward = delegate(string why)
             {
-                if (p.HasExited) return "the client closed on the character screen";
-                if (Net.ConnectedTo(p.Id, s.GamePort))
+                if (focused) return;
+                var how = ForceForeground(window);
+                focused = true;
+                log(Stamp() + "login: window brought forward for " + why + " with " + how);
+                Thread.Sleep(400);
+            };
+
+            // 1. the Select button on the server dialog
+            bringForward("the server select");
+            var selectPoint = new ClickPoint(s.ServerSelectX, s.ServerSelectY);
+            Click(window, selectPoint, 1);
+            log(Stamp() + "login: clicked Select at " + s.ServerSelectX.ToString("0.###") + "," + s.ServerSelectY.ToString("0.###") + " of the window");
+
+            bool inWorld = false;
+            while (pick.ElapsedMilliseconds < 45000)
+            {
+                if (p.HasExited) return "the client closed during the login chain";
+                if (Net.ConnectedTo(p.Id, s.GamePort)) { inWorld = true; break; }
+
+                // 2. the row itself, double clicked
+                if (presses == 0 && pick.ElapsedMilliseconds > 5000)
                 {
-                    log(Stamp() + "login: the game connection to port " + s.GamePort + " is up after " + pick.ElapsedMilliseconds + " ms, " + presses + " enter press(es)");
-                    return null;
+                    var row = new ClickPoint(s.ServerRowX, s.ServerRowY);
+                    Click(window, row, 2);
+                    presses++;
+                    log(Stamp() + "login: no game connection yet; double clicked the server row at " + s.ServerRowX.ToString("0.###") + "," + s.ServerRowY.ToString("0.###"));
                 }
-                if (presses == 0 || pick.ElapsedMilliseconds > presses * 4000)
+                // 3. the button again
+                else if (presses == 1 && pick.ElapsedMilliseconds > 11000)
                 {
-                    if (!focused)
+                    Click(window, selectPoint, 1);
+                    presses++;
+                    log(Stamp() + "login: clicked Select a second time");
+                }
+                // 4. the PIN, if one is set: it is typed only after the server is chosen and only
+                //    when the game connection still has not come up, because that is when the client
+                //    is sitting on whatever screen comes next
+                else if (presses == 2 && pick.ElapsedMilliseconds > 17000)
+                {
+                    if (!string.IsNullOrEmpty(s.Pin))
                     {
-                        var how = ForceForeground(window);
-                        focused = true;
-                        log(Stamp() + "login: window brought forward with " + how);
-                        Thread.Sleep(400);
+                        Type(s.Pin);
+                        Key(VK_RETURN);
+                        log(Stamp() + "login: the game connection still is not up, so the PIN was typed and enter sent");
                     }
+                    else log(Stamp() + "login: the game connection still is not up; no PIN is set, so nothing was typed");
+                    presses++;
+                }
+                // 5. tab and enter, as a last try
+                else if (presses == 3 && pick.ElapsedMilliseconds > 23000)
+                {
+                    Key(VK_TAB);
+                    Thread.Sleep(200);
                     Key(VK_RETURN);
                     presses++;
-                    log(Stamp() + "login: real enter sent for the character screen (press " + presses + ")");
+                    log(Stamp() + "login: tab then enter sent as the last attempt");
+                }
+                else if (presses == 4 && pick.ElapsedMilliseconds > 30000)
+                {
+                    Key(VK_RETURN);
+                    presses++;
+                    log(Stamp() + "login: enter sent again");
                 }
                 Thread.Sleep(100);
+            }
+            if (inWorld)
+            {
+                log(Stamp() + "login: the game connection to port " + s.GamePort + " is up after " + pick.ElapsedMilliseconds + " ms");
+                return null;
             }
             return "the character screen never took us into the world: the login connection was up but no game connection appeared on port " + s.GamePort;
         }
