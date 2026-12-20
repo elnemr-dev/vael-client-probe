@@ -122,7 +122,7 @@ namespace EsroHunt
         /// works whether or not the window is in front or even visible. Every step says which
         /// mechanism it used, because that is what tells us where to look when it fails.
         /// </summary>
-        internal static string SignBackground(Process p, Settings s, Hop gateway, Hop agent, Action<string> log)
+        internal static string SignBackground(Process p, Settings s, Hop gateway, Hop agent, Action<string> log, bool alreadyRunning = false)
         {
             var clock = Stopwatch.StartNew();
             string Stamp() { return "[" + clock.ElapsedMilliseconds + " ms] "; }
@@ -142,7 +142,14 @@ namespace EsroHunt
 
             var edits = Edits(window);
             log(Stamp() + "login: " + edits.Count + " edit control(s) found in the window");
-            if (edits.Count >= 2)
+            if (alreadyRunning)
+            {
+                // this client was already running when the run started, so it may be past the login
+                // screen. typing his password into a session we cannot see could put it in game chat,
+                // so it is not typed at all; the chain goes straight to choosing the server.
+                log(Stamp() + "login: this client was already running with our hook, so the account and password are NOT typed again. If it is sitting at the login screen, close it and start a new run.");
+            }
+            else if (edits.Count >= 2)
             {
                 SendMessageW(edits[0], WM_SETTEXT, IntPtr.Zero, s.Username);
                 SendMessageW(edits[1], WM_SETTEXT, IntPtr.Zero, s.Password);

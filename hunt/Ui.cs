@@ -623,7 +623,7 @@ namespace EsroHunt
                     }
                     Program.Log("client: started from " + root);
                     if (!_s.AutoLogin) { SetStatus("client up"); return; }
-                    var problem = Login.SignBackground(_client, _s, _gateway, _agent, Program.Log);
+                    var problem = Login.SignBackground(_client, _s, _gateway, _agent, Program.Log, Program.LastLaunchReused);
                     if (problem != null) { Program.Log("login: stopped - " + problem); SetStatus("login stopped"); return; }
                     // the world is read from the traffic, never from the window title
                     for (int i = 0; i < 240 && _hunt != null && !_hunt.WorldReady; i++) Thread.Sleep(500);

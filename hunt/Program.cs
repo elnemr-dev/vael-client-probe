@@ -92,38 +92,161 @@ namespace EsroHunt
             catch (Exception ex) { Log("resources: " + ex.Message); }
         }
 
-        public static string Unpack(string name)
+        /// <summary>
+        /// Unpacks one file that travels inside this exe, under a name that is unique to this run.
+        /// A client from an earlier run still has the previous Hook.dll mapped and Windows will not
+        /// let it be overwritten, so every run gets its own file and old ones are swept when they are
+        /// free. A name that cannot be written and a resource that is not there are reported as the
+        /// two different failures they are.
+        /// </summary>
+        public static string Unpack(string name, out string why)
         {
+            why = null;
+            var asm = System.Reflection.Assembly.GetExecutingAssembly();
+            var resource = "EsroHunt." + name;
+            var stream = asm.GetManifestResourceStream(resource);
+            if (stream == null)
+            {
+                why = "the " + name + " resource is not inside this exe at all";
+                Log("injection: " + why);
+                return null;
+            }
+            string target = null;
             try
             {
                 var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EsroHunt");
                 Directory.CreateDirectory(dir);
-                var target = Path.Combine(dir, name);
-                var asm = System.Reflection.Assembly.GetExecutingAssembly();
-                var resource = "EsroHunt." + name;
-                using (var stream = asm.GetManifestResourceStream(resource))
-                {
-                    if (stream == null) { Log("injection: " + name + " is not inside this exe"); return null; }
-                    using (var file = File.Create(target)) stream.CopyTo(file);
-                }
+                string tag = Guid.NewGuid().ToString("N").Substring(0, 8);
+                target = Path.Combine(dir, Path.GetFileNameWithoutExtension(name) + "_" + tag + Path.GetExtension(name));
+                using (stream)
+                using (var file = File.Create(target))
+                    stream.CopyTo(file);
+                Log("injection: unpacked " + name + " (" + new FileInfo(target).Length + " bytes) to " + target);
                 return target;
             }
-            catch (Exception ex) { Log("injection: " + name + " could not be unpacked: " + ex.Message); return null; }
+            catch (Exception ex)
+            {
+                why = name + " could not be written to " + (target ?? "its folder") + ": " + ex.GetType().Name + ": " + ex.Message;
+                Log("injection: " + why);
+                return null;
+            }
+        }
+
+        /// <summary>Deletes hook files left by earlier runs, and says which ones were still in use.</summary>
+        public static void SweepOldHookFiles()
+        {
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EsroHunt");
+                if (!Directory.Exists(dir)) return;
+                int removed = 0, locked = 0;
+                foreach (var f in Directory.GetFiles(dir, "Hook*.dll"))
+                {
+                    try { File.Delete(f); removed++; }
+                    catch { locked++; }
+                }
+                foreach (var f in Directory.GetFiles(dir, "EsroHuntInjector*.exe"))
+                {
+                    try { File.Delete(f); removed++; }
+                    catch { locked++; }
+                }
+                Log("injection: swept " + removed + " old hook file(s); " + locked + " could not be deleted because a process still has them open");
+            }
+            catch (Exception ex) { Log("injection: sweeping old hook files failed: " + ex.Message); }
+        }
+
+        /// <summary>Every client process that is running right now, by pid.</summary>
+        public static List<int> RunningClients()
+        {
+            var pids = new List<int>();
+            try
+            {
+                foreach (var p in Process.GetProcesses())
+                {
+                    try
+                    {
+                        string n = p.ProcessName;
+                        if (n.Equals("sro_client", StringComparison.OrdinalIgnoreCase) ||
+                            n.Equals("SRO_Client", StringComparison.OrdinalIgnoreCase) ||
+                            n.Equals("SRO_Client_VTX", StringComparison.OrdinalIgnoreCase))
+                            pids.Add(p.Id);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return pids;
+        }
+
+        /// <summary>The pid the hook itself last reported, read out of hook.log. Zero when there is none.</summary>
+        public static int HookedPidFromLog()
+        {
+            try
+            {
+                var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EsroHunt", "hook.log");
+                if (!File.Exists(path)) return 0;
+                int pid = 0;
+                foreach (var line in File.ReadAllLines(path))
+                {
+                    var m = Regex.Match(line, "hook thread running: pid (\\d+)");
+                    if (m.Success) { int v; if (int.TryParse(m.Groups[1].Value, out v)) pid = v; }
+                }
+                return pid;
+            }
+            catch { return 0; }
         }
 
         /// <summary>Starts the client through the injector, so the hook is inside it from the first byte.</summary>
+        /// <summary>True when this start reused a client that was already running with our hook.</summary>
+        public static bool LastLaunchReused;
+
         public static Process LaunchClientInjected(string root, string exePath, out string problem)
         {
             problem = null;
-            var dll = Unpack("Hook.dll");
-            var injector = Unpack("EsroHuntInjector.exe");
-            if (dll == null || injector == null) { problem = "the hook or the injector is missing from this exe"; return null; }
+            LastLaunchReused = false;
             var name = Path.GetFileName(exePath);
+
+            // a client from an earlier run is still alive: say how many, and never start a second one
+            // on top of a session that is already open on his account
+            var running = RunningClients();
+            int hooked = HookedPidFromLog();
+            Log("injection: " + running.Count + " client process(es) running before this start" +
+                (running.Count > 0 ? " (pid " + string.Join(", ", running.ConvertAll(x => x.ToString()).ToArray()) + ")" : "") +
+                (hooked > 0 ? "; the hook's log last named pid " + hooked : "; the hook's log names no pid"));
+
+            foreach (var pid in running)
+            {
+                if (pid == hooked)
+                {
+                    Log("injection: pid " + pid + " is already running with our hook - reusing it instead of injecting a second time");
+                    LastLaunchReused = true;
+                    try { return Process.GetProcessById(pid); } catch { }
+                }
+            }
+            if (running.Count > 0)
+            {
+                problem = "a client is already running (pid " + string.Join(", ", running.ConvertAll(x => x.ToString()).ToArray()) +
+                          ") and it does not have our hook; close it and start again. Nothing was started.";
+                Log("injection: " + problem);
+                return null;
+            }
+
+            SweepOldHookFiles();
+
+            string dllWhy, injWhy;
+            var dll = Unpack("Hook.dll", out dllWhy);
+            var injector = Unpack("EsroHuntInjector.exe", out injWhy);
+            if (dll == null || injector == null)
+            {
+                problem = "the hook could not be unpacked: " + (dll == null ? dllWhy : injWhy);
+                Log("injection: " + problem);
+                return null;
+            }
             try
             {
                 var psi = new ProcessStartInfo(injector, "\"" + exePath + "\" \"" + dll + "\" 0") { UseShellExecute = false, WorkingDirectory = root };
                 var p = Process.Start(psi);
-                Log("injection: started " + name + " through the injector");
+                Log("injection: started " + name + " through the injector with " + Path.GetFileName(dll));
                 p.WaitForExit(20000);
                 if (p.ExitCode != 0) Log("injection: the injector reported code " + p.ExitCode + " (0 = the hook loaded)");
                 for (int i = 0; i < 40; i++)
