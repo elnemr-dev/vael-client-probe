@@ -1,9 +1,9 @@
 === EsroHunt smoke test ===
 runner: Windows Microsoft Windows NT 10.0.26100.0
 build exit: 0
-exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  74240 bytes  md5 2016D444DADBF82754EEAC07DD39F02C
+exe: D:\a\vael-client-probe\vael-client-probe\hunt\bin\Release\net48\EsroHunt.exe  75776 bytes  md5 C4747E6DE14A8DBD338B4CAE5ED78222
 seeded settings at C:\Users\runneradmin\AppData\Roaming\EsroHunt\settings.ini
-started, pid 7604, window title: 'EsroHunt 0.8.0-hunt1'
+started, pid 2100, window title: 'EsroHunt 0.8.0-hunt1'
 window: 'EsroHunt 0.8.0-hunt1' class WindowsForms10.Window.8.app.0.141b42a_r6_ad1
 tabs: 
 buttons: 
@@ -15,12 +15,14 @@ clicking Start Client at 134,95
 still running after Start Client
 screenshot after the click: hunt-after.png
 --- log file ---
-11:09:14 client: there is no SRO_Client_VTX.exe in 'D:\fakeclient'. Nothing was started. Put the right folder in General and press Save.
+11:12:06 client: there is no SRO_Client_VTX.exe in 'D:\fakeclient'. Nothing was started. Put the right folder in General and press Save.
 
 --- end log ---
 FAIL: the relay does not name the real server address
 PASS: the relay is not forwarding to itself
 NOTE: the client launch line is not in the log
+clicking General at 503,137
+screenshot of the General section: hunt-general.png
 closed
 --- settings after the run ---
 ClientRoot=D:\\fakeclient
@@ -36,7 +38,7 @@ AutoRelogin=1
 ReloginSeconds=60
 LoginWaitSeconds=12
 ClickCharacter=0
-SkipNearUnique=1
+SkipNearUnique=0
 Berserk=0
 LureEnabled=0
 LureCount=5
@@ -65,7 +67,7 @@ injector build exit 0
 injector: D:\a\vael-client-probe\vael-client-probe\hook\bin\Release\net48\EsroHuntInjector.exe
 --- the stand-in client, injected, told to connect to 203.0.113.9:12191 ---
 hook loaded into the client
-client running, pid 9052
+client running, pid 8596
 connected to 127.0.0.1:12191
 
 the local listener saw a connection: True
@@ -74,9 +76,9 @@ PASS: the hook sent the client to this machine instead of the real address
 connect did not complete within 3 seconds
 
 --- hook log ---
-11:09:41 connect: hooked
-11:09:41 WSAConnect: hooked
-11:09:41 hook installed: connect=1 WSAConnect=1 pid=9052
-11:09:41 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
+11:12:33 connect: hooked
+11:12:33 WSAConnect: hooked
+11:12:33 hook installed: connect=1 WSAConnect=1 pid=8596
+11:12:33 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
 
 === done ===
