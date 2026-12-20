@@ -1387,6 +1387,19 @@ try {
     # hosts line is removed again when the run ends.
     $gatewayCfg = $config.gateway
     $gatewayRunning = $false
+    # A run that was killed hard - task manager, power cut - can leave the hosts block behind,
+    # and while it is there the client cannot reach its real gateway at all. Clear it before
+    # anything else happens, whatever this run is going to do, and put it back below only if
+    # this run wants it.
+    try {
+      $staleHosts = Get-EsroHostsState
+      if ($staleHosts -ne 'absent') {
+        Write-Action 'hosts' ('a block from an earlier run was still in the hosts file (' + $staleHosts + '), so it is being removed before this run starts: otherwise the client would not reach its gateway')
+        Write-Action 'hosts' (Remove-EsroHostsEntry)
+      }
+    } catch {
+      Write-Action 'hosts' ('the hosts file could not be checked (' + $_.Exception.Message + '); if an earlier run left a block in it, it is still there')
+    }
     if ($gatewayCfg -and $gatewayCfg.enabled -and $gatewayCfg.host -and $gatewayCfg.serverHost) {
       try {
         Initialize-EsroNet
