@@ -35,6 +35,17 @@ static unsigned int* g_p = NULL;
 static unsigned int* g_s = NULL;
 static int g_framesLogged = 0;
 
+// The socket the client uses for the game, remembered from its own connect/recv, so a frame we
+// build can be sent on the client's own connection instead of a second one the guard would see.
+static SOCKET g_gameSock = INVALID_SOCKET;
+
+// Frames the client itself sent, kept so the builder can be checked against the exact bytes that
+// went on the wire before anything is ever sent from here.
+#define MAXSAVED 8
+static struct { unsigned short op; BYTE plain[256]; int plainLen; BYTE wire[272]; int wireLen; } g_saved[MAXSAVED];
+static int g_savedCount = 0;
+static int g_builderProven = 0;
+
 #define BF_F(x) ((((g_s[((x)>>24)&0xff] + g_s[256+(((x)>>16)&0xff)]) ^ g_s[512+(((x)>>8)&0xff)]) + g_s[768+((x)&0xff)]))
 static void BfDecrypt(unsigned int* l, unsigned int* r)
 {
@@ -86,6 +97,18 @@ static bool ShouldRedirect(const struct sockaddr* name, int namelen, sockaddr_in
     *out = *in;
     out->sin_addr.s_addr = htonl(0x7F000001);       // 127.0.0.1, same port
     return true;
+}
+
+static void RememberSocket(SOCKET s, const struct sockaddr* name, int namelen)
+{
+    if (!name || namelen < (int)sizeof(sockaddr_in) || name->sa_family != AF_INET) return;
+    unsigned short port = ntohs(((const sockaddr_in*)name)->sin_port);
+    for (int i = 0; i < 2; i++)
+        if (kPorts[i] == port)
+        {
+            g_gameSock = s;
+            LogLine("game socket is %u on port %u", (unsigned)s, port);
+        }
 }
 
 static void LogTables()
@@ -172,6 +195,7 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
         {
             LogLine("frame builder self test: re-encrypting op=0x%04x gives the same %d bytes that were on the wire", op, n2);
             g_selfTested = 1;
+            g_builderProven = 1;
         }
         else
         {
@@ -179,6 +203,15 @@ static void DumpFrame(const char* dir, BYTE* b, int len)
                     n2, len - 2, n2 > 0 ? 0 : -1);
             g_selfTested = 1;
         }
+    }
+    if (dir[0] == 's' && g_savedCount < MAXSAVED && n <= (int)sizeof(g_saved[0].plain) && len - 2 <= (int)sizeof(g_saved[0].wire))
+    {
+        g_saved[g_savedCount].op = op;
+        g_saved[g_savedCount].plainLen = n;
+        memcpy(g_saved[g_savedCount].plain, plain, n);
+        g_saved[g_savedCount].wireLen = len - 2;
+        memcpy(g_saved[g_savedCount].wire, b + 2, len - 2);
+        g_savedCount++;
     }
     bool sane = (op >= 0x0001 && op <= 0x8fff);
     LogLine("%s %d bytes op=0x%04x count=0x%02x crc=0x%02x payload %s%s", dir, len, op, cnt, crc, hex,
@@ -213,6 +246,158 @@ static int WSAAPI Hook_WSASend(SOCKET s, LPWSABUF bufs, DWORD count, LPDWORD sen
     return real_WSASend(s, bufs, count, sent, flags, ov, fn);
 }
 
+// ---- command channel -------------------------------------------------------------------------
+// The bot drops a small text file beside hook.log; this thread picks it up and acts. It is the
+// only way bytes leave this module, and it refuses to build a frame until the builder has been
+// proven against a frame the client itself sent.
+
+static int HexVal(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static int ParseHex(const char* t, BYTE* out, int max)
+{
+    int n = 0;
+    while (*t && n < max)
+    {
+        while (*t == ' ' || *t == '\t' || *t == ',') t++;
+        if (!*t) break;
+        int hi = HexVal(*t++); if (hi < 0) break;
+        int lo = HexVal(*t++); if (lo < 0) break;
+        out[n++] = (BYTE)((hi << 4) | lo);
+    }
+    return n;
+}
+
+static void HexOut(const BYTE* b, int n, char* out, int max)
+{
+    int k = 0;
+    for (int i = 0; i < n && k + 3 < max; i++) k += wsprintfA(out + k, "%02x ", b[i]);
+    out[k] = 0;
+}
+
+static void SendBytes(const BYTE* bytes, int n, const char* what)
+{
+    if (g_gameSock == INVALID_SOCKET) { LogLine("%s: no game socket yet, nothing sent", what); return; }
+    if (!real_WSASend) { LogLine("%s: WSASend is not hooked, nothing sent", what); return; }
+    WSABUF b; b.buf = (char*)bytes; b.len = (DWORD)n;
+    DWORD sent = 0;
+    int rc = real_WSASend(g_gameSock, &b, 1, &sent, 0, NULL, NULL);
+    char hex[3 * 300 + 1]; HexOut(bytes, n > 300 ? 300 : n, hex, sizeof(hex));
+    LogLine("%s: sent %u of %d bytes on socket %u rc=%d %s", what, sent, n, (unsigned)g_gameSock, rc, hex);
+}
+
+static void HandleCommand(char* line)
+{
+    while (*line == ' ' || *line == '\t') line++;
+    char* end = line + lstrlenA(line);
+    while (end > line && (end[-1] == '\r' || end[-1] == '\n' || end[-1] == ' ')) *--end = 0;
+    if (!*line) return;
+
+    if (strncmp(line, "check ", 6) == 0 || strncmp(line, "op ", 3) == 0 || strncmp(line, "sendop ", 7) == 0)
+    {
+        bool doSend = strncmp(line, "sendop ", 7) == 0;
+        char* rest = line + (doSend ? 7 : (line[0] == 'c' ? 6 : 3));
+        while (*rest == ' ') rest++;
+        BYTE opb[2]; int opn = ParseHex(rest, opb, 2);
+        if (opn < 2) { LogLine("command '%s': no opcode, ignored", line); return; }
+        unsigned short op = (unsigned short)(opb[0] | (opb[1] << 8));
+        while (*rest && HexVal(*rest) >= 0) rest++;
+        while (*rest == ' ') rest++;
+        BYTE tail[256]; int tn = ParseHex(rest, tail, sizeof(tail));
+        BYTE plain[258]; plain[0] = (BYTE)(op & 0xff); plain[1] = (BYTE)(op >> 8);
+        if (tn > 0) memcpy(plain + 2, tail, tn);
+        int plainLen = 2 + tn;
+        BYTE frame[272];
+        int fl = BuildFrame(plain, plainLen, frame);
+        char hex[3 * 300 + 1]; HexOut(frame + 2, fl > 2 ? fl - 2 : 0, hex, sizeof(hex));
+        if (fl <= 0) { LogLine("command: op=0x%04x would not build", op); return; }
+
+        // is this opcode one the client itself sent? then compare byte for byte before trusting it
+        int found = -1;
+        for (int i = 0; i < g_savedCount; i++) if (g_saved[i].op == op) found = i;
+        if (found >= 0)
+        {
+            bool same = (fl - 2 == g_saved[found].wireLen) && memcmp(frame + 2, g_saved[found].wire, fl - 2) == 0;
+            if (same)
+            {
+                g_builderProven = 1;
+                LogLine("command: built op=0x%04x and it is byte for byte the frame the client sent (%d bytes): %s", op, fl - 2, hex);
+            }
+            else
+            {
+                char wire[3 * 300 + 1]; HexOut(g_saved[found].wire, g_saved[found].wireLen, wire, sizeof(wire));
+                LogLine("command: built op=0x%04x but the client sent something else - built %d bytes %s / client %d bytes %s", op, fl - 2, hex, g_saved[found].wireLen, wire);
+            }
+        }
+        else LogLine("command: built op=0x%04x (%d bytes) but the client never sent that opcode in this run, so it is unchecked: %s", op, fl - 2, hex);
+
+        if (!doSend) return;
+        if (!g_builderProven)
+        {
+            LogLine("command: refusing to send op=0x%04x - the builder has not matched a frame the client itself sent", op);
+            return;
+        }
+        SendBytes(frame, fl, "sendop");
+        return;
+    }
+
+    if (strncmp(line, "sendhex ", 8) == 0)
+    {
+        BYTE raw[512]; int n = ParseHex(line + 8, raw, sizeof(raw));
+        if (n <= 0) { LogLine("command 'sendhex': no bytes, ignored"); return; }
+        SendBytes(raw, n, "sendhex");
+        return;
+    }
+
+    if (strncmp(line, "tables", 6) == 0)
+    {
+        if (g_p) LogLine("tables now: p[0]=0x%08x p[1]=0x%08x s0=0x%08x", g_p[0], g_p[1], g_s[0]);
+        else LogLine("tables now: not mapped");
+        return;
+    }
+
+    LogLine("command not understood: %s", line);
+}
+
+static DWORD WINAPI CommandWatch(LPVOID)
+{
+    char path[MAX_PATH], tmp[MAX_PATH];
+    const char* appdata = getenv("APPDATA");
+    if (!appdata) return 0;
+    wsprintfA(tmp, "%s\\EsroHunt", appdata);
+    CreateDirectoryA(tmp, NULL);
+    wsprintfA(path, "%s\\EsroHunt\\hook.cmd", appdata);
+    for (int i = 0; i < 36000; i++)
+    {
+        Sleep(250);
+        FILE* f = NULL;
+        if (fopen_s(&f, path, "rb") != 0 || !f) continue;
+        char buf[4096];
+        size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+        fclose(f);
+        DeleteFileA(path);
+        buf[n] = 0;
+        char* p = buf;
+        while (*p)
+        {
+            char* nl = p;
+            while (*nl && *nl != '\n') nl++;
+            char line[512];
+            int len = (int)(nl - p);
+            if (len > (int)sizeof(line) - 1) len = sizeof(line) - 1;
+            memcpy(line, p, len); line[len] = 0;
+            HandleCommand(line);
+            p = (*nl) ? nl + 1 : nl;
+        }
+    }
+    return 0;
+}
+
 static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namelen)
 {
     // observer only. nothing is redirected: in this mode the client talks to the server itself
@@ -221,6 +406,7 @@ static int WSAAPI Hook_connect(SOCKET s, const struct sockaddr* name, int namele
         const sockaddr_in* in = (const sockaddr_in*)name;
         char ip[32]; lstrcpyA(ip, inet_ntoa(in->sin_addr));
         LogLine("connect %s:%u (passed through untouched)", ip, ntohs(in->sin_port));
+        RememberSocket(s, name, namelen);
     }
     return real_connect(s, name, namelen);
 }
@@ -233,6 +419,7 @@ static int WSAAPI Hook_WSAConnect(SOCKET s, const struct sockaddr* name, int nam
         const sockaddr_in* in = (const sockaddr_in*)name;
         char ip[32]; lstrcpyA(ip, inet_ntoa(in->sin_addr));
         LogLine("WSAConnect %s:%u (passed through untouched)", ip, ntohs(in->sin_port));
+        RememberSocket(s, name, namelen);
     }
     return real_WSAConnect(s, name, namelen, a, b, c, d);
 }
@@ -310,6 +497,9 @@ static DWORD WINAPI InstallThread(LPVOID)
     LogLine("hook installed: connect=%d WSAConnect=%d WSASend=%d pid=%u", (int)ok1, (int)ok2, (int)(real_WSASend != NULL), GetCurrentProcessId());
     HANDLE w = CreateThread(NULL, 0, TableWatch, NULL, 0, NULL);
     if (w) CloseHandle(w);
+    HANDLE cw = CreateThread(NULL, 0, CommandWatch, NULL, 0, NULL);
+    if (cw) CloseHandle(cw);
+    LogLine("command channel: watching %%APPDATA%%\\EsroHunt\\hook.cmd");
     return 0;
 }
 

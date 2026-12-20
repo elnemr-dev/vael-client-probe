@@ -20,6 +20,63 @@ namespace EsroHunt
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref POINT p);
+        [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr param);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+
+        /// <summary>
+        /// The real game window, not the updater or the splash: the largest visible top level window
+        /// owned by the client's process whose client area could be a game resolution.
+        /// </summary>
+        public static IntPtr FindGameWindow(int pid, Action<string> log)
+        {
+            IntPtr best = IntPtr.Zero;
+            int bestArea = 0;
+            EnumWindows(delegate(IntPtr h, IntPtr p)
+            {
+                uint wpid;
+                GetWindowThreadProcessId(h, out wpid);
+                if (wpid != (uint)pid || !IsWindowVisible(h)) return true;
+                RECT cr;
+                if (!GetClientRect(h, out cr)) return true;
+                int area = cr.Right * cr.Bottom;
+                if (cr.Right < 640 || cr.Bottom < 480) return true;
+                if (area > bestArea) { bestArea = area; best = h; }
+                return true;
+            }, IntPtr.Zero);
+            if (best != IntPtr.Zero && log != null)
+            {
+                RECT cr; GetClientRect(best, out cr);
+                log("login: the game window is 0x" + best.ToString("x") + " with a client area of " + cr.Right + "x" + cr.Bottom);
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// A click at a fixed pixel offset from the centre of the client area. The game draws its
+        /// dialogs at a fixed size and centres them, so pixels transfer between resolutions and
+        /// fractions do not.
+        /// </summary>
+        public static bool ClickOffset(IntPtr window, int dx, int dy, int times, Action<string> log)
+        {
+            RECT wr, cr;
+            if (!GetWindowRect(window, out wr) || !GetClientRect(window, out cr)) return false;
+            int cx = cr.Right / 2 + dx, cy = cr.Bottom / 2 + dy;
+            var pt = new POINT { X = cx, Y = cy };
+            if (!ClientToScreen(window, ref pt)) return false;
+            if (log != null)
+                log("click: client area " + cr.Right + "x" + cr.Bottom + ", centre " + (cr.Right / 2) + "," + (cr.Bottom / 2) +
+                    " + offset " + dx + "," + dy + " = client " + cx + "," + cy + " = screen " + pt.X + "," + pt.Y);
+            if (!SetCursorPos(pt.X, pt.Y)) return false;
+            Thread.Sleep(180);
+            for (int i = 0; i < times; i++)
+            {
+                mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, IntPtr.Zero);
+                Thread.Sleep(70);
+                mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, IntPtr.Zero);
+                Thread.Sleep(140);
+            }
+            return true;
+        }
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
@@ -75,11 +132,13 @@ namespace EsroHunt
             {
                 p.Refresh();
                 if (p.HasExited) return "the client closed before its window appeared";
-                if (p.MainWindowHandle != IntPtr.Zero) { window = p.MainWindowHandle; break; }
-                Thread.Sleep(100);
+                window = FindGameWindow(p.Id, null);
+                if (window != IntPtr.Zero) break;
+                Thread.Sleep(200);
             }
             if (window == IntPtr.Zero) return "the client window never came up";
-            log(Stamp() + "login: window 0x" + window.ToString("x") + " found after " + clock.ElapsedMilliseconds + " ms");
+            RECT gameRect; GetClientRect(window, out gameRect);
+            log(Stamp() + "login: the game window is 0x" + window.ToString("x") + " with a client area of " + gameRect.Right + "x" + gameRect.Bottom + ", found after " + clock.ElapsedMilliseconds + " ms");
 
             var edits = Edits(window);
             log(Stamp() + "login: " + edits.Count + " edit control(s) found in the window");
@@ -146,9 +205,23 @@ namespace EsroHunt
 
             // 1. the Select button on the server dialog
             bringForward("the server select");
-            var selectPoint = new ClickPoint(s.ServerSelectX, s.ServerSelectY);
-            Click(window, selectPoint, 1, log);
-            log(Stamp() + "login: clicked Select at " + s.ServerSelectX.ToString("0.###") + "," + s.ServerSelectY.ToString("0.###") + " of the window");
+            if (!string.IsNullOrEmpty(s.SelectFrame1))
+            {
+                // the protocol path: this dialog ignores synthetic clicks, so the server is chosen by
+                // sending the two frames the client itself sends. If either write fails the log says
+                // so and the clicks below are still tried - but never silently.
+                log(Stamp() + "login: choosing the server by protocol, not by clicking");
+                bool a = HookCmd.SendOp(s.SelectFrame1, log);
+                Thread.Sleep(120);
+                bool b = string.IsNullOrEmpty(s.SelectFrame2) || HookCmd.SendOp(s.SelectFrame2, log);
+                if (!a || !b) log(Stamp() + "login: the select frames were NOT all sent; falling back to clicks, see the lines above");
+                else log(Stamp() + "login: both select frames handed to the hook; waiting for the character list 0xa101");
+            }
+            else
+            {
+                ClickOffset(window, s.ServerSelectDx, s.ServerSelectDy, 1, log);
+                log(Stamp() + "login: clicked Select at " + s.ServerSelectDx + "," + s.ServerSelectDy + " from the centre of the client area (no select frames are set)");
+            }
 
             bool inWorld = false;
             while (pick.ElapsedMilliseconds < 45000)
@@ -159,15 +232,14 @@ namespace EsroHunt
                 // 2. the row itself, double clicked
                 if (presses == 0 && pick.ElapsedMilliseconds > 5000)
                 {
-                    var row = new ClickPoint(s.ServerRowX, s.ServerRowY);
-                    Click(window, row, 2, log);
+                    ClickOffset(window, s.ServerRowDx, s.ServerRowDy, 2, log);
                     presses++;
-                    log(Stamp() + "login: no game connection yet; double clicked the server row at " + s.ServerRowX.ToString("0.###") + "," + s.ServerRowY.ToString("0.###"));
+                    log(Stamp() + "login: no game connection yet; double clicked the server row at " + s.ServerRowDx + "," + s.ServerRowDy + " from the centre");
                 }
                 // 3. the button again
                 else if (presses == 1 && pick.ElapsedMilliseconds > 11000)
                 {
-                    Click(window, selectPoint, 1, log);
+                    ClickOffset(window, s.ServerSelectDx, s.ServerSelectDy, 1, log);
                     presses++;
                     log(Stamp() + "login: clicked Select a second time");
                 }

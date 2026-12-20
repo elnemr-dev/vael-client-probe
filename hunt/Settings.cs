@@ -30,8 +30,14 @@ namespace EsroHunt
         public bool HideClient = false;
         public string Pin = "";
         public string HardwareId = "";
-        public double ServerSelectX = 0.472, ServerSelectY = 0.723;
-        public double ServerRowX = 0.415, ServerRowY = 0.419;
+        // the plaintext of the two frames the client sends when a server is chosen, once we know
+        // them from hook.log: opcode, count, crc, payload in hex. When set, they are sent through
+        // the hook's command channel instead of clicking, because this dialog ignores synthetic
+        // clicks. Empty means click.
+        public string SelectFrame1 = "";
+        public string SelectFrame2 = "";
+        public int ServerSelectDx = -36, ServerSelectDy = 161;   // from the centre of the client area
+        public int ServerRowDx = -108, ServerRowDy = -58;
 
         // attack preferences
         public bool SkipNearUnique = true;
@@ -119,10 +125,12 @@ namespace EsroHunt
             yield return Pair("HideClient", HideClient ? "1" : "0");
             yield return Pair("Pin", Pin);
             yield return Pair("HardwareId", HardwareId);
-            yield return Pair("ServerSelectX", ServerSelectX.ToString("0.####", CultureInfo.InvariantCulture));
-            yield return Pair("ServerSelectY", ServerSelectY.ToString("0.####", CultureInfo.InvariantCulture));
-            yield return Pair("ServerRowX", ServerRowX.ToString("0.####", CultureInfo.InvariantCulture));
-            yield return Pair("ServerRowY", ServerRowY.ToString("0.####", CultureInfo.InvariantCulture));
+            yield return Pair("SelectFrame1", SelectFrame1);
+            yield return Pair("SelectFrame2", SelectFrame2);
+            yield return Pair("ServerSelectDx", ServerSelectDx.ToString());
+            yield return Pair("ServerSelectDy", ServerSelectDy.ToString());
+            yield return Pair("ServerRowDx", ServerRowDx.ToString());
+            yield return Pair("ServerRowDy", ServerRowDy.ToString());
             yield return Pair("SkipNearUnique", SkipNearUnique ? "1" : "0");
             yield return Pair("Berserk", Berserk ? "1" : "0");
             yield return Pair("LureEnabled", LureEnabled ? "1" : "0");
@@ -164,10 +172,12 @@ namespace EsroHunt
                 case "HideClient": HideClient = Flag(v, HideClient); break;
                 case "Pin": Pin = v; break;
                 case "HardwareId": HardwareId = v; break;
-                case "ServerSelectX": ServerSelectX = Dbl(v, ServerSelectX); break;
-                case "ServerSelectY": ServerSelectY = Dbl(v, ServerSelectY); break;
-                case "ServerRowX": ServerRowX = Dbl(v, ServerRowX); break;
-                case "ServerRowY": ServerRowY = Dbl(v, ServerRowY); break;
+                case "SelectFrame1": SelectFrame1 = v; break;
+                case "SelectFrame2": SelectFrame2 = v; break;
+                case "ServerSelectDx": ServerSelectDx = Int(v, ServerSelectDx); break;
+                case "ServerSelectDy": ServerSelectDy = Int(v, ServerSelectDy); break;
+                case "ServerRowDx": ServerRowDx = Int(v, ServerRowDx); break;
+                case "ServerRowDy": ServerRowDy = Int(v, ServerRowDy); break;
                 case "SkipNearUnique": SkipNearUnique = Flag(v, SkipNearUnique); break;
                 case "Berserk": Berserk = Flag(v, Berserk); break;
                 case "LureEnabled": LureEnabled = Flag(v, LureEnabled); break;
