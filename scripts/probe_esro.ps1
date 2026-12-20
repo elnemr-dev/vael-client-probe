@@ -109,6 +109,52 @@ Say "--- settings after the run ---"
 Say $after
 if ($after -match 'Character=SmokeMarker') { Say "PASS: settings survived" } else { Say "FAIL: the seeded setting was lost" }
 
+
+Say ""
+Say "=== hook test: does connect() get rewritten ==="
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vsPath = $null
+if (Test-Path $vswhere) { $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath }
+if (-not $vsPath) { Say "FAIL: no Visual Studio C++ tools on this runner" }
+else {
+  $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
+  Say ("vcvars: " + $vcvars)
+  $cl = cmd /c "`"$vcvars`" x86 >nul 2>&1 && cl /nologo /LD /EHsc /O2 hook\Hook.cpp /link ws2_32.lib /OUT:hook\Hook.dll 2>&1"
+  Say ($cl | Out-String)
+  if (Test-Path hook\Hook.dll) { Say ("hook dll: " + (Get-Item hook\Hook.dll).Length + " bytes") } else { Say "FAIL: Hook.dll was not built" }
+
+  $b1 = dotnet build hook\Injector.csproj -c Release -f net48 -v q --nologo 2>&1 | Out-String
+  $b2 = dotnet build hook\FakeClient.csproj -c Release -f net48 -v q --nologo 2>&1 | Out-String
+  Say ("injector build exit " + $LASTEXITCODE)
+  $inj = (Resolve-Path 'hook\bin\Release\net48\EsroHuntInjector.exe' -ErrorAction SilentlyContinue)
+  $fc = (Resolve-Path 'hook\bin\Release\net48\FakeClient.exe' -ErrorAction SilentlyContinue)
+  if (-not $inj -or -not $fc) { Say "FAIL: the injector or the stand-in client was not built"; Say $b1; Say $b2 }
+  else {
+    Say ("injector: " + $inj)
+    Remove-Item "$env:TEMP\EsroHunt-hook.log" -ErrorAction SilentlyContinue
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 12191)
+    $listener.Start()
+    $dll = (Resolve-Path hook\Hook.dll).Path
+    Say "--- the stand-in client, injected, told to connect to 203.0.113.9:12191 ---"
+    $r = & $inj $fc $dll 0 203.0.113.9 12191 2>&1 | Out-String
+    Say $r
+    Start-Sleep -Milliseconds 800
+    $saw = $false
+    try { $saw = $listener.Pending() } catch { }
+    Say ("the local listener saw a connection: " + $saw)
+    if ($saw) { Say "PASS: the hook sent the client to this machine instead of the real address" } else { Say "FAIL: nothing arrived at the local listener" }
+    $listener.Stop()
+    Say "--- the same client, not injected, for comparison ---"
+    $plain = & $fc 203.0.113.9 12191 2>&1 | Out-String
+    Say $plain
+    if (Test-Path "$env:TEMP\EsroHunt-hook.log") {
+      Say "--- hook log ---"
+      Say (Get-Content "$env:TEMP\EsroHunt-hook.log" -Raw)
+      Copy-Item "$env:TEMP\EsroHunt-hook.log" docs\ -Force
+    } else { Say "no hook log was written" }
+  }
+}
+
 Say "=== done ==="
 $out | Set-Content "$evidence\smoke.txt"
 New-Item -ItemType Directory -Force -Path docs | Out-Null
