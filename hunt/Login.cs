@@ -22,6 +22,110 @@ namespace EsroHunt
         [DllImport("user32.dll")] static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
         [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr param);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint msg, IntPtr wp, string lp);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr wp, IntPtr lp);
+        delegate bool EnumProc(IntPtr h, IntPtr param);
+
+        const uint WM_SETTEXT = 0x000C, WM_CHAR = 0x0102, WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101;
+
+        public static System.Collections.Generic.List<IntPtr> Edits(IntPtr window)
+        {
+            var found = new System.Collections.Generic.List<IntPtr>();
+            EnumChildWindows(window, delegate(IntPtr h, IntPtr p)
+            {
+                var sb = new StringBuilder(64);
+                GetClassNameW(h, sb, 64);
+                if (sb.ToString().IndexOf("Edit", StringComparison.OrdinalIgnoreCase) >= 0) found.Add(h);
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        static void PostKey(IntPtr h, ushort vk)
+        {
+            PostMessage(h, WM_KEYDOWN, (IntPtr)vk, IntPtr.Zero);
+            Thread.Sleep(30);
+            PostMessage(h, WM_KEYUP, (IntPtr)vk, IntPtr.Zero);
+        }
+
+        /// <summary>
+        /// The account is typed into the client's own edit controls with posted messages, so it
+        /// works whether or not the window is in front or even visible. Every step says which
+        /// mechanism it used, because that is what tells us where to look when it fails.
+        /// </summary>
+        internal static string SignBackground(Process p, Settings s, Hop gateway, Hop agent, Action<string> log)
+        {
+            var clock = Stopwatch.StartNew();
+            string Stamp() { return "[" + clock.ElapsedMilliseconds + " ms] "; }
+
+            IntPtr window = IntPtr.Zero;
+            for (int i = 0; i < 600; i++)
+            {
+                p.Refresh();
+                if (p.HasExited) return "the client closed before its window appeared";
+                if (p.MainWindowHandle != IntPtr.Zero) { window = p.MainWindowHandle; break; }
+                Thread.Sleep(100);
+            }
+            if (window == IntPtr.Zero) return "the client window never came up";
+            log(Stamp() + "login: window 0x" + window.ToString("x") + " found after " + clock.ElapsedMilliseconds + " ms");
+
+            var edits = Edits(window);
+            log(Stamp() + "login: " + edits.Count + " edit control(s) found in the window");
+            if (edits.Count >= 2)
+            {
+                SendMessageW(edits[0], WM_SETTEXT, IntPtr.Zero, s.Username);
+                SendMessageW(edits[1], WM_SETTEXT, IntPtr.Zero, s.Password);
+                log(Stamp() + "login: account and password set with WM_SETTEXT (posted, no focus needed)");
+                PostKey(edits[1], VK_RETURN);
+                log(Stamp() + "login: enter posted to the password field");
+            }
+            else
+            {
+                log(Stamp() + "login: the client has no plain edit controls, so the account goes in as real keystrokes after activating the window");
+                if (!Focus(p)) return "the window could not be brought forward for typing";
+                Type(s.Username); Key(VK_TAB); Type(s.Password); Key(VK_RETURN);
+                log(Stamp() + "login: account and password typed as real keystrokes");
+            }
+
+            var accept = Stopwatch.StartNew();
+            bool ok = false;
+            while (accept.ElapsedMilliseconds < (s.LoginWaitSeconds * 1000))
+            {
+                if (p.HasExited) return "the client closed after the login attempt";
+                if (gateway != null && gateway.ClientConnected && gateway.Ready) { ok = true; break; }
+                Thread.Sleep(100);
+            }
+            if (gateway != null) log(Stamp() + (ok ? "login: the login server accepted the account after " + accept.ElapsedMilliseconds + " ms"
+                                                    : "login: no answer from the login server within " + s.LoginWaitSeconds + " s (this path has no relay, so this line is informational)"));
+
+            var pick = Stopwatch.StartNew();
+            int presses = 0;
+            while (pick.ElapsedMilliseconds < 20000)
+            {
+                if (p.HasExited) return "the client closed on the character screen";
+                if (agent != null && agent.ClientConnected) { log(Stamp() + "login: the game connection came up after " + pick.ElapsedMilliseconds + " ms"); return null; }
+                if (presses == 0 || pick.ElapsedMilliseconds > presses * 1500)
+                {
+                    PostKey(window, VK_RETURN);
+                    presses++;
+                    log(Stamp() + "login: enter posted to the window for the character screen (press " + presses + ")");
+                }
+                Thread.Sleep(100);
+            }
+            return "the character was never taken into the world within 20 s";
+        }
+
+        public static void Hide(Process p)
+        {
+            try { p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) ShowWindow(p.MainWindowHandle, 0); } catch { }
+        }
+
+        public static void Show(Process p)
+        {
+            try { p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 5); SetForegroundWindow(p.MainWindowHandle); } } catch { }
+        }
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
 
         [StructLayout(LayoutKind.Sequential)]

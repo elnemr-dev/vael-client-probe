@@ -27,6 +27,7 @@ namespace EsroHunt
         public int ReloginSeconds = 60;
         public int LoginWaitSeconds = 12;
         public bool ClickCharacter = false;
+        public bool HideClient = false;
 
         // attack preferences
         public bool SkipNearUnique = true;
@@ -111,6 +112,7 @@ namespace EsroHunt
             yield return Pair("ReloginSeconds", ReloginSeconds.ToString());
             yield return Pair("LoginWaitSeconds", LoginWaitSeconds.ToString());
             yield return Pair("ClickCharacter", ClickCharacter ? "1" : "0");
+            yield return Pair("HideClient", HideClient ? "1" : "0");
             yield return Pair("SkipNearUnique", SkipNearUnique ? "1" : "0");
             yield return Pair("Berserk", Berserk ? "1" : "0");
             yield return Pair("LureEnabled", LureEnabled ? "1" : "0");
@@ -149,6 +151,7 @@ namespace EsroHunt
                 case "ReloginSeconds": ReloginSeconds = Int(v, ReloginSeconds); break;
                 case "LoginWaitSeconds": LoginWaitSeconds = Int(v, LoginWaitSeconds); break;
                 case "ClickCharacter": ClickCharacter = Flag(v, ClickCharacter); break;
+                case "HideClient": HideClient = Flag(v, HideClient); break;
                 case "SkipNearUnique": SkipNearUnique = Flag(v, SkipNearUnique); break;
                 case "Berserk": Berserk = Flag(v, Berserk); break;
                 case "LureEnabled": LureEnabled = Flag(v, LureEnabled); break;

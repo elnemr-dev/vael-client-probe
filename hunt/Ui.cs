@@ -46,6 +46,7 @@ namespace EsroHunt
         Thread _botThread;
         volatile bool _running;
         volatile bool _hunting;
+        bool _hidden;
 
         public MainForm()
         {
@@ -190,7 +191,11 @@ namespace EsroHunt
             {
                 case 0: foreach (var k in new System.Collections.Generic.List<string>(_stats.Keys)) _stats[k].Text = "-"; break;
                 case 1: SaveSettings(); Program.Log("settings saved to " + Settings.FilePath); SetStatus("saved"); break;
-                case 2: try { if (_client != null && !_client.HasExited) ShowWindowAsync(_client.MainWindowHandle, 6); } catch { } break;
+                case 2:
+                    if (_client == null || _client.HasExited) { Program.Log("client: not running"); break; }
+                    if (_hidden) { Login.Show(_client); _hidden = false; Program.Log("client: window shown"); }
+                    else { Login.Hide(_client); _hidden = true; Program.Log("client: window hidden"); }
+                    break;
                 case 3: StartBot(); break;
                 case 4: StopBot(); break;
             }
@@ -601,11 +606,13 @@ namespace EsroHunt
                     }
                     Program.Log("client: started from " + root);
                     if (!_s.AutoLogin) { SetStatus("client up"); return; }
-                    var problem = Login.Sign(_client, _s, _gateway, _agent, Program.Log);
+                    var problem = Login.SignBackground(_client, _s, _gateway, _agent, Program.Log);
                     if (problem != null) { Program.Log("login: stopped - " + problem); SetStatus("login stopped"); return; }
                     // the world is read from the traffic, never from the window title
                     for (int i = 0; i < 240 && _hunt != null && !_hunt.WorldReady; i++) Thread.Sleep(500);
                     if (_hunt != null && _hunt.WorldReady) { Program.Log("client: the character is in the world, standing still"); SetStatus("in the world"); }
+                    else if (_s.HideClient) { }
+                    if (_client != null && !_client.HasExited && _s.HideClient) { Login.Hide(_client); Program.Log("client: window hidden; the Hide client button brings it back"); }
                     else Program.Log("client: the login chain finished but no world traffic arrived; the character may be sitting on a screen we cannot see");
                 }
                 catch (Exception ex) { Program.Log("client: " + ex.GetType().Name + ": " + ex.Message); SetStatus("client error"); }
