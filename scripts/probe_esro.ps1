@@ -74,29 +74,31 @@ else {
   $bmp.Save("$evidence\hunt-window.png", [System.Drawing.Imaging.ImageFormat]::Png)
   Say "screenshot: hunt-window.png"
 
-  # 6. press Start Client with a wrong client path
-  $startBtn = $null
-  foreach ($e in $all) { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $e.Current.Name -eq 'Start Client') { $startBtn = $e } }
-  if ($startBtn) {
-    $inv = $startBtn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-    $inv.Invoke()
-    Say "pressed Start Client"
-    Start-Sleep -Seconds 6
-    if ($p.HasExited) { Say ("FAIL: it exited after Start Client, code " + $p.ExitCode) }
-    else {
-      Say "still running after Start Client"
-      $logText = ''
-      $biggest = $null; $big = 0
-      foreach ($e in $edits) { if ($e.Current.BoundingRectangle.Height -gt $big) { $big = $e.Current.BoundingRectangle.Height; $biggest = $e } }
-      if ($biggest) {
-        try { $vp = $biggest.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern); $logText = $vp.Current.Value } catch { }
-      }
-      Say "--- log pane ---"
+  # 6. press Start Client for real, by clicking where the button is, and read the log file
+  $logFile = Join-Path $env:APPDATA 'EsroHunt\last-run.log'
+  Remove-Item $logFile -ErrorAction SilentlyContinue
+  $r2 = $win.Current.BoundingRectangle
+  $bx = [int]($r2.X + 62); $by = [int]($r2.Y + 55)
+  Say ("clicking Start Client at " + $bx + "," + $by)
+  [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point($bx, $by)
+  Start-Sleep -Milliseconds 300
+  Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, System.IntPtr e);' -Name M -Namespace W -PassThru | Out-Null
+  [W.M]::mouse_event(0x0002, 0, 0, 0, [System.IntPtr]::Zero)
+  Start-Sleep -Milliseconds 80
+  [W.M]::mouse_event(0x0004, 0, 0, 0, [System.IntPtr]::Zero)
+  Start-Sleep -Seconds 7
+  if ($p.HasExited) { Say ("FAIL: it exited after Start Client, code " + $p.ExitCode) }
+  else {
+    Say "still running after Start Client"
+    if (Test-Path $logFile) {
+      $logText = Get-Content $logFile -Raw
+      Say "--- log file ---"
       Say $logText
       Say "--- end log ---"
       if ($logText -match 'was not found') { Say "PASS: the wrong client path was reported plainly" } else { Say "FAIL: the log does not say the client was not found" }
-    }
-  } else { Say "FAIL: no Start Client button" }
+      Copy-Item $logFile docs\ -Force
+    } else { Say "FAIL: no log file was written" }
+  }
 }
 
 # 7. close it and check the settings came back

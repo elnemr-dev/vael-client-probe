@@ -19,6 +19,7 @@ namespace EsroHunt
         readonly ListBox _chars = new ListBox();
         readonly TextBox _log = new TextBox();
         Label _status;
+        Panel _body;
         Button _startClient, _startBot, _stop, _report;
 
         // attack
@@ -57,9 +58,11 @@ namespace EsroHunt
             ForeColor = Color.Gainsboro;
 
             BuildToolbar();
-            BuildLeft();
+            _body = new Panel { Dock = DockStyle.Fill };
+            Controls.Add(_body);
             BuildTabs();
             BuildLog();
+            BuildLeft();
             LoadFromSettings();
 
             Program.OnLog += Append;
@@ -110,7 +113,7 @@ namespace EsroHunt
             _chars.BorderStyle = BorderStyle.None;
             panel.Controls.Add(_chars);
             panel.Controls.Add(title);
-            Controls.Add(panel);
+            _body.Controls.Add(panel);
         }
 
         void BuildLog()
@@ -119,7 +122,7 @@ namespace EsroHunt
             _log.Dock = DockStyle.Bottom; _log.Height = 170;
             _log.BackColor = Color.FromArgb(18, 20, 23); _log.ForeColor = Color.FromArgb(180, 220, 180);
             _log.BorderStyle = BorderStyle.None; _log.Font = new Font("Consolas", 8.5f);
-            Controls.Add(_log);
+            _body.Controls.Add(_log);
         }
 
         void BuildTabs()
@@ -129,7 +132,7 @@ namespace EsroHunt
             tabs.TabPages.Add(TargetTab());
             tabs.TabPages.Add(TrainingTab());
             tabs.TabPages.Add(GeneralTab());
-            Controls.Add(tabs);
+            _body.Controls.Add(tabs);
         }
 
         static Label L(string text, int x, int y)

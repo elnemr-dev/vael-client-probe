@@ -6,9 +6,10 @@
 // Nothing here reads or writes the game's data. It rewrites the destination address of connect()
 // and WSAConnect() and nothing else.
 
-#include <windows.h>
+#define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdlib.h>
