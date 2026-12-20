@@ -1,0 +1,4 @@
+10:39:14 connect: hooked
+10:39:14 WSAConnect: hooked
+10:39:14 hook installed: connect=1 WSAConnect=1 pid=1964
+10:39:15 WSAConnect 203.0.113.9:12191 -> 127.0.0.1:12191
